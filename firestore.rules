@@ -54,6 +54,17 @@ service cloud.firestore {
       allow delete: if false; // Never allow profile deletion via client
     }
 
+    // ─── Client Profiles collection ──────────────────────────────────────────
+    // Separate collection from "users" to support dual-role (artist + client).
+    // Each client can only read/write their own profile.
+
+    match /clientProfiles/{clientId} {
+      allow read: if isOwner(clientId);
+      allow create: if isOwner(clientId);
+      allow update: if isOwner(clientId);
+      allow delete: if false;
+    }
+
     // ─── Portfolio Posts ─────────────────────────────────────────────────────
     // Public posts are readable by anyone.
     // Only the owning artist can create/update/delete.
