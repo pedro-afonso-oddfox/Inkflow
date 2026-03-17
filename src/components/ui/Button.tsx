@@ -102,7 +102,7 @@ export function Button({
           alignItems: "center",
           justifyContent: "center",
           opacity: isDisabled ? 0.6 : 1,
-          alignSelf: fullWidth ? "stretch" : "flex-start",
+          alignSelf: fullWidth ? "stretch" : "auto",
         },
         containerStyles[variant],
         sizeStyles[size],

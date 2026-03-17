@@ -171,7 +171,7 @@ export default function ExploreScreen() {
           </View>
 
           {/* Popular city chips */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 6, alignItems: "center" }}>
             {POPULAR_CITIES.map((city) => {
               const isSelected = cityFilter === city;
               return (
@@ -207,7 +207,8 @@ export default function ExploreScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8 }}
+          style={{ flexGrow: 0 }}
+          contentContainerStyle={{ gap: 8, alignItems: "center" }}
         >
           {STYLE_FILTERS.map((f) => {
             const isSelected = selectedStyle === f.value;

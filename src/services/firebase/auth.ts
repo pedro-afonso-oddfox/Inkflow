@@ -261,16 +261,16 @@ export async function fetchUserProfile(
   if (role === UserRole.ARTIST) {
     const snap = await getDoc(doc(db, "users", uid));
     if (!snap.exists() || snap.data().role !== UserRole.ARTIST) return null;
-    return snap.data() as ArtistProfile;
+    return { id: snap.id, ...snap.data() } as ArtistProfile;
   }
 
   // Client: check dedicated collection first, fall back to "users" (seed data)
   const snap = await getDoc(doc(db, "clientProfiles", uid));
-  if (snap.exists()) return snap.data() as ClientProfile;
+  if (snap.exists()) return { id: snap.id, ...snap.data() } as ClientProfile;
 
   const fallback = await getDoc(doc(db, "users", uid));
   if (fallback.exists() && fallback.data().role === UserRole.CLIENT) {
-    return fallback.data() as ClientProfile;
+    return { id: fallback.id, ...fallback.data() } as ClientProfile;
   }
   return null;
 }

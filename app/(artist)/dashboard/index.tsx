@@ -73,11 +73,7 @@ export default function ArtistDashboard() {
         </View>
 
         {/* Stats row */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: 16, gap: 10, paddingVertical: 12 }}
-        >
+        <View style={{ flexDirection: "row", paddingHorizontal: 16, gap: 10, paddingVertical: 12 }}>
           {[
             { emoji: "⏳", value: pending.length, label: "Pending", color: "#f59e0b" },
             { emoji: "✅", value: upcoming.length, label: "Confirmed", color: "#10b981" },
@@ -87,10 +83,10 @@ export default function ArtistDashboard() {
             <View
               key={stat.label}
               style={{
+                flex: 1,
                 backgroundColor: "#1A1A1A",
                 borderRadius: 14,
                 padding: 14,
-                minWidth: 90,
                 borderWidth: 1,
                 borderColor: "#2E2E2E",
                 alignItems: "center",
@@ -103,7 +99,7 @@ export default function ArtistDashboard() {
               <Text style={{ color: "#A3A3A3", fontSize: 11, marginTop: 2 }}>{stat.label}</Text>
             </View>
           ))}
-        </ScrollView>
+        </View>
 
         {/* Quick actions */}
         <View style={{ paddingHorizontal: 16, marginBottom: 20 }}>
@@ -202,7 +198,7 @@ export default function ArtistDashboard() {
             </Card>
           ) : (
             upcoming.slice(0, 5).map((req) => (
-              <Card key={req.id} onPress={() => router.push("/(artist)/slots")}>
+              <Card key={req.id} onPress={() => router.push(`/(artist)/appointments/${req.id}` as any)}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                   <Avatar uri={req.clientAvatarUrl} name={req.clientName} size="md" />
                   <View style={{ flex: 1 }}>

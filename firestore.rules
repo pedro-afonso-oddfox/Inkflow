@@ -80,7 +80,7 @@ service cloud.firestore {
     // Anyone can read available slots (needed for public profile page).
     // Only the owning artist can create/update.
 
-    match /availabilitySlots/{slotId} {
+    match /slots/{slotId} {
       allow read: if true; // Public — needed for the explore feed
       allow create: if isArtist() && request.resource.data.artistId == request.auth.uid;
       allow update: if isOwner(resource.data.artistId) ||
@@ -105,7 +105,7 @@ service cloud.firestore {
     // Only clients can create (submit a request).
     // Only artists can update (confirm/reject).
 
-    match /appointmentRequests/{requestId} {
+    match /appointments/{requestId} {
       allow read: if isOwner(resource.data.artistId) || isOwner(resource.data.clientId);
       allow create: if isClient() && request.resource.data.clientId == request.auth.uid;
       allow update: if isOwner(resource.data.artistId) ||

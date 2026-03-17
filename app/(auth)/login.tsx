@@ -27,7 +27,7 @@ import {
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Input } from "@components/ui";
 import { signIn, fetchUserProfile, getUserRoles } from "@services/firebase/auth";
@@ -44,6 +44,9 @@ const loginSchema = z.object({
 type LoginFormData = z.infer<typeof loginSchema>;
 
 export default function LoginScreen() {
+  const { role } = useLocalSearchParams<{ role?: string }>();
+  const registerHref =
+    role === "artist" ? "/(auth)/register-artist" : "/(auth)/register-client";
   const [isLoading, setIsLoading] = useState(false);
   const [pendingUid, setPendingUid] = useState<string | null>(null);
   const [availableRoles, setAvailableRoles] = useState<UserRole[]>([]);
@@ -290,7 +293,7 @@ export default function LoginScreen() {
               Don't have an account?{" "}
             </Text>
             <TouchableOpacity
-              onPress={() => router.push("/(auth)/welcome")}
+              onPress={() => router.push(registerHref as any)}
             >
               <Text
                 style={{ color: "#9333ea", fontSize: 14, fontWeight: "600" }}

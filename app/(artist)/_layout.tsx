@@ -89,6 +89,10 @@ export default function ArtistLayout() {
           options={{ title: "Slots", tabBarIcon: ({ focused }) => <TabIcon emoji="📅" focused={focused} /> }}
         />
         <Tabs.Screen
+          name="appointments/index"
+          options={{ title: "Appointments", tabBarIcon: ({ focused }) => <TabIcon emoji="✅" focused={focused} /> }}
+        />
+        <Tabs.Screen
           name="clients/index"
           options={{ title: "Clients", tabBarIcon: ({ focused }) => <TabIcon emoji="👥" focused={focused} /> }}
         />
@@ -101,6 +105,7 @@ export default function ArtistLayout() {
           options={{ title: "Portfolio", tabBarIcon: ({ focused }) => <TabIcon emoji="🎨" focused={focused} /> }}
         />
         {/* Hidden screens (not in tab bar but still navigable) */}
+        <Tabs.Screen name="appointments/[appointmentId]" options={{ href: null }} />
         <Tabs.Screen name="slots/new" options={{ href: null }} />
         <Tabs.Screen name="clients/[clientId]/index" options={{ href: null }} />
         <Tabs.Screen name="inbox/[conversationId]" options={{ href: null }} />

@@ -254,8 +254,8 @@ export default function ArtistProfileScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={{ borderBottomWidth: 1, borderColor: "#2E2E2E" }}
-          contentContainerStyle={{ flexDirection: "row" }}
+          style={{ borderBottomWidth: 1, borderColor: "#2E2E2E", flexGrow: 0 }}
+          contentContainerStyle={{ flexDirection: "row", alignItems: "center" }}
         >
           {TABS.map((tab) => (
             <TouchableOpacity

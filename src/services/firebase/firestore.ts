@@ -179,14 +179,14 @@ export async function getArtistSlots(
     constraints.push(where("status", "==", status));
   }
 
-  const q = query(collection(db, "availabilitySlots"), ...constraints);
+  const q = query(collection(db, "slots"), ...constraints);
   const snap = await getDocs(q);
   const slots = snap.docs.map((d) => normalizeDoc<AvailabilitySlot>(d.id, d.data()));
   return slots.sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
 }
 
 export async function getSlot(slotId: string): Promise<AvailabilitySlot | null> {
-  const snap = await getDoc(doc(db, "availabilitySlots", slotId));
+  const snap = await getDoc(doc(db, "slots", slotId));
   if (!snap.exists()) return null;
   return normalizeDoc<AvailabilitySlot>(snap.id, snap.data());
 }
@@ -194,7 +194,7 @@ export async function getSlot(slotId: string): Promise<AvailabilitySlot | null> 
 export async function createSlot(
   slot: Omit<AvailabilitySlot, "id">
 ): Promise<string> {
-  const docRef = await addDoc(collection(db, "availabilitySlots"), slot);
+  const docRef = await addDoc(collection(db, "slots"), slot);
   return docRef.id;
 }
 
@@ -202,7 +202,7 @@ export async function updateSlot(
   slotId: string,
   updates: Partial<AvailabilitySlot>
 ): Promise<void> {
-  await updateDoc(doc(db, "availabilitySlots", slotId), updates);
+  await updateDoc(doc(db, "slots", slotId), updates);
 }
 
 // ─── Trips ────────────────────────────────────────────────────────────────────
@@ -252,7 +252,7 @@ export async function getArtistAppointmentRequests(
     constraints.push(where("status", "==", status));
   }
 
-  const q = query(collection(db, "appointmentRequests"), ...constraints);
+  const q = query(collection(db, "appointments"), ...constraints);
   const snap = await getDocs(q);
   const requests = snap.docs.map((d) => normalizeDoc<AppointmentRequest>(d.id, d.data()));
   return requests.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -262,7 +262,7 @@ export async function getClientAppointments(
   clientId: string
 ): Promise<AppointmentRequest[]> {
   const q = query(
-    collection(db, "appointmentRequests"),
+    collection(db, "appointments"),
     where("clientId", "==", clientId)
   );
   const snap = await getDocs(q);
@@ -273,7 +273,7 @@ export async function getClientAppointments(
 export async function createAppointmentRequest(
   request: Omit<AppointmentRequest, "id" | "createdAt" | "updatedAt">
 ): Promise<string> {
-  const docRef = await addDoc(collection(db, "appointmentRequests"), {
+  const docRef = await addDoc(collection(db, "appointments"), {
     ...request,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -290,7 +290,7 @@ export async function updateAppointmentStatus(
   status: AppointmentStatus,
   extraData?: Partial<AppointmentRequest>
 ): Promise<void> {
-  await updateDoc(doc(db, "appointmentRequests", requestId), {
+  await updateDoc(doc(db, "appointments", requestId), {
     status,
     updatedAt: serverTimestamp(),
     ...(status === AppointmentStatus.CONFIRMED

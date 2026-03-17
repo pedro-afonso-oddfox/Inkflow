@@ -54,14 +54,6 @@ export default function WelcomeScreen() {
     setActiveIndex(index);
   };
 
-  const goToNext = () => {
-    if (activeIndex < SLIDES.length - 1) {
-      scrollRef.current?.scrollTo({
-        x: (activeIndex + 1) * SCREEN_WIDTH,
-        animated: true,
-      });
-    }
-  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
@@ -149,13 +141,12 @@ export default function WelcomeScreen() {
 
       {/* CTA Buttons */}
       <View style={{ paddingHorizontal: 24, paddingBottom: 32, gap: 12 }}>
-        {activeIndex < SLIDES.length - 1 ? (
-          <>
+        <>
             <Button
               variant="primary"
               size="lg"
               fullWidth
-              onPress={() => router.push("/(auth)/register-artist")}
+              onPress={() => router.push("/(auth)/login?role=artist")}
             >
               I'm a Tattoo Artist
             </Button>
@@ -163,26 +154,7 @@ export default function WelcomeScreen() {
               variant="secondary"
               size="lg"
               fullWidth
-              onPress={goToNext}
-            >
-              Next →
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button
-              variant="primary"
-              size="lg"
-              fullWidth
-              onPress={() => router.push("/(auth)/register-artist")}
-            >
-              I'm a Tattoo Artist
-            </Button>
-            <Button
-              variant="secondary"
-              size="lg"
-              fullWidth
-              onPress={() => router.push("/(auth)/register-client")}
+              onPress={() => router.push("/(auth)/login?role=client")}
             >
               I'm Looking for an Artist
             </Button>
@@ -203,7 +175,6 @@ export default function WelcomeScreen() {
               </Text>
             </TouchableOpacity>
           </>
-        )}
       </View>
     </SafeAreaView>
   );

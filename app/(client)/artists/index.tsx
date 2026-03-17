@@ -119,7 +119,8 @@ export default function ClientBrowseArtistsScreen() {
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ paddingHorizontal: 16 }}
+                  style={{ flexGrow: 0 }}
+                  contentContainerStyle={{ paddingHorizontal: 16, alignItems: "center" }}
                 >
                   {connectedIds.map((id) => (
                     <ConnectedArtistChip key={id} artistId={id} />
@@ -151,7 +152,8 @@ export default function ClientBrowseArtistsScreen() {
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingBottom: 12 }}
+              style={{ flexGrow: 0 }}
+              contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingBottom: 12, alignItems: "center" }}
             >
               {STYLE_OPTIONS.map((opt) => {
                 const isSelected = selectedStyle === opt.value;
