@@ -1,0 +1,162 @@
+/**
+ * FIRESTORE SECURITY RULES
+ *
+ * 📚 LESSON: Firestore security rules run ON THE SERVER, not in your app.
+ * They are your last line of defence — even if someone bypasses your UI,
+ * these rules prevent unauthorised database access.
+ *
+ * Rules are evaluated top-to-bottom and the FIRST match wins.
+ *
+ * Key functions used below:
+ * - request.auth.uid    → the logged-in user's Firebase UID
+ * - resource.data       → the existing document being read/written
+ * - request.resource.data → the NEW data being written
+ *
+ * TO DEPLOY: run `firebase deploy --only firestore:rules`
+ */
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ─── Helper functions ────────────────────────────────────────────────────
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return request.auth.uid == uid;
+    }
+
+    function isArtist() {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'artist';
+    }
+
+    function isClient() {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'client';
+    }
+
+    // ─── Users collection ────────────────────────────────────────────────────
+    // Each user can only read/write their own profile.
+    // Exception: artists' public profile fields are readable by anyone
+    // (handled via a separate `artistProfiles` collection in production).
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || 
+                     // Allow public read of artist profiles (for explore feed)
+                     (resource.data.role == 'artist' && resource.data.isAcceptingRequests == true);
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if false; // Never allow profile deletion via client
+    }
+
+    // ─── Portfolio Posts ─────────────────────────────────────────────────────
+    // Public posts are readable by anyone.
+    // Only the owning artist can create/update/delete.
+
+    match /portfolioPosts/{postId} {
+      allow read: if resource.data.isPublic == true || isOwner(resource.data.artistId);
+      allow create: if isArtist() && request.resource.data.artistId == request.auth.uid;
+      allow update: if isOwner(resource.data.artistId);
+      allow delete: if isOwner(resource.data.artistId);
+    }
+
+    // ─── Availability Slots ──────────────────────────────────────────────────
+    // Anyone can read available slots (needed for public profile page).
+    // Only the owning artist can create/update.
+
+    match /availabilitySlots/{slotId} {
+      allow read: if true; // Public — needed for the explore feed
+      allow create: if isArtist() && request.resource.data.artistId == request.auth.uid;
+      allow update: if isOwner(resource.data.artistId) ||
+                       // Allow clients to update status to "pending" when requesting
+                       (isClient() && request.resource.data.status == 'pending' &&
+                        resource.data.status == 'available');
+      allow delete: if isOwner(resource.data.artistId);
+    }
+
+    // ─── Trips ───────────────────────────────────────────────────────────────
+    // Public trips are readable by anyone.
+
+    match /trips/{tripId} {
+      allow read: if resource.data.isPublic == true || isOwner(resource.data.artistId);
+      allow create: if isArtist() && request.resource.data.artistId == request.auth.uid;
+      allow update: if isOwner(resource.data.artistId);
+      allow delete: if isOwner(resource.data.artistId);
+    }
+
+    // ─── Appointment Requests ────────────────────────────────────────────────
+    // Both artist and client can read their own requests.
+    // Only clients can create (submit a request).
+    // Only artists can update (confirm/reject).
+
+    match /appointmentRequests/{requestId} {
+      allow read: if isOwner(resource.data.artistId) || isOwner(resource.data.clientId);
+      allow create: if isClient() && request.resource.data.clientId == request.auth.uid;
+      allow update: if isOwner(resource.data.artistId) ||
+                       // Allow client to cancel their own request
+                       (isOwner(resource.data.clientId) &&
+                        request.resource.data.status in ['cancelled_by_client']);
+      allow delete: if false;
+    }
+
+    // ─── Client Records (CRM) ────────────────────────────────────────────────
+    // PRIVATE — only the artist who owns this record can read/write.
+    // The linked client CANNOT see the artist's private notes.
+
+    match /clientRecords/{recordId} {
+      allow read, write: if isOwner(resource.data.artistId);
+
+      // Media subcollection
+      match /media/{mediaId} {
+        allow read: if isOwner(get(/databases/$(database)/documents/clientRecords/$(recordId)).data.artistId) ||
+                       isOwner(get(/databases/$(database)/documents/clientRecords/$(recordId)).data.clientId);
+        allow write: if isOwner(get(/databases/$(database)/documents/clientRecords/$(recordId)).data.artistId) ||
+                        isOwner(get(/databases/$(database)/documents/clientRecords/$(recordId)).data.clientId);
+      }
+
+      // Sessions subcollection
+      match /sessions/{sessionId} {
+        allow read, write: if isOwner(get(/databases/$(database)/documents/clientRecords/$(recordId)).data.artistId);
+      }
+    }
+
+    // ─── Conversations & Messages ────────────────────────────────────────────
+    // Both artist and client in the conversation can read/write.
+
+    match /conversations/{conversationId} {
+      allow read: if isOwner(resource.data.artistId) || isOwner(resource.data.clientId);
+      allow create: if isSignedIn();
+      allow update: if isOwner(resource.data.artistId) || isOwner(resource.data.clientId);
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if isOwner(get(/databases/$(database)/documents/conversations/$(conversationId)).data.artistId) ||
+                       isOwner(get(/databases/$(database)/documents/conversations/$(conversationId)).data.clientId);
+        allow create: if isOwner(request.resource.data.senderId);
+        allow update: if false; // Messages are immutable
+        allow delete: if false;
+      }
+    }
+
+    // ─── Badge catalog ───────────────────────────────────────────────────────
+    // Read-only for all authenticated users. Only Cloud Functions can write.
+
+    match /badges/{badgeId} {
+      allow read: if isSignedIn();
+      allow write: if false; // Cloud Functions only
+    }
+
+    // ─── Gamification events ─────────────────────────────────────────────────
+    // Audit log — only Cloud Functions can write, users can read their own.
+
+    match /gamificationEvents/{eventId} {
+      allow read: if isOwner(resource.data.userId);
+      allow write: if false; // Cloud Functions only
+    }
+  }
+}
