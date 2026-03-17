@@ -1,0 +1,315 @@
+/**
+ * FIREBASE AUTH SERVICE
+ *
+ * 📚 LESSON: This file wraps Firebase's auth functions into our own helpers.
+ * Instead of calling Firebase directly in every component, we centralize
+ * auth logic here. This makes it easy to swap auth providers later.
+ *
+ * Pattern: Service layer — components call these functions,
+ * not Firebase directly. Easier to test and maintain.
+ *
+ * DUAL-ROLE SUPPORT:
+ * Firebase Auth allows only one account per email address. To support
+ * the same person being both an artist AND a client, we:
+ *   - Store artist profiles in the "users" collection (doc ID = uid)
+ *   - Store client profiles in the "clientProfiles" collection (doc ID = uid)
+ * The same Firebase Auth UID maps to up to two Firestore documents.
+ */
+
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut as firebaseSignOut,
+  sendPasswordResetEmail,
+  updateProfile,
+  onAuthStateChanged,
+  User,
+} from "@firebase/auth";
+import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
+import { auth, db } from "./config";
+import { UserRole, ArtistProfile, ClientProfile } from "@/types/models";
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function generateSlug(displayName: string): string {
+  return displayName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "")
+    .substring(0, 30);
+}
+
+/**
+ * Resolves the Firebase Auth user for registration.
+ *
+ * If the email is brand-new, creates a new Firebase Auth account.
+ * If the email already exists, signs in to verify the user owns it.
+ * This allows one person to register as both artist and client.
+ */
+async function resolveAuthUser(
+  email: string,
+  password: string
+): Promise<{ user: User; isNew: boolean }> {
+  try {
+    const credential = await createUserWithEmailAndPassword(auth, email, password);
+    return { user: credential.user, isNew: true };
+  } catch (error: any) {
+    if (error.code === "auth/email-already-in-use") {
+      // Sign in to verify they own this account
+      const credential = await signInWithEmailAndPassword(auth, email, password);
+      return { user: credential.user, isNew: false };
+    }
+    throw error;
+  }
+}
+
+// ─── Registration ─────────────────────────────────────────────────────────────
+
+/**
+ * Register a new artist account.
+ * Artist profiles are stored in the "users" collection.
+ */
+export async function registerArtist(
+  email: string,
+  password: string,
+  displayName: string,
+  baseCity: string,
+  baseCountry: string
+): Promise<ArtistProfile> {
+  console.log("[registerArtist] Starting registration for:", email);
+  const { user, isNew } = await resolveAuthUser(email, password);
+  console.log("[registerArtist] Auth user resolved:", user.uid, "isNew:", isNew);
+
+  if (isNew) {
+    console.log("[registerArtist] Updating profile with displayName");
+    await updateProfile(user, { displayName });
+  }
+
+  // Guard: prevent overwriting an existing artist profile
+  const existing = await getDoc(doc(db, "users", user.uid));
+  if (existing.exists() && existing.data().role === UserRole.ARTIST) {
+    console.log("[registerArtist] Artist profile already exists");
+    throw Object.assign(
+      new Error("You already have an artist account with this email."),
+      { code: "app/role-already-exists" }
+    );
+  }
+
+  const artistProfile: Omit<ArtistProfile, "createdAt" | "updatedAt"> & {
+    createdAt: ReturnType<typeof serverTimestamp>;
+    updatedAt: ReturnType<typeof serverTimestamp>;
+  } = {
+    id: user.uid,
+    email,
+    displayName,
+    avatarUrl: null,
+    role: UserRole.ARTIST,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    fcmTokens: [],
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    bio: "",
+    styles: [],
+    priceRangeMin: 0,
+    priceRangeMax: 0,
+    currency: "USD",
+    instagramHandle: null,
+    tiktokHandle: null,
+    websiteUrl: null,
+    baseCity,
+    baseCountry,
+    baseCoordinates: null,
+    isAcceptingRequests: true,
+    portfolioImageUrls: [],
+    coverImageUrl: null,
+    googleCalendarId: null,
+    integrations: {
+      whatsapp: { connected: false, phoneNumber: null, accessToken: null },
+      instagram: { connected: false, userId: null, accessToken: null, pageId: null },
+      tiktok: { connected: false, userId: null, accessToken: null },
+      googleCalendar: { connected: false, calendarId: null, refreshToken: null },
+      googleChat: { connected: false, spaceId: null, webhookUrl: null },
+      email: { connected: false, address: email, smtpConfigured: false },
+    },
+    gamification: {
+      level: 1,
+      currentXP: 0,
+      totalXP: 0,
+      xpToNextLevel: 500,
+      badges: [],
+      streaks: {
+        postingStreak: 0,
+        longestPostingStreak: 0,
+        bookingStreak: 0,
+        lastPostDate: null,
+        lastBookingDate: null,
+      },
+      leaderboardRank: null,
+    },
+    stats: {
+      totalAppointments: 0,
+      completedAppointments: 0,
+      cancelledAppointments: 0,
+      averageRating: null,
+      reviewCount: 0,
+      repeatClientPercentage: 0,
+      totalEarnings: 0,
+      profileViewCount: 0,
+    },
+    isVerified: false,
+    slug: generateSlug(displayName),
+  };
+
+  console.log("[registerArtist] Writing profile to Firestore");
+  await setDoc(doc(db, "users", user.uid), artistProfile);
+  console.log("[registerArtist] Profile written successfully");
+
+  return {
+    ...artistProfile,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  } as ArtistProfile;
+}
+
+/**
+ * Register a new client account.
+ * Client profiles are stored in "clientProfiles" (separate from "users")
+ * so the same person can be both an artist and a client.
+ */
+export async function registerClient(
+  email: string,
+  password: string,
+  displayName: string
+): Promise<ClientProfile> {
+  const { user, isNew } = await resolveAuthUser(email, password);
+
+  if (isNew) {
+    await updateProfile(user, { displayName });
+  }
+
+  // Guard: prevent overwriting an existing client profile
+  const existing = await getDoc(doc(db, "clientProfiles", user.uid));
+  if (existing.exists()) {
+    throw Object.assign(
+      new Error("You already have a client account with this email."),
+      { code: "app/role-already-exists" }
+    );
+  }
+
+  const clientProfile: Omit<ClientProfile, "createdAt" | "updatedAt"> & {
+    createdAt: ReturnType<typeof serverTimestamp>;
+    updatedAt: ReturnType<typeof serverTimestamp>;
+  } = {
+    id: user.uid,
+    email,
+    displayName,
+    avatarUrl: null,
+    role: UserRole.CLIENT,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    fcmTokens: [],
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    phone: null,
+    preferredStyles: [],
+    gamification: {
+      loyaltyPoints: 0,
+      level: 1,
+      badges: [],
+      visitCount: 0,
+      referralCount: 0,
+    },
+    connectedArtistIds: [],
+  };
+
+  await setDoc(doc(db, "clientProfiles", user.uid), clientProfile);
+
+  return {
+    ...clientProfile,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  } as ClientProfile;
+}
+
+// ─── Auth ──────────────────────────────────────────────────────────────────────
+
+export async function signIn(email: string, password: string): Promise<User> {
+  const credential = await signInWithEmailAndPassword(auth, email, password);
+  return credential.user;
+}
+
+export async function signOut(): Promise<void> {
+  await firebaseSignOut(auth);
+}
+
+export async function resetPassword(email: string): Promise<void> {
+  await sendPasswordResetEmail(auth, email);
+}
+
+// ─── Profile Fetching ─────────────────────────────────────────────────────────
+
+/**
+ * Fetch a specific role's profile for this UID.
+ *
+ * Artists → "users" collection
+ * Clients → "clientProfiles" collection (falls back to "users" for
+ *           legacy seed data that stored clients there)
+ */
+export async function fetchUserProfile(
+  uid: string,
+  role: UserRole
+): Promise<ArtistProfile | ClientProfile | null> {
+  if (role === UserRole.ARTIST) {
+    const snap = await getDoc(doc(db, "users", uid));
+    if (!snap.exists() || snap.data().role !== UserRole.ARTIST) return null;
+    return snap.data() as ArtistProfile;
+  }
+
+  // Client: check dedicated collection first, fall back to "users" (seed data)
+  const snap = await getDoc(doc(db, "clientProfiles", uid));
+  if (snap.exists()) return snap.data() as ClientProfile;
+
+  const fallback = await getDoc(doc(db, "users", uid));
+  if (fallback.exists() && fallback.data().role === UserRole.CLIENT) {
+    return fallback.data() as ClientProfile;
+  }
+  return null;
+}
+
+/**
+ * Returns all roles this UID has registered profiles for.
+ * Used on the login screen to show a role selector when a user has both.
+ */
+export async function getUserRoles(uid: string): Promise<UserRole[]> {
+  const [userSnap, clientSnap] = await Promise.all([
+    getDoc(doc(db, "users", uid)),
+    getDoc(doc(db, "clientProfiles", uid)),
+  ]);
+
+  const roles: UserRole[] = [];
+
+  if (userSnap.exists() && userSnap.data().role === UserRole.ARTIST) {
+    roles.push(UserRole.ARTIST);
+  }
+
+  // Client profile in dedicated collection
+  if (clientSnap.exists()) {
+    roles.push(UserRole.CLIENT);
+  }
+
+  // Legacy: client profile stored in "users" (seed data)
+  if (userSnap.exists() && userSnap.data().role === UserRole.CLIENT) {
+    roles.push(UserRole.CLIENT);
+  }
+
+  return [...new Set(roles)]; // dedupe
+}
+
+/**
+ * Subscribe to auth state changes.
+ * Returns an unsubscribe function — call it when the screen unmounts.
+ */
+export function subscribeToAuthChanges(
+  callback: (user: User | null) => void
+): () => void {
+  return onAuthStateChanged(auth, callback);
+}
