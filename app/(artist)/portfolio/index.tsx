@@ -1,0 +1,397 @@
+/**
+ * ARTIST PORTFOLIO MANAGEMENT SCREEN — with real upload
+ *
+ * 📚 LESSON: The upload flow has three distinct states to handle:
+ * 1. Idle — show the grid + "Upload" button
+ * 2. Uploading — show progress bar, disable navigation
+ * 3. Error — show what went wrong, let user retry
+ *
+ * We keep these states in a local `uploadState` object rather than
+ * three separate useState calls — grouping related state together
+ * makes it easier to reason about transitions.
+ */
+
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  FlatList,
+  TouchableOpacity,
+  Image,
+  Dimensions,
+  Alert,
+  Modal,
+  ScrollView,
+  TextInput,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Button, Badge, EmptyState, ProgressBar } from "@components/ui";
+import { useAuthStore, selectArtistProfile } from "@stores/authStore";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { getArtistPortfolio, createPortfolioPost } from "@services/firebase/firestore";
+import { queryKeys } from "@config/queryClient";
+import { useMediaUpload } from "@hooks/useMediaUpload";
+import { useGamification } from "@hooks/useGamification";
+import { TATTOO_STYLE_LABELS, STORAGE_PATHS } from "@utils/constants";
+import { TattooStyle } from "@/types/models";
+import { nanoid } from "@/utils/nanoid";
+
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
+const THUMB = (SCREEN_WIDTH - 4) / 3;
+
+const ALL_STYLES = Object.values(TattooStyle);
+
+const uploadSchema = z.object({
+  caption: z.string().min(1, "Add a caption"),
+  bodyPart: z.string().optional(),
+});
+type UploadForm = z.infer<typeof uploadSchema>;
+
+interface UploadState {
+  phase: "idle" | "picked" | "uploading" | "done" | "error";
+  localUri?: string;
+  localType?: "image" | "video";
+  progress: number;
+  errorMessage?: string;
+}
+
+export default function PortfolioScreen() {
+  const artist = useAuthStore(selectArtistProfile);
+  const queryClient = useQueryClient();
+  const { pickMedia, uploadToStorage } = useMediaUpload({
+    onProgress: (p) => setUploadState((s) => ({ ...s, progress: p })),
+  });
+  const { recordPortfolioPost } = useGamification();
+
+  const [showUploadModal, setShowUploadModal] = useState(false);
+  const [uploadState, setUploadState] = useState<UploadState>({ phase: "idle", progress: 0 });
+  const [selectedStyles, setSelectedStyles] = useState<TattooStyle[]>([]);
+  const [isPublic, setIsPublic] = useState(true);
+
+  const { data: posts } = useQuery({
+    queryKey: queryKeys.artistPortfolio(artist?.id ?? ""),
+    queryFn: () => getArtistPortfolio(artist!.id),
+    enabled: !!artist?.id,
+  });
+
+  const { control, handleSubmit, reset, formState: { errors } } = useForm<UploadForm>({
+    resolver: zodResolver(uploadSchema),
+    defaultValues: { caption: "", bodyPart: "" },
+  });
+
+  const handlePickMedia = async () => {
+    const asset = await pickMedia("all", false);
+    if (!asset) return;
+    setUploadState({
+      phase: "picked",
+      localUri: asset.uri,
+      localType: (asset.type as "image" | "video") ?? "image",
+      progress: 0,
+    });
+    setShowUploadModal(true);
+  };
+
+  const handleUpload = async (formData: UploadForm) => {
+    if (!artist || !uploadState.localUri) return;
+
+    const postId = nanoid();
+    const ext = uploadState.localType === "video" ? "mp4" : "jpg";
+    const storagePath = STORAGE_PATHS.portfolio(artist.id, `${postId}.${ext}`);
+    const mimeType = uploadState.localType === "video" ? "video/mp4" : "image/jpeg";
+
+    setUploadState((s) => ({ ...s, phase: "uploading" }));
+
+    try {
+      const downloadUrl = await uploadToStorage(uploadState.localUri, storagePath, mimeType);
+
+      // Save the post to Firestore
+      await createPortfolioPost({
+        artistId: artist.id,
+        mediaUrl: downloadUrl,
+        thumbnailUrl: downloadUrl,
+        mediaType: uploadState.localType ?? "image",
+        caption: formData.caption,
+        styles: selectedStyles,
+        bodyPart: formData.bodyPart || null,
+        sessionDurationHours: null,
+        isPublic,
+      });
+
+      // Refresh the portfolio grid + award XP for posting
+      queryClient.invalidateQueries({ queryKey: queryKeys.artistPortfolio(artist.id) });
+      recordPortfolioPost();
+
+      setUploadState({ phase: "done", progress: 1 });
+      setTimeout(() => {
+        setShowUploadModal(false);
+        resetUploadForm();
+      }, 800);
+    } catch (err: any) {
+      setUploadState((s) => ({
+        ...s,
+        phase: "error",
+        errorMessage: err.message ?? "Upload failed",
+      }));
+    }
+  };
+
+  const resetUploadForm = () => {
+    setUploadState({ phase: "idle", progress: 0 });
+    setSelectedStyles([]);
+    setIsPublic(true);
+    reset();
+  };
+
+  const toggleStyle = (style: TattooStyle) => {
+    setSelectedStyles((prev) =>
+      prev.includes(style) ? prev.filter((s) => s !== style) : [...prev, style]
+    );
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["top"]}>
+      {/* Header */}
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16 }}>
+        <View>
+          <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800" }}>Portfolio</Text>
+          <Text style={{ color: "#A3A3A3", fontSize: 13 }}>{posts?.length ?? 0} posts</Text>
+        </View>
+        <Button variant="primary" size="sm" onPress={handlePickMedia}>
+          + Upload
+        </Button>
+      </View>
+
+      {/* Grid */}
+      {posts?.length === 0 ? (
+        <EmptyState
+          emoji="🎨"
+          title="Share your first piece"
+          subtitle="Upload photos and videos to build your public portfolio."
+          actionLabel="Upload Work"
+          onAction={handlePickMedia}
+        />
+      ) : (
+        <FlatList
+          data={posts}
+          keyExtractor={(item) => item.id}
+          numColumns={3}
+          contentContainerStyle={{ paddingBottom: 20 }}
+          renderItem={({ item: post }) => (
+            <TouchableOpacity style={{ width: THUMB, height: THUMB, padding: 1 }}>
+              <Image
+                source={{ uri: post.thumbnailUrl }}
+                style={{ width: "100%", height: "100%", backgroundColor: "#252525" }}
+                resizeMode="cover"
+              />
+              {post.mediaType === "video" && (
+                <View style={{ position: "absolute", top: 6, right: 6, backgroundColor: "rgba(0,0,0,0.6)", borderRadius: 4, padding: 3 }}>
+                  <Text style={{ color: "#FAFAFA", fontSize: 11 }}>▶</Text>
+                </View>
+              )}
+              {!post.isPublic && (
+                <View style={{ position: "absolute", bottom: 6, left: 6 }}>
+                  <Badge label="Draft" variant="neutral" size="sm" />
+                </View>
+              )}
+            </TouchableOpacity>
+          )}
+        />
+      )}
+
+      {/* Upload Modal */}
+      <Modal
+        visible={showUploadModal}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => {
+          if (uploadState.phase !== "uploading") {
+            setShowUploadModal(false);
+            resetUploadForm();
+          }
+        }}
+      >
+        <View style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+          {/* Modal header */}
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, borderBottomWidth: 1, borderBottomColor: "#1A1A1A" }}>
+            <TouchableOpacity
+              onPress={() => {
+                if (uploadState.phase !== "uploading") {
+                  setShowUploadModal(false);
+                  resetUploadForm();
+                }
+              }}
+            >
+              <Text style={{ color: "#9333ea", fontSize: 16 }}>Cancel</Text>
+            </TouchableOpacity>
+            <Text style={{ color: "#FAFAFA", fontSize: 16, fontWeight: "700" }}>New Post</Text>
+            <View style={{ width: 60 }} />
+          </View>
+
+          <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
+            {/* Preview */}
+            {uploadState.localUri && (
+              <View style={{ height: 240, backgroundColor: "#1A1A1A", borderRadius: 16, overflow: "hidden", marginBottom: 20 }}>
+                <Image
+                  source={{ uri: uploadState.localUri }}
+                  style={{ width: "100%", height: "100%" }}
+                  resizeMode="cover"
+                />
+                {uploadState.localType === "video" && (
+                  <View style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center" }}>
+                    <Text style={{ fontSize: 50 }}>▶️</Text>
+                  </View>
+                )}
+              </View>
+            )}
+
+            {/* Upload progress */}
+            {uploadState.phase === "uploading" && (
+              <View style={{ marginBottom: 20 }}>
+                <ProgressBar
+                  progress={uploadState.progress}
+                  label="Uploading..."
+                  color="#9333ea"
+                />
+              </View>
+            )}
+
+            {uploadState.phase === "done" && (
+              <View style={{ alignItems: "center", marginBottom: 20 }}>
+                <Text style={{ fontSize: 40 }}>✅</Text>
+                <Text style={{ color: "#10b981", fontSize: 16, fontWeight: "700", marginTop: 8 }}>Posted!</Text>
+              </View>
+            )}
+
+            {uploadState.phase === "error" && (
+              <View style={{ backgroundColor: "#450a0a", borderRadius: 12, padding: 14, marginBottom: 20 }}>
+                <Text style={{ color: "#ef4444", fontSize: 14 }}>
+                  {uploadState.errorMessage}
+                </Text>
+                <TouchableOpacity onPress={() => setUploadState((s) => ({ ...s, phase: "picked" }))} style={{ marginTop: 8 }}>
+                  <Text style={{ color: "#f87171", fontSize: 13 }}>Tap to retry</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {/* Caption */}
+            <Controller
+              control={control}
+              name="caption"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <View style={{ marginBottom: 16 }}>
+                  <Text style={{ color: "#A3A3A3", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>
+                    Caption
+                  </Text>
+                  <View style={{ backgroundColor: "#1A1A1A", borderRadius: 12, borderWidth: 1, borderColor: errors.caption ? "#ef4444" : "#2E2E2E", padding: 12 }}>
+                    <TextInput
+                      value={value}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      placeholder="Describe this piece..."
+                      placeholderTextColor="#525252"
+                      multiline
+                      numberOfLines={3}
+                      style={{ color: "#FAFAFA", fontSize: 15, minHeight: 70, textAlignVertical: "top" }}
+                    />
+                  </View>
+                  {errors.caption && <Text style={{ color: "#ef4444", fontSize: 12, marginTop: 4 }}>{errors.caption.message}</Text>}
+                </View>
+              )}
+            />
+
+            {/* Body part */}
+            <Controller
+              control={control}
+              name="bodyPart"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <View style={{ marginBottom: 20 }}>
+                  <Text style={{ color: "#A3A3A3", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>
+                    Body Placement (optional)
+                  </Text>
+                  <View style={{ backgroundColor: "#1A1A1A", borderRadius: 12, borderWidth: 1, borderColor: "#2E2E2E", padding: 12 }}>
+                    <TextInput
+                      value={value}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      placeholder="e.g. Forearm, back, shoulder"
+                      placeholderTextColor="#525252"
+                      style={{ color: "#FAFAFA", fontSize: 15 }}
+                    />
+                  </View>
+                </View>
+              )}
+            />
+
+            {/* Style tags */}
+            <Text style={{ color: "#A3A3A3", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 }}>
+              Styles
+            </Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
+              {ALL_STYLES.map((style) => {
+                const selected = selectedStyles.includes(style);
+                return (
+                  <TouchableOpacity
+                    key={style}
+                    onPress={() => toggleStyle(style)}
+                    style={{
+                      paddingHorizontal: 12,
+                      paddingVertical: 7,
+                      borderRadius: 20,
+                      borderWidth: 1.5,
+                      borderColor: selected ? "#9333ea" : "#2E2E2E",
+                      backgroundColor: selected ? "#2e1065" : "transparent",
+                    }}
+                  >
+                    <Text style={{ color: selected ? "#c084fc" : "#A3A3A3", fontSize: 13, fontWeight: "600" }}>
+                      {TATTOO_STYLE_LABELS[style]}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {/* Visibility toggle */}
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 32 }}>
+              <View>
+                <Text style={{ color: "#FAFAFA", fontSize: 15 }}>Public Post</Text>
+                <Text style={{ color: "#525252", fontSize: 12 }}>Visible to everyone on your profile</Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => setIsPublic((v) => !v)}
+                style={{
+                  width: 48,
+                  height: 26,
+                  borderRadius: 13,
+                  backgroundColor: isPublic ? "#9333ea" : "#2E2E2E",
+                  justifyContent: "center",
+                  paddingHorizontal: 2,
+                }}
+              >
+                <View style={{
+                  width: 22,
+                  height: 22,
+                  borderRadius: 11,
+                  backgroundColor: "#FAFAFA",
+                  alignSelf: isPublic ? "flex-end" : "flex-start",
+                }} />
+              </TouchableOpacity>
+            </View>
+
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              isLoading={uploadState.phase === "uploading"}
+              onPress={handleSubmit(handleUpload)}
+            >
+              {uploadState.phase === "uploading" ? "Uploading..." : "Post 🎨"}
+            </Button>
+          </ScrollView>
+        </View>
+      </Modal>
+    </SafeAreaView>
+  );
+}

@@ -1,0 +1,232 @@
+/**
+ * CLIENT PROFILE SCREEN
+ *
+ * 📚 LESSON: This reuses exactly the same avatar upload pattern as the
+ * artist settings screen — tap avatar → pickMedia → uploadToStorage →
+ * updateClientProfile → setUser in Zustand.
+ *
+ * The preferred styles section lets the client toggle which tattoo styles
+ * they're interested in. This is used to personalise the explore feed in
+ * a future iteration.
+ */
+
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+  ActivityIndicator,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { Avatar, Card, Badge } from "@components/ui";
+import { useAuthStore, selectClientProfile } from "@stores/authStore";
+import { signOut } from "@services/firebase/auth";
+import { updateClientProfile } from "@services/firebase/firestore";
+import { useMediaUpload } from "@hooks/useMediaUpload";
+import { TattooStyle } from "@/types/models";
+import { TATTOO_STYLE_LABELS, STORAGE_PATHS } from "@utils/constants";
+
+const ALL_STYLES = Object.values(TattooStyle);
+
+export default function ClientProfileScreen() {
+  const client = useAuthStore(selectClientProfile);
+  const { clearUser, setUser, user } = useAuthStore();
+  const { pickMedia, uploadToStorage } = useMediaUpload();
+
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [savingStyles, setSavingStyles] = useState(false);
+  const [selectedStyles, setSelectedStyles] = useState<TattooStyle[]>(
+    client?.preferredStyles ?? []
+  );
+  const [stylesChanged, setStylesChanged] = useState(false);
+
+  const handleAvatarUpload = async () => {
+    if (!client) return;
+    const asset = await pickMedia("images", true);
+    if (!asset) return;
+
+    setAvatarUploading(true);
+    try {
+      const url = await uploadToStorage(
+        asset.uri,
+        STORAGE_PATHS.avatar(client.id),
+        "image/jpeg"
+      );
+      await updateClientProfile(client.id, { avatarUrl: url });
+      if (user) setUser({ ...user, avatarUrl: url } as typeof user);
+    } catch {
+      Alert.alert("Upload failed", "Could not update profile photo.");
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
+
+  const toggleStyle = (style: TattooStyle) => {
+    setSelectedStyles((prev) =>
+      prev.includes(style) ? prev.filter((s) => s !== style) : [...prev, style]
+    );
+    setStylesChanged(true);
+  };
+
+  const saveStyles = async () => {
+    if (!client) return;
+    setSavingStyles(true);
+    try {
+      await updateClientProfile(client.id, { preferredStyles: selectedStyles });
+      if (user) setUser({ ...user, preferredStyles: selectedStyles } as typeof user);
+      setStylesChanged(false);
+    } catch {
+      Alert.alert("Error", "Could not save style preferences.");
+    } finally {
+      setSavingStyles(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    Alert.alert("Sign Out", "Are you sure?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Sign Out",
+        style: "destructive",
+        onPress: async () => {
+          await signOut();
+          clearUser();
+          router.replace("/(public)/explore");
+        },
+      },
+    ]);
+  };
+
+  if (!client) return null;
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["top"]}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+        <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800", marginBottom: 24 }}>
+          My Profile
+        </Text>
+
+        {/* Avatar — tappable */}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 28 }}>
+          <TouchableOpacity onPress={handleAvatarUpload} disabled={avatarUploading}>
+            <View>
+              <Avatar uri={client.avatarUrl} name={client.displayName} size="xl" />
+              {avatarUploading && (
+                <View style={{
+                  position: "absolute", inset: 0, backgroundColor: "rgba(0,0,0,0.6)",
+                  borderRadius: 999, alignItems: "center", justifyContent: "center",
+                }}>
+                  <ActivityIndicator color="#9333ea" />
+                </View>
+              )}
+              {!avatarUploading && (
+                <View style={{
+                  position: "absolute", bottom: 0, right: 0,
+                  backgroundColor: "#9333ea", borderRadius: 10, width: 20, height: 20,
+                  alignItems: "center", justifyContent: "center",
+                }}>
+                  <Text style={{ fontSize: 10 }}>📷</Text>
+                </View>
+              )}
+            </View>
+          </TouchableOpacity>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: "#FAFAFA", fontSize: 20, fontWeight: "700" }}>
+              {client.displayName}
+            </Text>
+            <Text style={{ color: "#A3A3A3", fontSize: 14 }}>{client.email}</Text>
+            {client.phone && <Text style={{ color: "#A3A3A3", fontSize: 14 }}>{client.phone}</Text>}
+            <Text style={{ color: "#525252", fontSize: 12, marginTop: 4 }}>
+              Tap photo to change it
+            </Text>
+          </View>
+        </View>
+
+        {/* Loyalty points */}
+        {client.gamification.loyaltyPoints > 0 && (
+          <Card style={{ marginBottom: 20, flexDirection: "row", alignItems: "center", gap: 14 }}>
+            <Text style={{ fontSize: 32 }}>⭐</Text>
+            <View>
+              <Text style={{ color: "#f59e0b", fontSize: 20, fontWeight: "800" }}>
+                {client.gamification.loyaltyPoints}
+              </Text>
+              <Text style={{ color: "#A3A3A3", fontSize: 13 }}>Loyalty Points</Text>
+            </View>
+          </Card>
+        )}
+
+        {/* Preferred Styles */}
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+          <Text style={{ color: "#A3A3A3", fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5 }}>
+            Preferred Styles
+          </Text>
+          {stylesChanged && (
+            <TouchableOpacity onPress={saveStyles} disabled={savingStyles}>
+              {savingStyles
+                ? <ActivityIndicator size="small" color="#9333ea" />
+                : <Text style={{ color: "#9333ea", fontSize: 13, fontWeight: "700" }}>Save</Text>
+              }
+            </TouchableOpacity>
+          )}
+        </View>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 24 }}>
+          {ALL_STYLES.map((style) => {
+            const selected = selectedStyles.includes(style);
+            return (
+              <TouchableOpacity
+                key={style}
+                onPress={() => toggleStyle(style)}
+                style={{
+                  paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20,
+                  borderWidth: 1.5,
+                  borderColor: selected ? "#9333ea" : "#2E2E2E",
+                  backgroundColor: selected ? "#2e1065" : "transparent",
+                }}
+              >
+                <Text style={{ color: selected ? "#c084fc" : "#A3A3A3", fontSize: 13, fontWeight: "600" }}>
+                  {TATTOO_STYLE_LABELS[style]}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {/* Settings rows */}
+        <Card style={{ marginBottom: 20 }}>
+          <TouchableOpacity
+            style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#252525", flexDirection: "row", justifyContent: "space-between" }}
+            onPress={() => Alert.alert("Coming soon", "Edit display name and phone number")}
+          >
+            <Text style={{ color: "#FAFAFA", fontSize: 15 }}>✏️  Edit Display Name & Phone</Text>
+            <Text style={{ color: "#525252", fontSize: 18 }}>›</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#252525", flexDirection: "row", justifyContent: "space-between" }}
+            onPress={() => Alert.alert("Coming soon", "Notification preferences")}
+          >
+            <Text style={{ color: "#FAFAFA", fontSize: 15 }}>🔔  Notifications</Text>
+            <Text style={{ color: "#525252", fontSize: 18 }}>›</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={{ paddingVertical: 14, flexDirection: "row", justifyContent: "space-between" }}
+            onPress={() => router.push("/(client)/loyalty")}
+          >
+            <Text style={{ color: "#FAFAFA", fontSize: 15 }}>⭐  Loyalty & Rewards</Text>
+            <Text style={{ color: "#525252", fontSize: 18 }}>›</Text>
+          </TouchableOpacity>
+        </Card>
+
+        {/* Sign out */}
+        <TouchableOpacity
+          onPress={handleSignOut}
+          style={{ backgroundColor: "#450a0a", borderRadius: 14, padding: 16, alignItems: "center" }}
+        >
+          <Text style={{ color: "#ef4444", fontSize: 15, fontWeight: "700" }}>Sign Out</Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

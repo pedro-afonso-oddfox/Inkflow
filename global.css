@@ -1,0 +1,15 @@
+/**
+ * GLOBAL CSS — NativeWind v4 entry point
+ *
+ * 📚 LESSON: NativeWind v4 uses a CSS file as its entry point.
+ * The @tailwind directives below import Tailwind's base styles.
+ * Metro processes this file and makes Tailwind classes available
+ * as React Native StyleSheet properties via className props.
+ *
+ * You don't need to edit this file — just make sure it exists
+ * and is referenced in metro.config.js.
+ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

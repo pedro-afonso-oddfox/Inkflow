@@ -1,0 +1,426 @@
+/**
+ * TRIPS SCREEN — with real Create Trip modal
+ *
+ * 📚 LESSON: This screen reuses the same modal pattern from the portfolio
+ * screen. Instead of navigating to a new route for "create trip", we slide
+ * up a Modal from within the same screen. This keeps the trips list visible
+ * behind the modal (shows context) and feels faster than a full navigation.
+ *
+ * The form collects:
+ * - Destination city / country
+ * - Start and end dates (YYYY-MM-DD text inputs)
+ * - Studio name + address (optional)
+ * - Banner image (optional, uploaded to Firebase Storage)
+ * - Public / draft toggle
+ */
+
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  ScrollView,
+  Alert,
+  RefreshControl,
+  Modal,
+  TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
+  Image,
+  Switch,
+  ActivityIndicator,
+  TextInput,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Button, EmptyState, Input } from "@components/ui";
+import { TripCard } from "@components/artist/TripCard";
+import { useAuthStore, selectArtistProfile } from "@stores/authStore";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { getArtistTrips, createTrip } from "@services/firebase/firestore";
+import { queryKeys } from "@config/queryClient";
+import { useArtistSlots } from "@hooks/useSlots";
+import { useMediaUpload } from "@hooks/useMediaUpload";
+import { useGamification } from "@hooks/useGamification";
+import { SlotStatus } from "@/types/models";
+import { STORAGE_PATHS } from "@utils/constants";
+import { nanoid } from "@/utils/nanoid";
+import { parseISO } from "date-fns";
+
+const tripSchema = z.object({
+  title: z.string().min(2, "Give the trip a title"),
+  destinationCity: z.string().min(2, "City is required"),
+  destinationCountry: z.string().min(2, "Country is required"),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format: YYYY-MM-DD"),
+  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format: YYYY-MM-DD"),
+  studioName: z.string().optional(),
+  studioAddress: z.string().optional(),
+  notes: z.string().optional(),
+});
+type TripForm = z.infer<typeof tripSchema>;
+
+export default function TripsScreen() {
+  const artist = useAuthStore(selectArtistProfile);
+  const queryClient = useQueryClient();
+  const { pickMedia, uploadToStorage } = useMediaUpload();
+  const { award } = useGamification();
+
+  const [showModal, setShowModal] = useState(false);
+  const [isPublic, setIsPublic] = useState(true);
+  const [bannerUri, setBannerUri] = useState<string | null>(null);
+  const [isBannerUploading, setIsBannerUploading] = useState(false);
+
+  const { data: trips, isLoading, refetch, isRefetching } = useQuery({
+    queryKey: queryKeys.artistTrips(artist?.id ?? ""),
+    queryFn: () => getArtistTrips(artist!.id),
+    enabled: !!artist?.id,
+  });
+  const { data: slots } = useArtistSlots(artist?.id, SlotStatus.AVAILABLE);
+
+  const createMutation = useMutation({
+    mutationFn: createTrip,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.artistTrips(artist!.id) });
+    },
+  });
+
+  const { control, handleSubmit, reset, formState: { errors } } = useForm<TripForm>({
+    resolver: zodResolver(tripSchema),
+    defaultValues: {
+      title: "", destinationCity: "", destinationCountry: "",
+      startDate: "", endDate: "", studioName: "", studioAddress: "", notes: "",
+    },
+  });
+
+  const getAvailableSlotCount = (tripId: string) =>
+    slots?.filter((s) => s.tripId === tripId).length ?? 0;
+
+  const handlePickBanner = async () => {
+    const asset = await pickMedia("images", false);
+    if (!asset) return;
+    setBannerUri(asset.uri);
+  };
+
+  const handleCreateTrip = async (data: TripForm) => {
+    if (!artist) return;
+
+    try {
+      let bannerUrl: string | null = null;
+
+      // Upload banner if one was picked
+      if (bannerUri) {
+        setIsBannerUploading(true);
+        const tripId = nanoid();
+        bannerUrl = await uploadToStorage(
+          bannerUri,
+          STORAGE_PATHS.tripBanners(tripId),
+          "image/jpeg"
+        );
+        setIsBannerUploading(false);
+      }
+
+      await createMutation.mutateAsync({
+        artistId: artist.id,
+        title: data.title,
+        destinationCity: data.destinationCity,
+        destinationCountry: data.destinationCountry,
+        startDate: parseISO(data.startDate),
+        endDate: parseISO(data.endDate),
+        studioName: data.studioName || null,
+        studioAddress: data.studioAddress || null,
+        coordinates: null,
+        slotIds: [],
+        isPublic,
+        bannerImageUrl: bannerUrl,
+        notes: data.notes ?? "",
+      });
+
+      setShowModal(false);
+      resetForm();
+      // Award XP — FIRST_TRIP badge check is inside awardXP
+      if ((trips?.length ?? 0) === 0) award("FIRST_TRIP");
+      Alert.alert("Trip added! ✈️", `Clients in ${data.destinationCity} will be able to discover you.`);
+    } catch {
+      setIsBannerUploading(false);
+      Alert.alert("Error", "Could not create trip. Please try again.");
+    }
+  };
+
+  const resetForm = () => {
+    reset();
+    setBannerUri(null);
+    setIsPublic(true);
+  };
+
+  const isSubmitting = createMutation.isPending || isBannerUploading;
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["top"]}>
+      {/* Header */}
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16 }}>
+        <View>
+          <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800" }}>My Trips</Text>
+          <Text style={{ color: "#A3A3A3", fontSize: 13 }}>Travel & guest spot schedule</Text>
+        </View>
+        <Button variant="primary" size="sm" onPress={() => setShowModal(true)}>
+          + New Trip
+        </Button>
+      </View>
+
+      <ScrollView
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor="#9333ea" />}
+        contentContainerStyle={{ padding: 16, paddingTop: 0, paddingBottom: 32 }}
+      >
+        {trips?.length === 0 ? (
+          <EmptyState
+            emoji="✈️"
+            title="No trips planned"
+            subtitle="Planning a guest spot or travelling? Add a trip to let clients in that city know you're coming!"
+            actionLabel="Add Trip"
+            onAction={() => setShowModal(true)}
+          />
+        ) : (
+          trips?.map((trip) => (
+            <TripCard
+              key={trip.id}
+              trip={trip}
+              availableSlotsCount={getAvailableSlotCount(trip.id)}
+            />
+          ))
+        )}
+      </ScrollView>
+
+      {/* Create Trip Modal */}
+      <Modal
+        visible={showModal}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => {
+          if (!isSubmitting) {
+            setShowModal(false);
+            resetForm();
+          }
+        }}
+      >
+        <View style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+          {/* Modal header */}
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, borderBottomWidth: 1, borderBottomColor: "#1A1A1A" }}>
+            <TouchableOpacity
+              onPress={() => {
+                if (!isSubmitting) {
+                  setShowModal(false);
+                  resetForm();
+                }
+              }}
+            >
+              <Text style={{ color: "#9333ea", fontSize: 16 }}>Cancel</Text>
+            </TouchableOpacity>
+            <Text style={{ color: "#FAFAFA", fontSize: 16, fontWeight: "700" }}>New Trip</Text>
+            <View style={{ width: 60 }} />
+          </View>
+
+          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
+            <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
+
+              {/* Banner image picker */}
+              <TouchableOpacity
+                onPress={handlePickBanner}
+                style={{
+                  height: 160,
+                  backgroundColor: "#1A1A1A",
+                  borderRadius: 14,
+                  overflow: "hidden",
+                  marginBottom: 20,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderWidth: bannerUri ? 0 : 1.5,
+                  borderStyle: "dashed",
+                  borderColor: "#2E2E2E",
+                }}
+              >
+                {bannerUri ? (
+                  <Image source={{ uri: bannerUri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
+                ) : (
+                  <View style={{ alignItems: "center", gap: 6 }}>
+                    <Text style={{ fontSize: 32 }}>🖼️</Text>
+                    <Text style={{ color: "#525252", fontSize: 13 }}>Tap to add a banner photo</Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+
+              {/* Title */}
+              <Controller
+                control={control}
+                name="title"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    label="Trip Title"
+                    placeholder="São Paulo Guest Spot"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    error={errors.title?.message}
+                  />
+                )}
+              />
+
+              {/* City + Country row */}
+              <View style={{ flexDirection: "row", gap: 12 }}>
+                <View style={{ flex: 1 }}>
+                  <Controller
+                    control={control}
+                    name="destinationCity"
+                    render={({ field: { onChange, onBlur, value } }) => (
+                      <Input
+                        label="City"
+                        placeholder="São Paulo"
+                        value={value}
+                        onChangeText={onChange}
+                        onBlur={onBlur}
+                        error={errors.destinationCity?.message}
+                      />
+                    )}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Controller
+                    control={control}
+                    name="destinationCountry"
+                    render={({ field: { onChange, onBlur, value } }) => (
+                      <Input
+                        label="Country"
+                        placeholder="Brazil"
+                        value={value}
+                        onChangeText={onChange}
+                        onBlur={onBlur}
+                        error={errors.destinationCountry?.message}
+                      />
+                    )}
+                  />
+                </View>
+              </View>
+
+              {/* Dates row */}
+              <View style={{ flexDirection: "row", gap: 12 }}>
+                <View style={{ flex: 1 }}>
+                  <Controller
+                    control={control}
+                    name="startDate"
+                    render={({ field: { onChange, onBlur, value } }) => (
+                      <Input
+                        label="Start Date"
+                        placeholder="2025-07-01"
+                        hint="YYYY-MM-DD"
+                        value={value}
+                        onChangeText={onChange}
+                        onBlur={onBlur}
+                        error={errors.startDate?.message}
+                      />
+                    )}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Controller
+                    control={control}
+                    name="endDate"
+                    render={({ field: { onChange, onBlur, value } }) => (
+                      <Input
+                        label="End Date"
+                        placeholder="2025-07-07"
+                        hint="YYYY-MM-DD"
+                        value={value}
+                        onChangeText={onChange}
+                        onBlur={onBlur}
+                        error={errors.endDate?.message}
+                      />
+                    )}
+                  />
+                </View>
+              </View>
+
+              {/* Studio */}
+              <Controller
+                control={control}
+                name="studioName"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    label="Studio Name (optional)"
+                    placeholder="Black Rose Studio"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                  />
+                )}
+              />
+
+              <Controller
+                control={control}
+                name="studioAddress"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    label="Studio Address (optional)"
+                    placeholder="Rua Augusta 123, Consolação"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                  />
+                )}
+              />
+
+              {/* Notes */}
+              <Controller
+                control={control}
+                name="notes"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    label="Notes (optional)"
+                    placeholder="Anything clients should know about this trip..."
+                    multiline
+                    numberOfLines={3}
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    style={{ height: 80, textAlignVertical: "top" }}
+                  />
+                )}
+              />
+
+              {/* Public toggle */}
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+                <View>
+                  <Text style={{ color: "#FAFAFA", fontSize: 15 }}>Public Trip</Text>
+                  <Text style={{ color: "#525252", fontSize: 12 }}>Visible on your profile and the map</Text>
+                </View>
+                <TouchableOpacity
+                  onPress={() => setIsPublic((v) => !v)}
+                  style={{
+                    width: 48, height: 26, borderRadius: 13,
+                    backgroundColor: isPublic ? "#9333ea" : "#2E2E2E",
+                    justifyContent: "center", paddingHorizontal: 2,
+                  }}
+                >
+                  <View style={{
+                    width: 22, height: 22, borderRadius: 11,
+                    backgroundColor: "#FAFAFA",
+                    alignSelf: isPublic ? "flex-end" : "flex-start",
+                  }} />
+                </TouchableOpacity>
+              </View>
+
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
+                isLoading={isSubmitting}
+                onPress={handleSubmit(handleCreateTrip)}
+              >
+                {isBannerUploading ? "Uploading banner…" : "Add Trip ✈️"}
+              </Button>
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </View>
+      </Modal>
+    </SafeAreaView>
+  );
+}

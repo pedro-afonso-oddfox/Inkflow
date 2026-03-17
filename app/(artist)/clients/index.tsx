@@ -1,0 +1,114 @@
+/**
+ * CLIENTS SCREEN — Artist CRM
+ *
+ * Lists all clients the artist has worked with.
+ * Tapping a client opens their full record.
+ */
+
+import React from "react";
+import {
+  View, Text, FlatList, TouchableOpacity, TextInput, RefreshControl,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { useState } from "react";
+import { Avatar, Badge, EmptyState } from "@components/ui";
+import { useAuthStore, selectArtistProfile } from "@stores/authStore";
+import { useQuery } from "@tanstack/react-query";
+import { getArtistClients } from "@services/firebase/firestore";
+import { queryKeys } from "@config/queryClient";
+import { ClientRecord } from "@/types/models";
+import { format } from "date-fns";
+
+export default function ClientsScreen() {
+  const artist = useAuthStore(selectArtistProfile);
+  const [search, setSearch] = useState("");
+
+  const { data: clients, isLoading, refetch, isRefetching } = useQuery({
+    queryKey: queryKeys.clientRecords(artist?.id ?? ""),
+    queryFn: () => getArtistClients(artist!.id),
+    enabled: !!artist?.id,
+  });
+
+  const filtered = clients?.filter((c) =>
+    c.clientName.toLowerCase().includes(search.toLowerCase()) ||
+    c.clientEmail.toLowerCase().includes(search.toLowerCase())
+  ) ?? [];
+
+  function renderClient({ item: client }: { item: ClientRecord }) {
+    return (
+      <TouchableOpacity
+        onPress={() => router.push(`/(artist)/clients/${client.clientId}/index`)}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 14,
+          backgroundColor: "#1A1A1A",
+          borderRadius: 14,
+          padding: 14,
+          borderWidth: 1,
+          borderColor: "#2E2E2E",
+          marginBottom: 10,
+        }}
+      >
+        <Avatar uri={client.clientAvatarUrl} name={client.clientName} size="md" />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700" }}>
+            {client.clientName}
+          </Text>
+          <Text style={{ color: "#A3A3A3", fontSize: 12 }}>{client.clientEmail}</Text>
+          {client.lastSessionDate && (
+            <Text style={{ color: "#525252", fontSize: 11, marginTop: 2 }}>
+              Last session: {format(client.lastSessionDate, "MMM d, yyyy")}
+            </Text>
+          )}
+        </View>
+        <View style={{ alignItems: "flex-end", gap: 6 }}>
+          <Badge
+            label={`${client.totalSessions} session${client.totalSessions !== 1 ? "s" : ""}`}
+            variant="purple"
+            size="sm"
+          />
+          {client.tags.includes("vip") && <Badge label="VIP" variant="warning" size="sm" />}
+        </View>
+      </TouchableOpacity>
+    );
+  }
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["top"]}>
+      <View style={{ padding: 16 }}>
+        <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800", marginBottom: 16 }}>
+          Clients
+        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: "#1A1A1A", borderRadius: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: "#2E2E2E", marginBottom: 16 }}>
+          <Text style={{ marginRight: 8 }}>🔍</Text>
+          <TextInput
+            placeholder="Search clients..."
+            placeholderTextColor="#525252"
+            value={search}
+            onChangeText={setSearch}
+            style={{ flex: 1, color: "#FAFAFA", fontSize: 15, paddingVertical: 12 }}
+          />
+        </View>
+      </View>
+
+      <FlatList
+        data={filtered}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20 }}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor="#9333ea" />}
+        ListEmptyComponent={
+          isLoading ? null : (
+            <EmptyState
+              emoji="👥"
+              title="No clients yet"
+              subtitle="Clients appear here after you confirm their appointments."
+            />
+          )
+        }
+        renderItem={renderClient}
+      />
+    </SafeAreaView>
+  );
+}

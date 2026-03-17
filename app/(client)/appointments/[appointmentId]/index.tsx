@@ -1,0 +1,353 @@
+/**
+ * APPOINTMENT DETAIL SCREEN
+ *
+ * 📚 LESSON: Three real features come together here:
+ *
+ * 1. Reference images — displayed in a horizontal scroll
+ * 2. Session reminder — when the appointment is confirmed and has a slot
+ *    with a startTime, we schedule a local notification for 60 minutes before.
+ *    `useEffect` watches the appointment status and schedules it once.
+ * 3. Cancel — updates the appointment status to CANCELLED and restores the
+ *    slot to AVAILABLE.
+ * 4. Review — when the appointment is COMPLETED and not yet reviewed,
+ *    a star-rating + comment form appears at the bottom.
+ */
+
+import React, { useEffect, useState } from "react";
+import {
+  View, Text, ScrollView, TouchableOpacity, Alert, Image, FlatList,
+  Dimensions, TextInput, ActivityIndicator,
+} from "react-native";
+import { useLocalSearchParams, router } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Badge, Card, Button, Avatar } from "@components/ui";
+import { useAuthStore, selectClientProfile } from "@stores/authStore";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  getClientAppointments, updateAppointmentStatus, updateSlot, getSlot,
+  createReview, hasClientReviewedAppointment,
+} from "@services/firebase/firestore";
+import { queryKeys } from "@config/queryClient";
+import { AppointmentStatus, SlotStatus, TattooStyle } from "@/types/models";
+import { scheduleSessionReminder } from "@services/notifications";
+import { format } from "date-fns";
+
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
+
+const STATUS_VARIANTS: Record<string, "success" | "warning" | "error" | "neutral" | "info"> = {
+  [AppointmentStatus.REQUESTED]: "warning",
+  [AppointmentStatus.CONFIRMED]: "success",
+  [AppointmentStatus.DEPOSIT_PAID]: "success",
+  [AppointmentStatus.COMPLETED]: "info",
+  [AppointmentStatus.CANCELLED_BY_CLIENT]: "error",
+  [AppointmentStatus.CANCELLED_BY_ARTIST]: "error",
+  [AppointmentStatus.NO_SHOW]: "error",
+};
+
+const STAR_LABELS = ["", "Poor", "Fair", "Good", "Great", "Amazing!"];
+
+export default function AppointmentDetailScreen() {
+  const { appointmentId } = useLocalSearchParams<{ appointmentId: string }>();
+  const client = useAuthStore(selectClientProfile);
+  const queryClient = useQueryClient();
+
+  const [rating, setRating] = useState<1 | 2 | 3 | 4 | 5>(5);
+  const [comment, setComment] = useState("");
+  const [reviewSubmitted, setReviewSubmitted] = useState(false);
+
+  const { data: appointments } = useQuery({
+    queryKey: queryKeys.myAppointments(client?.id ?? ""),
+    queryFn: () => getClientAppointments(client!.id),
+    enabled: !!client?.id,
+  });
+
+  const appt = appointments?.find((a) => a.id === appointmentId);
+
+  const { data: slot } = useQuery({
+    queryKey: ["slot", appt?.slotId],
+    queryFn: () => getSlot(appt!.slotId),
+    enabled: !!appt?.slotId,
+  });
+
+  // Check if the client already left a review for this appointment
+  const { data: alreadyReviewed } = useQuery({
+    queryKey: ["reviewCheck", client?.id, appointmentId],
+    queryFn: () => hasClientReviewedAppointment(client!.id, appointmentId),
+    enabled: !!client?.id && !!appointmentId && appt?.status === AppointmentStatus.COMPLETED,
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: async () => {
+      await updateAppointmentStatus(appointmentId, AppointmentStatus.CANCELLED_BY_CLIENT);
+      if (appt?.slotId) {
+        await updateSlot(appt.slotId, { status: SlotStatus.AVAILABLE });
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.myAppointments(client!.id) });
+    },
+  });
+
+  const reviewMutation = useMutation({
+    mutationFn: () =>
+      createReview({
+        artistId: appt!.artistId,
+        clientId: client!.id,
+        clientName: client!.displayName,
+        clientAvatarUrl: client!.avatarUrl,
+        appointmentId,
+        rating,
+        comment: comment.trim(),
+        tattooStyle: appt!.tattooStyle ?? null,
+        bodyPlacement: appt!.bodyPlacement ?? null,
+        isPublic: true,
+      }),
+    onSuccess: () => {
+      setReviewSubmitted(true);
+      queryClient.invalidateQueries({ queryKey: ["reviewCheck", client?.id, appointmentId] });
+      Alert.alert("Thank you! ⭐", "Your review has been published.");
+    },
+    onError: () => {
+      Alert.alert("Error", "Could not submit review. Please try again.");
+    },
+  });
+
+  // Schedule a session reminder once when the appointment is confirmed
+  useEffect(() => {
+    if (appt?.status === AppointmentStatus.CONFIRMED && slot?.startTime) {
+      scheduleSessionReminder(slot.startTime, "Your artist").catch(() => {});
+    }
+  }, [appt?.status, slot?.startTime]);
+
+  const handleCancel = () => {
+    Alert.alert(
+      "Cancel Appointment?",
+      "This will release the slot back to availability. This cannot be undone.",
+      [
+        { text: "Keep it", style: "cancel" },
+        {
+          text: "Cancel Appointment",
+          style: "destructive",
+          onPress: () => cancelMutation.mutate(),
+        },
+      ]
+    );
+  };
+
+  if (!appt) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ color: "#A3A3A3" }}>Loading appointment...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const isActive = (
+    appt.status === AppointmentStatus.REQUESTED ||
+    appt.status === AppointmentStatus.CONFIRMED ||
+    appt.status === AppointmentStatus.DEPOSIT_PAID
+  );
+
+  const isConfirmed =
+    appt.status === AppointmentStatus.CONFIRMED ||
+    appt.status === AppointmentStatus.DEPOSIT_PAID;
+
+  const isCompleted = appt.status === AppointmentStatus.COMPLETED;
+  const canReview = isCompleted && !alreadyReviewed && !reviewSubmitted;
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["top"]}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+        <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 20 }}>
+          <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>
+        </TouchableOpacity>
+
+        <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800", marginBottom: 4 }}>
+          Appointment Details
+        </Text>
+        <Text style={{ color: "#525252", fontSize: 12, marginBottom: 20 }}>
+          Requested {format(appt.createdAt, "MMMM d, yyyy")}
+        </Text>
+
+        {/* Status */}
+        <Card style={{ marginBottom: 16 }}>
+          <Text style={{ color: "#A3A3A3", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
+            Status
+          </Text>
+          <Badge
+            label={appt.status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}
+            variant={STATUS_VARIANTS[appt.status] ?? "neutral"}
+            size="md"
+            dot
+          />
+          {isConfirmed && slot?.startTime && (
+            <Text style={{ color: "#10b981", fontSize: 12, marginTop: 8 }}>
+              ✓ Reminder set for 60 min before your session
+            </Text>
+          )}
+        </Card>
+
+        {/* Slot info */}
+        {slot && (
+          <Card style={{ marginBottom: 16 }}>
+            <Text style={{ color: "#A3A3A3", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
+              Session Date & Time
+            </Text>
+            <Text style={{ color: "#FAFAFA", fontSize: 16, fontWeight: "700" }}>
+              {format(slot.startTime, "EEEE, MMMM d, yyyy")}
+            </Text>
+            <Text style={{ color: "#A3A3A3", fontSize: 13, marginTop: 2 }}>
+              {format(slot.startTime, "h:mm a")} – {format(slot.endTime, "h:mm a")}
+            </Text>
+            <Text style={{ color: "#A3A3A3", fontSize: 13, marginTop: 4 }}>
+              📍 {slot.location.studioName ? `${slot.location.studioName} · ` : ""}{slot.location.city}, {slot.location.country}
+            </Text>
+          </Card>
+        )}
+
+        {/* Tattoo idea */}
+        <Card style={{ marginBottom: 16 }}>
+          <Text style={{ color: "#A3A3A3", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
+            Your Idea
+          </Text>
+          <Text style={{ color: "#FAFAFA", fontSize: 14, lineHeight: 22 }}>{appt.tattooDescription}</Text>
+          <Text style={{ color: "#A3A3A3", fontSize: 13, marginTop: 6 }}>📍 {appt.bodyPlacement}</Text>
+          {appt.estimatedSizeInches && (
+            <Text style={{ color: "#A3A3A3", fontSize: 13, marginTop: 2 }}>📏 ~{appt.estimatedSizeInches}"</Text>
+          )}
+          {appt.budget && (
+            <Text style={{ color: "#A3A3A3", fontSize: 13, marginTop: 2 }}>💰 Budget: ${appt.budget}</Text>
+          )}
+        </Card>
+
+        {/* Reference images */}
+        {appt.referenceImageUrls.length > 0 && (
+          <Card style={{ marginBottom: 16 }}>
+            <Text style={{ color: "#A3A3A3", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 }}>
+              Reference Images
+            </Text>
+            <FlatList
+              data={appt.referenceImageUrls}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyExtractor={(uri) => uri}
+              contentContainerStyle={{ gap: 8 }}
+              renderItem={({ item: uri }) => (
+                <Image
+                  source={{ uri }}
+                  style={{ width: 100, height: 100, borderRadius: 10, backgroundColor: "#252525" }}
+                  resizeMode="cover"
+                />
+              )}
+            />
+          </Card>
+        )}
+
+        {/* Artist's response */}
+        {appt.artistNotes ? (
+          <Card style={{ marginBottom: 16, borderColor: "#9333ea33" }}>
+            <Text style={{ color: "#9333ea", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
+              Artist's Response
+            </Text>
+            <Text style={{ color: "#FAFAFA", fontSize: 14, lineHeight: 22 }}>{appt.artistNotes}</Text>
+          </Card>
+        ) : null}
+
+        {/* Deposit info */}
+        {appt.depositAmount && (
+          <Card style={{ marginBottom: 16 }}>
+            <Text style={{ color: "#A3A3A3", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
+              Deposit
+            </Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Text style={{ color: "#FAFAFA", fontSize: 16, fontWeight: "700" }}>
+                ${appt.depositAmount}
+              </Text>
+              <Badge label={appt.depositPaid ? "Paid" : "Due"} variant={appt.depositPaid ? "success" : "warning"} size="sm" />
+            </View>
+          </Card>
+        )}
+
+        {/* ── Review section ───────────────────────────────────────── */}
+        {isCompleted && (alreadyReviewed || reviewSubmitted) && (
+          <Card style={{ marginBottom: 16, borderColor: "#10b98133" }}>
+            <Text style={{ color: "#10b981", fontSize: 14, fontWeight: "700", textAlign: "center" }}>
+              ✓ Review submitted — thanks!
+            </Text>
+          </Card>
+        )}
+
+        {canReview && (
+          <Card style={{ marginBottom: 16, borderColor: "#9333ea33" }}>
+            <Text style={{ color: "#FAFAFA", fontSize: 16, fontWeight: "700", marginBottom: 4 }}>
+              How was your experience?
+            </Text>
+            <Text style={{ color: "#A3A3A3", fontSize: 13, marginBottom: 16 }}>
+              Your review helps other clients and supports the artist.
+            </Text>
+
+            {/* Star picker */}
+            <View style={{ flexDirection: "row", justifyContent: "center", gap: 12, marginBottom: 8 }}>
+              {([1, 2, 3, 4, 5] as const).map((star) => (
+                <TouchableOpacity key={star} onPress={() => setRating(star)}>
+                  <Text style={{ fontSize: 36, opacity: star <= rating ? 1 : 0.25 }}>⭐</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <Text style={{ color: "#f59e0b", fontSize: 14, fontWeight: "700", textAlign: "center", marginBottom: 16 }}>
+              {STAR_LABELS[rating]}
+            </Text>
+
+            {/* Comment */}
+            <View style={{ backgroundColor: "#1A1A1A", borderRadius: 12, borderWidth: 1, borderColor: "#2E2E2E", padding: 12, marginBottom: 16 }}>
+              <TextInput
+                value={comment}
+                onChangeText={setComment}
+                placeholder="Tell others about your tattoo experience..."
+                placeholderTextColor="#525252"
+                multiline
+                numberOfLines={4}
+                style={{ color: "#FAFAFA", fontSize: 14, minHeight: 80, textAlignVertical: "top" }}
+              />
+            </View>
+
+            <Button
+              variant="primary"
+              size="md"
+              fullWidth
+              isLoading={reviewMutation.isPending}
+              onPress={() => reviewMutation.mutate()}
+            >
+              Submit Review ⭐
+            </Button>
+          </Card>
+        )}
+
+        {/* Actions */}
+        <Button
+          variant="secondary"
+          size="md"
+          fullWidth
+          onPress={() => router.push("/(client)/messages")}
+          style={{ marginBottom: 12 }}
+        >
+          💬 Message Artist
+        </Button>
+
+        {isActive && (
+          <Button
+            variant="ghost"
+            size="md"
+            fullWidth
+            isLoading={cancelMutation.isPending}
+            onPress={handleCancel}
+          >
+            Cancel Appointment
+          </Button>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

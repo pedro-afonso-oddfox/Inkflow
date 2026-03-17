@@ -1,0 +1,179 @@
+/**
+ * ROOT LAYOUT
+ *
+ * 📚 LESSON: In Expo Router, _layout.tsx is a special file that wraps all
+ * screens in its directory. The root _layout.tsx (this file) wraps the ENTIRE app.
+ *
+ * This is where we set up all our global "providers":
+ * - QueryClientProvider → makes TanStack Query available everywhere
+ * - GestureHandlerRootView → required by react-native-gesture-handler
+ * - Auth observer → watches Firebase auth state and updates our Zustand store
+ *
+ * The auth guard logic here decides where to redirect the user based on:
+ * 1. Not authenticated → (auth)/welcome
+ * 2. Authenticated as artist → (artist)/dashboard
+ * 3. Authenticated as client → (client)/appointments
+ *
+ * 📖 Think of this file as the "traffic cop" of the app.
+ */
+
+import React, { useEffect } from "react";
+import { View, ActivityIndicator, StatusBar } from "react-native";
+import { Stack, router, useSegments } from "expo-router";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import { queryClient } from "@config/queryClient";
+import { useAuthStore } from "@stores/authStore";
+import { subscribeToAuthChanges, fetchUserProfile, getUserRoles } from "@services/firebase/auth";
+import { useNotifications } from "@hooks/useNotifications";
+import { UserRole } from "@/types/models";
+
+// ─── Auth Guard ────────────────────────────────────────────────────────────────
+
+/**
+ * This hook runs on every navigation and enforces our auth rules.
+ *
+ * 📖 `useSegments()` returns the current URL segments, e.g.:
+ *   /  → []
+ *   /(auth)/login → ["(auth)", "login"]
+ *   /(artist)/dashboard → ["(artist)", "dashboard"]
+ *
+ * We check the first segment to determine which "space" the user is in.
+ */
+function useAuthGuard() {
+  const { isAuthenticated, isLoading, user } = useAuthStore();
+  const segments = useSegments();
+
+  useEffect(() => {
+    if (isLoading) return; // Don't redirect while we're still checking auth
+
+    const inAuthGroup = segments[0] === "(auth)";
+    const inPublicGroup = segments[0] === "(public)";
+    const inArtistGroup = segments[0] === "(artist)";
+    const inClientGroup = segments[0] === "(client)";
+
+    if (!isAuthenticated) {
+      // Not logged in → send to welcome screen (unless already in auth or public)
+      if (!inAuthGroup && !inPublicGroup) {
+        router.replace("/(public)/explore");
+      }
+    } else if (isAuthenticated && inAuthGroup) {
+      // Logged in but on an auth screen → redirect to correct home
+      if (user?.role === UserRole.ARTIST) {
+        router.replace("/(artist)/dashboard");
+      } else {
+        router.replace("/(client)/appointments");
+      }
+    } else if (isAuthenticated && user?.role === UserRole.ARTIST && inClientGroup) {
+      // Artist trying to access client area
+      router.replace("/(artist)/dashboard");
+    } else if (isAuthenticated && user?.role === UserRole.CLIENT && inArtistGroup) {
+      // Client trying to access artist area
+      router.replace("/(client)/appointments");
+    }
+  }, [isAuthenticated, isLoading, segments, user]);
+}
+
+// ─── Firebase Auth Observer ────────────────────────────────────────────────────
+
+function AuthObserver({ children }: { children: React.ReactNode }) {
+  const { setUser, clearUser, setLoading } = useAuthStore();
+
+  useEffect(() => {
+    /**
+     * subscribeToAuthChanges fires immediately with the current auth state,
+     * then again whenever the user logs in or out.
+     *
+     * 📖 This is called a "subscription" pattern. The function returns an
+     * "unsubscribe" function that we call in the cleanup (return () => unsub()).
+     * This prevents memory leaks when the component unmounts.
+     */
+    const unsubscribe = subscribeToAuthChanges(async (firebaseUser) => {
+      if (firebaseUser) {
+        try {
+          // Firebase Auth only stores basic info. Fetch the full profile from Firestore.
+          // On session restore we don't know which role the user was in, so we
+          // pick their only role, or artist first if they have both.
+          const roles = await getUserRoles(firebaseUser.uid);
+          const role = roles[0]; // artist is always first (see getUserRoles)
+          const profile = role ? await fetchUserProfile(firebaseUser.uid, role) : null;
+          if (profile) {
+            setUser(profile);
+          } else {
+            // Profile doesn't exist in Firestore — clear auth
+            clearUser();
+          }
+        } catch {
+          clearUser();
+        }
+      } else {
+        // No Firebase user → logged out
+        clearUser();
+      }
+    });
+
+    // Cleanup: unsubscribe when the component unmounts
+    return () => unsubscribe();
+  }, [setUser, clearUser, setLoading]);
+
+  return <>{children}</>;
+}
+
+// ─── Loading Screen ────────────────────────────────────────────────────────────
+
+function LoadingScreen() {
+  return (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: "#0D0D0D",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <ActivityIndicator color="#9333ea" size="large" />
+    </View>
+  );
+}
+
+// ─── Root Layout Component ─────────────────────────────────────────────────────
+
+export default function RootLayout() {
+  const { isLoading } = useAuthStore();
+
+  // Run the auth guard — this hook handles all redirects
+  useAuthGuard();
+
+  // Register for push notifications and set up listeners
+  useNotifications();
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <AuthObserver>
+            <StatusBar barStyle="light-content" backgroundColor="#0D0D0D" />
+            {isLoading ? (
+              <LoadingScreen />
+            ) : (
+              /**
+               * 📖 Stack is the root navigator.
+               * Each "group" ((auth), (artist), (client), (public)) has its own
+               * layout file that handles the navigation within that group.
+               * headerShown: false here because each group manages its own headers.
+               */
+              <Stack screenOptions={{ headerShown: false }}>
+                <Stack.Screen name="(auth)" />
+                <Stack.Screen name="(public)" />
+                <Stack.Screen name="(artist)" />
+                <Stack.Screen name="(client)" />
+              </Stack>
+            )}
+          </AuthObserver>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}

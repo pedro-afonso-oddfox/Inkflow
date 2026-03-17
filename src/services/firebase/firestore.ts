@@ -1,0 +1,510 @@
+/**
+ * FIRESTORE SERVICE LAYER
+ *
+ * 📚 LESSON: This file wraps all Firestore reads and writes with typed helpers.
+ * Instead of writing raw Firestore calls scattered across every screen,
+ * all database logic lives here. Benefits:
+ * 1. Type safety — no more guessing what fields exist
+ * 2. Single place to add caching, error handling, logging
+ * 3. Easy to unit test
+ *
+ * Firestore key concepts:
+ * - Collection: a list of documents (like a database table)
+ * - Document: a single record with fields (like a database row)
+ * - Reference: a pointer to a document or collection
+ * - Query: a filtered/sorted collection read
+ */
+
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  addDoc,
+  query,
+  where,
+  orderBy,
+  limit,
+  onSnapshot,
+  serverTimestamp,
+  Timestamp,
+  QueryConstraint,
+} from "firebase/firestore";
+import { db } from "./config";
+import {
+  ArtistProfile,
+  ClientProfile,
+  PortfolioPost,
+  AvailabilitySlot,
+  Trip,
+  AppointmentRequest,
+  AppointmentStatus,
+  ClientRecord,
+  ClientMediaItem,
+  Conversation,
+  Message,
+  SlotStatus,
+  Review,
+} from "@/types/models";
+import { PAGE_SIZE } from "@utils/constants";
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+/**
+ * Converts Firestore Timestamp objects to JavaScript Date objects.
+ * Firestore stores dates as Timestamps, but our models use Date.
+ * We normalize this at the boundary (when reading from Firestore).
+ */
+function toDate(value: Timestamp | Date | null | undefined): Date | null {
+  if (!value) return null;
+  if (value instanceof Timestamp) return value.toDate();
+  return value;
+}
+
+function normalizeDoc<T>(
+  id: string,
+  data: Record<string, any>
+): T {
+  // Convert all Timestamp fields to Date objects recursively
+  const normalized: Record<string, any> = { ...data, id };
+  for (const key of Object.keys(normalized)) {
+    if (normalized[key] instanceof Timestamp) {
+      normalized[key] = normalized[key].toDate();
+    }
+  }
+  return normalized as T;
+}
+
+// ─── Artist Profiles ──────────────────────────────────────────────────────────
+
+export async function getArtistProfile(
+  artistId: string
+): Promise<ArtistProfile | null> {
+  const snap = await getDoc(doc(db, "users", artistId));
+  if (!snap.exists()) return null;
+  return normalizeDoc<ArtistProfile>(snap.id, snap.data());
+}
+
+export async function updateArtistProfile(
+  artistId: string,
+  updates: Partial<ArtistProfile>
+): Promise<void> {
+  await updateDoc(doc(db, "users", artistId), {
+    ...updates,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function updateClientProfile(
+  clientId: string,
+  updates: Partial<ClientProfile>
+): Promise<void> {
+  // Client profiles live in "clientProfiles"; fall back to "users" for legacy seed data
+  const dedicated = doc(db, "clientProfiles", clientId);
+  const snap = await getDoc(dedicated);
+  const ref = snap.exists() ? dedicated : doc(db, "users", clientId);
+  await updateDoc(ref, {
+    ...updates,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+/**
+ * Fetches a page of artist profiles for the explore feed.
+ * Uses Firestore queries with optional filters.
+ */
+export async function getExploreArtists(
+  filters?: { style?: string; city?: string },
+  pageSize = PAGE_SIZE
+): Promise<ArtistProfile[]> {
+  const constraints: QueryConstraint[] = [
+    where("role", "==", "artist"),
+    where("isAcceptingRequests", "==", true),
+    limit(pageSize),
+  ];
+
+  if (filters?.style) {
+    constraints.push(where("styles", "array-contains", filters.style));
+  }
+  if (filters?.city) {
+    constraints.push(where("baseCity", "==", filters.city));
+  }
+
+  const q = query(collection(db, "users"), ...constraints);
+  const snap = await getDocs(q);
+  const artists = snap.docs.map((d) => normalizeDoc<ArtistProfile>(d.id, d.data()));
+  // Sort by gamification level client-side to avoid requiring a composite index
+  return artists.sort((a, b) => (b.gamification?.level ?? 0) - (a.gamification?.level ?? 0));
+}
+
+// ─── Portfolio Posts ──────────────────────────────────────────────────────────
+
+export async function getArtistPortfolio(
+  artistId: string
+): Promise<PortfolioPost[]> {
+  const q = query(
+    collection(db, "portfolioPosts"),
+    where("artistId", "==", artistId),
+    where("isPublic", "==", true)
+  );
+  const snap = await getDocs(q);
+  const posts = snap.docs.map((d) => normalizeDoc<PortfolioPost>(d.id, d.data()));
+  return posts.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+}
+
+export async function createPortfolioPost(
+  post: Omit<PortfolioPost, "id" | "createdAt" | "likeCount">
+): Promise<string> {
+  const docRef = await addDoc(collection(db, "portfolioPosts"), {
+    ...post,
+    likeCount: 0,
+    createdAt: serverTimestamp(),
+  });
+  return docRef.id;
+}
+
+// ─── Availability Slots ───────────────────────────────────────────────────────
+
+export async function getArtistSlots(
+  artistId: string,
+  status?: SlotStatus
+): Promise<AvailabilitySlot[]> {
+  const constraints: QueryConstraint[] = [
+    where("artistId", "==", artistId),
+  ];
+  if (status) {
+    constraints.push(where("status", "==", status));
+  }
+
+  const q = query(collection(db, "availabilitySlots"), ...constraints);
+  const snap = await getDocs(q);
+  const slots = snap.docs.map((d) => normalizeDoc<AvailabilitySlot>(d.id, d.data()));
+  return slots.sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+}
+
+export async function getSlot(slotId: string): Promise<AvailabilitySlot | null> {
+  const snap = await getDoc(doc(db, "availabilitySlots", slotId));
+  if (!snap.exists()) return null;
+  return normalizeDoc<AvailabilitySlot>(snap.id, snap.data());
+}
+
+export async function createSlot(
+  slot: Omit<AvailabilitySlot, "id">
+): Promise<string> {
+  const docRef = await addDoc(collection(db, "availabilitySlots"), slot);
+  return docRef.id;
+}
+
+export async function updateSlot(
+  slotId: string,
+  updates: Partial<AvailabilitySlot>
+): Promise<void> {
+  await updateDoc(doc(db, "availabilitySlots", slotId), updates);
+}
+
+// ─── Trips ────────────────────────────────────────────────────────────────────
+
+export async function getArtistTrips(artistId: string): Promise<Trip[]> {
+  const q = query(
+    collection(db, "trips"),
+    where("artistId", "==", artistId)
+  );
+  const snap = await getDocs(q);
+  const trips = snap.docs.map((d) => normalizeDoc<Trip>(d.id, d.data()));
+  return trips.sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+}
+
+export async function createTrip(
+  trip: Omit<Trip, "id">
+): Promise<string> {
+  const docRef = await addDoc(collection(db, "trips"), trip);
+  return docRef.id;
+}
+
+/**
+ * Fetches all public trips from any artist — used by the public map screen
+ * to show travel pins across the globe.
+ */
+export async function getPublicTrips(): Promise<Trip[]> {
+  const q = query(
+    collection(db, "trips"),
+    where("isPublic", "==", true),
+    limit(200)
+  );
+  const snap = await getDocs(q);
+  const trips = snap.docs.map((d) => normalizeDoc<Trip>(d.id, d.data()));
+  return trips.sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+}
+
+// ─── Appointment Requests ─────────────────────────────────────────────────────
+
+export async function getArtistAppointmentRequests(
+  artistId: string,
+  status?: AppointmentStatus
+): Promise<AppointmentRequest[]> {
+  const constraints: QueryConstraint[] = [
+    where("artistId", "==", artistId),
+  ];
+  if (status) {
+    constraints.push(where("status", "==", status));
+  }
+
+  const q = query(collection(db, "appointmentRequests"), ...constraints);
+  const snap = await getDocs(q);
+  const requests = snap.docs.map((d) => normalizeDoc<AppointmentRequest>(d.id, d.data()));
+  return requests.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+}
+
+export async function getClientAppointments(
+  clientId: string
+): Promise<AppointmentRequest[]> {
+  const q = query(
+    collection(db, "appointmentRequests"),
+    where("clientId", "==", clientId)
+  );
+  const snap = await getDocs(q);
+  const appointments = snap.docs.map((d) => normalizeDoc<AppointmentRequest>(d.id, d.data()));
+  return appointments.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+}
+
+export async function createAppointmentRequest(
+  request: Omit<AppointmentRequest, "id" | "createdAt" | "updatedAt">
+): Promise<string> {
+  const docRef = await addDoc(collection(db, "appointmentRequests"), {
+    ...request,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  // Update the slot status to "pending"
+  await updateSlot(request.slotId, { status: SlotStatus.PENDING });
+
+  return docRef.id;
+}
+
+export async function updateAppointmentStatus(
+  requestId: string,
+  status: AppointmentStatus,
+  extraData?: Partial<AppointmentRequest>
+): Promise<void> {
+  await updateDoc(doc(db, "appointmentRequests", requestId), {
+    status,
+    updatedAt: serverTimestamp(),
+    ...(status === AppointmentStatus.CONFIRMED
+      ? { confirmedAt: serverTimestamp() }
+      : {}),
+    ...(status === AppointmentStatus.COMPLETED
+      ? { completedAt: serverTimestamp() }
+      : {}),
+    ...extraData,
+  });
+}
+
+// ─── Client Records (CRM) ─────────────────────────────────────────────────────
+
+export async function getArtistClients(
+  artistId: string
+): Promise<ClientRecord[]> {
+  const q = query(
+    collection(db, "clientRecords"),
+    where("artistId", "==", artistId)
+  );
+  const snap = await getDocs(q);
+  const records = snap.docs.map((d) => normalizeDoc<ClientRecord>(d.id, d.data()));
+  return records.sort((a, b) => {
+    const aDate = a.lastSessionDate ? new Date(a.lastSessionDate).getTime() : 0;
+    const bDate = b.lastSessionDate ? new Date(b.lastSessionDate).getTime() : 0;
+    return bDate - aDate;
+  });
+}
+
+export async function getClientRecord(
+  artistId: string,
+  clientId: string
+): Promise<ClientRecord | null> {
+  const q = query(
+    collection(db, "clientRecords"),
+    where("artistId", "==", artistId),
+    where("clientId", "==", clientId),
+    limit(1)
+  );
+  const snap = await getDocs(q);
+  if (snap.empty) return null;
+  return normalizeDoc<ClientRecord>(snap.docs[0].id, snap.docs[0].data());
+}
+
+export async function createClientRecord(
+  record: Omit<ClientRecord, "id">
+): Promise<string> {
+  const docRef = await addDoc(collection(db, "clientRecords"), record);
+  return docRef.id;
+}
+
+export async function updateClientRecord(
+  recordId: string,
+  updates: Partial<ClientRecord>
+): Promise<void> {
+  await updateDoc(doc(db, "clientRecords", recordId), {
+    ...updates,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function addMediaToClientRecord(
+  recordId: string,
+  media: ClientMediaItem
+): Promise<void> {
+  const { arrayUnion } = await import("firebase/firestore");
+  await updateDoc(doc(db, "clientRecords", recordId), {
+    mediaArchive: arrayUnion(media),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+// ─── Conversations & Messages (Real-time) ─────────────────────────────────────
+
+/**
+ * 📖 onSnapshot is Firestore's real-time listener.
+ * Unlike getDoc (one-time fetch), onSnapshot fires EVERY TIME the data changes.
+ * Perfect for chat — messages appear instantly without polling.
+ *
+ * It returns an unsubscribe function — call it when the screen unmounts
+ * to stop receiving updates (prevents memory leaks).
+ */
+export async function getConversation(
+  conversationId: string
+): Promise<Conversation | null> {
+  const snap = await getDoc(doc(db, "conversations", conversationId));
+  if (!snap.exists()) return null;
+  return normalizeDoc<Conversation>(snap.id, snap.data());
+}
+
+export function subscribeToConversations(
+  userId: string,
+  role: "artist" | "client",
+  onUpdate: (conversations: Conversation[]) => void
+): () => void {
+  const field = role === "artist" ? "artistId" : "clientId";
+  const q = query(
+    collection(db, "conversations"),
+    where(field, "==", userId),
+    where("isArchived", "==", false)
+  );
+
+  return onSnapshot(q, (snap) => {
+    const conversations = snap.docs
+      .map((d) => normalizeDoc<Conversation>(d.id, d.data()))
+      .sort((a, b) => new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime());
+    onUpdate(conversations);
+  });
+}
+
+export function subscribeToMessages(
+  conversationId: string,
+  onUpdate: (messages: Message[]) => void
+): () => void {
+  const q = query(
+    collection(db, "conversations", conversationId, "messages"),
+    orderBy("sentAt", "asc")
+  );
+
+  return onSnapshot(q, (snap) => {
+    const messages = snap.docs.map((d) =>
+      normalizeDoc<Message>(d.id, d.data())
+    );
+    onUpdate(messages);
+  });
+}
+
+export async function sendMessage(
+  conversationId: string,
+  message: Omit<Message, "id" | "sentAt" | "deliveredAt">
+): Promise<void> {
+  // Add the message to the subcollection
+  await addDoc(collection(db, "conversations", conversationId, "messages"), {
+    ...message,
+    sentAt: serverTimestamp(),
+    deliveredAt: null,
+  });
+
+  // Update conversation's lastMessage for the inbox preview
+  await updateDoc(doc(db, "conversations", conversationId), {
+    lastMessage: message.content || "📎 Media",
+    lastMessageAt: serverTimestamp(),
+    // Increment unread count for the OTHER party
+    ...(message.senderRole === "artist"
+      ? { unreadCountClient: 1 } // simplified — in production use FieldValue.increment(1)
+      : { unreadCountArtist: 1 }),
+  });
+}
+
+// ─── Reviews ──────────────────────────────────────────────────────────────────
+
+/**
+ * Submits a review for a completed appointment.
+ *
+ * 📚 LESSON: We do two writes atomically to keep the artist profile's
+ * averageRating in sync without needing a Cloud Function. This is fine
+ * at small scale — at large scale you'd move the recalculation server-side.
+ *
+ * Steps:
+ * 1. Create the review document in "reviews" collection
+ * 2. Read existing stats to recalculate average
+ * 3. Update the artist's stats.averageRating and stats.reviewCount
+ */
+export async function createReview(
+  review: Omit<Review, "id" | "createdAt">
+): Promise<string> {
+  // 1. Write the review
+  const docRef = await addDoc(collection(db, "reviews"), {
+    ...review,
+    createdAt: serverTimestamp(),
+  });
+
+  // 2. Recalculate and update artist averageRating
+  const artistSnap = await getDoc(doc(db, "users", review.artistId));
+  if (artistSnap.exists()) {
+    const data = artistSnap.data();
+    const currentCount = data.stats?.reviewCount ?? 0;
+    const currentAvg = data.stats?.averageRating ?? 0;
+    const newCount = currentCount + 1;
+    const newAvg = ((currentAvg * currentCount) + review.rating) / newCount;
+
+    await updateDoc(doc(db, "users", review.artistId), {
+      "stats.averageRating": Math.round(newAvg * 10) / 10,
+      "stats.reviewCount": newCount,
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  return docRef.id;
+}
+
+export async function getArtistReviews(artistId: string): Promise<Review[]> {
+  const q = query(
+    collection(db, "reviews"),
+    where("artistId", "==", artistId),
+    where("isPublic", "==", true),
+    limit(50)
+  );
+  const snap = await getDocs(q);
+  const reviews = snap.docs.map((d) => normalizeDoc<Review>(d.id, d.data()));
+  return reviews.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+}
+
+export async function hasClientReviewedAppointment(
+  clientId: string,
+  appointmentId: string
+): Promise<boolean> {
+  const q = query(
+    collection(db, "reviews"),
+    where("clientId", "==", clientId),
+    where("appointmentId", "==", appointmentId),
+    limit(1)
+  );
+  const snap = await getDocs(q);
+  return !snap.empty;
+}

@@ -1,0 +1,112 @@
+/**
+ * SLOT CARD COMPONENT
+ *
+ * Displays an availability slot — used in both public (artist profile)
+ * and artist (slot management) views.
+ *
+ * 📚 LESSON: The `onPress` prop is optional (`?`).
+ * When it's not provided, the card is display-only (no touch feedback).
+ * This lets us reuse one component for both interactive and read-only contexts.
+ */
+
+import React from "react";
+import { View, Text, TouchableOpacity } from "react-native";
+import { AvailabilitySlot, SlotStatus } from "@/types/models";
+import { Badge } from "@components/ui";
+import { SESSION_TYPES } from "@utils/constants";
+import { format } from "date-fns";
+
+interface SlotCardProps {
+  slot: AvailabilitySlot;
+  onPress?: () => void;
+  showLocation?: boolean;
+}
+
+const STATUS_BADGE: Record<SlotStatus, { label: string; variant: "success" | "warning" | "error" | "neutral" }> = {
+  [SlotStatus.AVAILABLE]: { label: "Available", variant: "success" },
+  [SlotStatus.PENDING]: { label: "Pending", variant: "warning" },
+  [SlotStatus.BOOKED]: { label: "Booked", variant: "error" },
+  [SlotStatus.BLOCKED]: { label: "Blocked", variant: "neutral" },
+};
+
+const SESSION_EMOJI: Record<string, string> = {
+  full_day: "🌟",
+  half_day: "⭐",
+  flash: "⚡",
+  consultation: "💬",
+};
+
+export function SlotCard({ slot, onPress, showLocation = false }: SlotCardProps) {
+  const statusInfo = STATUS_BADGE[slot.status];
+  const sessionInfo = SESSION_TYPES[slot.sessionType];
+  const emoji = SESSION_EMOJI[slot.sessionType] ?? "📅";
+
+  const content = (
+    <View
+      style={{
+        backgroundColor: "#1A1A1A",
+        borderRadius: 14,
+        padding: 16,
+        borderWidth: 1,
+        borderColor: "#2E2E2E",
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 14,
+      }}
+    >
+      {/* Date block */}
+      <View
+        style={{
+          width: 52,
+          height: 52,
+          backgroundColor: "#252525",
+          borderRadius: 12,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Text style={{ fontSize: 10, color: "#9333ea", fontWeight: "700", textTransform: "uppercase" }}>
+          {format(slot.startTime, "MMM")}
+        </Text>
+        <Text style={{ fontSize: 22, color: "#FAFAFA", fontWeight: "800", lineHeight: 26 }}>
+          {format(slot.startTime, "d")}
+        </Text>
+      </View>
+
+      {/* Info */}
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700", marginBottom: 2 }}>
+          {emoji} {sessionInfo.label}
+        </Text>
+        <Text style={{ color: "#A3A3A3", fontSize: 13 }}>
+          {format(slot.startTime, "EEE, h:mm a")} · {sessionInfo.hours}h
+        </Text>
+        {showLocation && (
+          <Text style={{ color: "#525252", fontSize: 12, marginTop: 2 }}>
+            📍 {slot.location.city}, {slot.location.country}
+          </Text>
+        )}
+      </View>
+
+      {/* Status + Price */}
+      <View style={{ alignItems: "flex-end", gap: 6 }}>
+        <Badge label={statusInfo.label} variant={statusInfo.variant} size="sm" dot />
+        {slot.depositRequired && (
+          <Text style={{ color: "#A3A3A3", fontSize: 11 }}>
+            ${slot.depositRequired} deposit
+          </Text>
+        )}
+      </View>
+    </View>
+  );
+
+  if (onPress) {
+    return (
+      <TouchableOpacity activeOpacity={0.8} onPress={onPress} style={{ marginBottom: 10 }}>
+        {content}
+      </TouchableOpacity>
+    );
+  }
+
+  return <View style={{ marginBottom: 10 }}>{content}</View>;
+}

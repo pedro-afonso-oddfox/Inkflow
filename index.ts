@@ -1,8 +1,11 @@
-import { registerRootComponent } from 'expo';
-
-import App from './App';
-
-// registerRootComponent calls AppRegistry.registerComponent('main', () => App);
-// It also ensures that whether you load the app in Expo Go or in a native build,
-// the environment is set up appropriately
-registerRootComponent(App);
+/**
+ * APP ENTRY POINT
+ *
+ * 📚 LESSON: Expo Router takes over the root component automatically.
+ * This single import is all that's needed — Expo Router reads the `app/`
+ * directory and sets up all navigation from there.
+ *
+ * The `main` field in package.json points here, so Metro knows to start here.
+ */
+import "react-native-gesture-handler";
+import "expo-router/entry";

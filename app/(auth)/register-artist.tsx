@@ -61,8 +61,10 @@ export default function RegisterArtistScreen() {
     handleSubmit,
     trigger, // trigger validates specific fields without submitting
     formState: { errors },
+    getValues,
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
+    shouldUnregister: false, // Keep field values even when Controller unmounts (for multi-step forms)
     defaultValues: {
       displayName: "",
       email: "",
@@ -81,7 +83,12 @@ export default function RegisterArtistScreen() {
       "password",
       "confirmPassword",
     ]);
-    if (isValid) setStep(2);
+    console.log("[RegisterArtist] Step 1 validation result:", isValid);
+    if (isValid) {
+      console.log("[RegisterArtist] Setting step to 2");
+      setStep(2);
+      console.log("[RegisterArtist] Step should now be 2");
+    }
   };
 
   const toggleStyle = (style: TattooStyle) => {
@@ -93,6 +100,13 @@ export default function RegisterArtistScreen() {
   };
 
   const onSubmit = async (data: RegisterFormData) => {
+    console.log("[RegisterArtist] ✅ onSubmit called! Data:", {
+      email: data.email,
+      displayName: data.displayName,
+      baseCity: data.baseCity,
+      baseCountry: data.baseCountry,
+      selectedStyles: selectedStyles,
+    });
     setIsLoading(true);
     setDebugError(null);
     try {
@@ -243,6 +257,75 @@ export default function RegisterArtistScreen() {
               />
             ))}
           </View>
+
+          {/* STEP 1 FIELDS - Always rendered, hidden when not needed */}
+          {step !== 1 && (
+            <View style={{ height: 0, overflow: "hidden" }}>
+              <Controller
+                control={control}
+                name="displayName"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    label="Artist Name / Studio Name"
+                    placeholder="e.g. Ink by Mario"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    error={errors.displayName?.message}
+                  />
+                )}
+              />
+
+              <Controller
+                control={control}
+                name="email"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    label="Email"
+                    placeholder="you@studio.com"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    error={errors.email?.message}
+                  />
+                )}
+              />
+
+              <Controller
+                control={control}
+                name="password"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    label="Password"
+                    placeholder="At least 8 characters"
+                    isPassword
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    error={errors.password?.message}
+                  />
+                )}
+              />
+
+              <Controller
+                control={control}
+                name="confirmPassword"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    label="Confirm Password"
+                    placeholder="Repeat your password"
+                    isPassword
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    error={errors.confirmPassword?.message}
+                  />
+                )}
+              />
+            </View>
+          )}
 
           {step === 1 ? (
             <>
@@ -434,15 +517,30 @@ export default function RegisterArtistScreen() {
                 })}
               </View>
 
-              <Button
-                variant="primary"
-                size="lg"
-                fullWidth
-                isLoading={isLoading}
-                onPress={handleSubmit(onSubmit)}
+              <TouchableOpacity
+                onPress={async () => {
+                  console.log("[RegisterArtist] Create button pressed");
+                  console.log("[RegisterArtist] Current form errors:", errors);
+                  console.log("[RegisterArtist] Form values:", getValues());
+                  try {
+                    await handleSubmit(onSubmit)();
+                  } catch (error) {
+                    console.error("[RegisterArtist] handleSubmit error:", error);
+                  }
+                }}
+                style={{
+                  backgroundColor: "#9333ea",
+                  paddingVertical: 16,
+                  paddingHorizontal: 32,
+                  borderRadius: 14,
+                  marginTop: 16,
+                  opacity: isLoading ? 0.6 : 1,
+                }}
               >
-                Create Artist Profile 🎉
-              </Button>
+                <Text style={{ color: "#FAFAFA", fontSize: 17, fontWeight: "700", textAlign: "center" }}>
+                  Create Artist Profile 🎉
+                </Text>
+              </TouchableOpacity>
             </>
           )}
 
