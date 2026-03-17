@@ -80,7 +80,6 @@ export default function AppointmentRequestScreen() {
   const [preferredChannel, setPreferredChannel] = useState<MessagingChannel>(MessagingChannel.IN_APP);
   const [referenceUris, setReferenceUris] = useState<string[]>([]);
   const [isUploadingRefs, setIsUploadingRefs] = useState(false);
-
   // Fetch the chosen slot for the preview card
   const { data: slot } = useQuery({
     queryKey: ["slot", slotId],
@@ -388,6 +387,7 @@ export default function AppointmentRequestScreen() {
           >
             {isUploadingRefs ? "Uploading images…" : "Send Request 🚀"}
           </Button>
+
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

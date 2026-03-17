@@ -35,6 +35,7 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Button, EmptyState, Input } from "@components/ui";
+import LocationPickerModal, { PickedLocation } from "@components/map/LocationPickerModal";
 import { TripCard } from "@components/artist/TripCard";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -70,6 +71,8 @@ export default function TripsScreen() {
   const [isPublic, setIsPublic] = useState(true);
   const [bannerUri, setBannerUri] = useState<string | null>(null);
   const [isBannerUploading, setIsBannerUploading] = useState(false);
+  const [showLocationPicker, setShowLocationPicker] = useState(false);
+  const [pickedLocation, setPickedLocation] = useState<PickedLocation | null>(null);
 
   const { data: trips, isLoading, refetch, isRefetching } = useQuery({
     queryKey: queryKeys.artistTrips(artist?.id ?? ""),
@@ -85,13 +88,19 @@ export default function TripsScreen() {
     },
   });
 
-  const { control, handleSubmit, reset, formState: { errors } } = useForm<TripForm>({
+  const { control, handleSubmit, reset, setValue, formState: { errors } } = useForm<TripForm>({
     resolver: zodResolver(tripSchema),
     defaultValues: {
       title: "", destinationCity: "", destinationCountry: "",
       startDate: "", endDate: "", studioName: "", studioAddress: "", notes: "",
     },
   });
+
+  const handleLocationPicked = (location: PickedLocation) => {
+    setPickedLocation(location);
+    setValue("studioName", location.name);
+    setValue("studioAddress", location.address);
+  };
 
   const getAvailableSlotCount = (tripId: string) =>
     slots?.filter((s) => s.tripId === tripId).length ?? 0;
@@ -129,7 +138,9 @@ export default function TripsScreen() {
         endDate: parseISO(data.endDate),
         studioName: data.studioName || null,
         studioAddress: data.studioAddress || null,
-        coordinates: null,
+        coordinates: pickedLocation
+          ? { latitude: pickedLocation.latitude, longitude: pickedLocation.longitude }
+          : null,
         slotIds: [],
         isPublic,
         bannerImageUrl: bannerUrl,
@@ -151,6 +162,7 @@ export default function TripsScreen() {
     reset();
     setBannerUri(null);
     setIsPublic(true);
+    setPickedLocation(null);
   };
 
   const isSubmitting = createMutation.isPending || isBannerUploading;
@@ -339,7 +351,42 @@ export default function TripsScreen() {
                 </View>
               </View>
 
-              {/* Studio */}
+              {/* Studio — map picker + manual fallback */}
+              <View style={{ marginBottom: 8 }}>
+                <Text style={{ color: "#A3A3A3", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
+                  Studio Location (optional)
+                </Text>
+                {pickedLocation ? (
+                  <View style={{
+                    backgroundColor: "#1A1A1A", borderRadius: 12,
+                    borderWidth: 1, borderColor: "#0d9488",
+                    padding: 12, marginBottom: 8,
+                    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+                  }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: "#FAFAFA", fontSize: 14, fontWeight: "600" }}>{pickedLocation.name}</Text>
+                      <Text style={{ color: "#A3A3A3", fontSize: 12, marginTop: 2 }}>{pickedLocation.address}</Text>
+                    </View>
+                    <TouchableOpacity onPress={() => { setPickedLocation(null); setValue("studioName", ""); setValue("studioAddress", ""); }}>
+                      <Text style={{ color: "#ef4444", fontSize: 13, marginLeft: 12 }}>✕</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : (
+                  <TouchableOpacity
+                    onPress={() => setShowLocationPicker(true)}
+                    style={{
+                      flexDirection: "row", alignItems: "center", justifyContent: "center",
+                      gap: 8, padding: 14, borderRadius: 12,
+                      borderWidth: 1.5, borderStyle: "dashed", borderColor: "#0d9488",
+                      marginBottom: 8,
+                    }}
+                  >
+                    <Text style={{ fontSize: 18 }}>🗺️</Text>
+                    <Text style={{ color: "#0d9488", fontSize: 14, fontWeight: "600" }}>Pin on Map</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+
               <Controller
                 control={control}
                 name="studioName"
@@ -420,6 +467,11 @@ export default function TripsScreen() {
             </ScrollView>
           </KeyboardAvoidingView>
         </View>
+        <LocationPickerModal
+          visible={showLocationPicker}
+          onClose={() => setShowLocationPicker(false)}
+          onSelect={handleLocationPicked}
+        />
       </Modal>
     </SafeAreaView>
   );

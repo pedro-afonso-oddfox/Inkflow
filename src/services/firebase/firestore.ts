@@ -382,6 +382,42 @@ export async function getConversation(
   return normalizeDoc<Conversation>(snap.id, snap.data());
 }
 
+export async function getOrCreateConversation(
+  artistId: string,
+  clientId: string,
+  artistName: string,
+  clientName: string,
+  artistAvatarUrl: string | null,
+  clientAvatarUrl: string | null
+): Promise<string> {
+  // Look for an existing conversation — single-field query to avoid needing a composite index
+  const q = query(
+    collection(db, "conversations"),
+    where("clientId", "==", clientId)
+  );
+  const snap = await getDocs(q);
+  const existing = snap.docs.find((d) => d.data().artistId === artistId);
+  if (existing) return existing.id;
+
+  // Create a new one
+  const ref = await addDoc(collection(db, "conversations"), {
+    artistId,
+    clientId,
+    artistName,
+    clientName,
+    artistAvatarUrl: artistAvatarUrl ?? null,
+    clientAvatarUrl: clientAvatarUrl ?? null,
+    channel: "in_app",
+    lastMessage: "",
+    lastMessageAt: serverTimestamp(),
+    unreadCountArtist: 0,
+    unreadCountClient: 0,
+    externalThreadId: null,
+    isArchived: false,
+  });
+  return ref.id;
+}
+
 export function subscribeToConversations(
   userId: string,
   role: "artist" | "client",

@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { Avatar, Badge, EmptyState } from "@components/ui";
+import { Avatar, Badge, Button, EmptyState } from "@components/ui";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
 import { useAppointmentRequests } from "@hooks/useSlots";
 import { AppointmentStatus } from "@/types/models";
@@ -70,10 +70,13 @@ export default function AppointmentsScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["top"]}>
       {/* Header */}
-      <View style={{ padding: 16, paddingBottom: 8 }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, paddingBottom: 8 }}>
         <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800" }}>
           Appointments
         </Text>
+        <Button variant="secondary" size="sm" onPress={() => router.push("/(artist)/slots/index" as any)}>
+          Manage Slots
+        </Button>
       </View>
 
       {/* Filters */}

@@ -37,7 +37,7 @@ function ConnectedArtistChip({ artistId }: { artistId: string }) {
   if (!artist) return null;
   return (
     <TouchableOpacity
-      onPress={() => router.push(`/(public)/explore/${artistId}` as any)}
+      onPress={() => router.push(`/(client)/artists/${artistId}` as any)}
       style={{
         alignItems: "center",
         marginRight: 16,

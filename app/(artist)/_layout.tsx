@@ -85,28 +85,23 @@ export default function ArtistLayout() {
           options={{ title: "Home", tabBarIcon: ({ focused }) => <TabIcon emoji="🏠" focused={focused} /> }}
         />
         <Tabs.Screen
-          name="slots/index"
-          options={{ title: "Slots", tabBarIcon: ({ focused }) => <TabIcon emoji="📅" focused={focused} /> }}
-        />
-        <Tabs.Screen
           name="appointments/index"
-          options={{ title: "Appointments", tabBarIcon: ({ focused }) => <TabIcon emoji="✅" focused={focused} /> }}
+          options={{ title: "Appointments", tabBarIcon: ({ focused }) => <TabIcon emoji="📅" focused={focused} /> }}
         />
         <Tabs.Screen
           name="clients/index"
           options={{ title: "Clients", tabBarIcon: ({ focused }) => <TabIcon emoji="👥" focused={focused} /> }}
         />
         <Tabs.Screen
-          name="inbox/index"
-          options={{ title: "Inbox", tabBarIcon: ({ focused }) => <TabIcon emoji="💬" focused={focused} /> }}
+          name="more/index"
+          options={{ title: "More", tabBarIcon: ({ focused }) => <TabIcon emoji="⋯" focused={focused} /> }}
         />
-        <Tabs.Screen
-          name="portfolio/index"
-          options={{ title: "Portfolio", tabBarIcon: ({ focused }) => <TabIcon emoji="🎨" focused={focused} /> }}
-        />
-        {/* Hidden screens (not in tab bar but still navigable) */}
+        {/* Hidden screens — navigable but not in tab bar */}
+        <Tabs.Screen name="slots/index" options={{ href: null }} />
         <Tabs.Screen name="appointments/[appointmentId]" options={{ href: null }} />
         <Tabs.Screen name="slots/new" options={{ href: null }} />
+        <Tabs.Screen name="portfolio/index" options={{ href: null }} />
+        <Tabs.Screen name="inbox/index" options={{ href: null }} />
         <Tabs.Screen name="clients/[clientId]/index" options={{ href: null }} />
         <Tabs.Screen name="inbox/[conversationId]" options={{ href: null }} />
         <Tabs.Screen name="trips/index" options={{ href: null }} />

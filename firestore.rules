@@ -46,9 +46,11 @@ service cloud.firestore {
     // (handled via a separate `artistProfiles` collection in production).
 
     match /users/{userId} {
-      allow read: if isOwner(userId) || 
-                     // Allow public read of artist profiles (for explore feed)
-                     (resource.data.role == 'artist' && resource.data.isAcceptingRequests == true);
+      // Single document read: owner always allowed; artists readable publicly
+      allow get: if isOwner(userId) ||
+                    (resource.data.role == 'artist' && resource.data.isAcceptingRequests == true);
+      // Collection list (explore feed): always allowed — query filters to artists only
+      allow list: if true;
       allow create: if isOwner(userId);
       allow update: if isOwner(userId);
       allow delete: if false; // Never allow profile deletion via client

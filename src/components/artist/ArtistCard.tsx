@@ -15,6 +15,7 @@ import { Avatar, Badge } from "@components/ui";
 import { ArtistProfile, TattooStyle } from "@/types/models";
 import { TATTOO_STYLE_LABELS } from "@utils/constants";
 import { LEVEL_TITLES } from "@utils/constants";
+import { useAuthStore } from "@stores/authStore";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const CARD_WIDTH = (SCREEN_WIDTH - 48) / 2; // 2 columns with 16px padding and gap
@@ -27,11 +28,20 @@ interface ArtistCardProps {
 export function ArtistCard({ artist, fullWidth = false }: ArtistCardProps) {
   const cardWidth = fullWidth ? SCREEN_WIDTH - 32 : CARD_WIDTH;
   const levelTitle = LEVEL_TITLES[artist.gamification.level] ?? "Artist";
+  const { isClient } = useAuthStore();
+
+  const handlePress = () => {
+    if (isClient) {
+      router.push(`/(client)/artists/${artist.id}` as any);
+    } else {
+      router.push(`/(public)/explore/${artist.id}` as any);
+    }
+  };
 
   return (
     <TouchableOpacity
       activeOpacity={0.85}
-      onPress={() => router.push(`/(public)/explore/${artist.id}`)}
+      onPress={handlePress}
       style={{
         width: cardWidth,
         backgroundColor: "#1A1A1A",

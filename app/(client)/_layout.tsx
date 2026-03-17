@@ -17,10 +17,11 @@ export default function ClientLayout() {
       }}
     >
       <Tabs.Screen name="appointments/index" options={{ title: "Bookings", tabBarIcon: ({ focused }) => <TabIcon emoji="📅" focused={focused} /> }} />
-      <Tabs.Screen name="artists/index" options={{ title: "Artists", tabBarIcon: ({ focused }) => <TabIcon emoji="🎨" focused={focused} /> }} />
+      <Tabs.Screen name="artists" options={{ title: "Artists", tabBarIcon: ({ focused }) => <TabIcon emoji="🎨" focused={focused} /> }} />
+      <Tabs.Screen name="map/index" options={{ title: "Map", tabBarIcon: ({ focused }) => <TabIcon emoji="🗺️" focused={focused} /> }} />
       <Tabs.Screen name="messages/index" options={{ title: "Messages", tabBarIcon: ({ focused }) => <TabIcon emoji="💬" focused={focused} /> }} />
-      <Tabs.Screen name="loyalty/index" options={{ title: "Rewards", tabBarIcon: ({ focused }) => <TabIcon emoji="⭐" focused={focused} /> }} />
       <Tabs.Screen name="profile/index" options={{ title: "Profile", tabBarIcon: ({ focused }) => <TabIcon emoji="👤" focused={focused} /> }} />
+      <Tabs.Screen name="loyalty/index" options={{ href: null }} />
       <Tabs.Screen name="messages/[conversationId]" options={{ href: null }} />
       <Tabs.Screen name="appointments/[appointmentId]/index" options={{ href: null }} />
     </Tabs>
