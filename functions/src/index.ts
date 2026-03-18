@@ -11,10 +11,59 @@
 
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
+import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { defineSecret } from "firebase-functions/params";
 
 initializeApp();
+
+// ─── Rate limiting ─────────────────────────────────────────────────────────────
+
+const RATE_LIMITS = {
+  placesProxy: { maxCalls: 100, windowMs: 60 * 60 * 1000 }, // 100 calls/user/hour
+  setRoleClaim: { maxCalls: 10,  windowMs: 60 * 60 * 1000 }, // 10 calls/user/hour
+} as const;
+
+/**
+ * Firestore-backed rate limiter.
+ *
+ * Stores a counter + window-start timestamp in:
+ *   _rateLimits/{uid}/functions/{functionName}
+ *
+ * Uses a Firestore transaction so concurrent calls can't race past the limit.
+ * The _rateLimits collection is only readable/writable by the Admin SDK —
+ * Firestore client rules deny all access to it.
+ */
+async function checkRateLimit(uid: string, fn: keyof typeof RATE_LIMITS): Promise<void> {
+  const { maxCalls, windowMs } = RATE_LIMITS[fn];
+  const ref = getFirestore()
+    .collection("_rateLimits")
+    .doc(uid)
+    .collection("functions")
+    .doc(fn);
+
+  const now = Date.now();
+
+  await getFirestore().runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const data = snap.data() ?? {};
+    const windowStart: number = data.windowStart ?? 0;
+    const count: number = data.count ?? 0;
+
+    if (now - windowStart > windowMs) {
+      // New window — reset
+      tx.set(ref, { windowStart: now, count: 1 });
+    } else if (count >= maxCalls) {
+      const retryAfterSec = Math.ceil((windowStart + windowMs - now) / 1000);
+      throw new HttpsError(
+        "resource-exhausted",
+        `Rate limit exceeded. Try again in ${retryAfterSec}s.`
+      );
+    } else {
+      tx.update(ref, { count: FieldValue.increment(1) });
+    }
+  });
+}
 
 // ─── Secrets ──────────────────────────────────────────────────────────────────
 
@@ -40,6 +89,7 @@ export const setRoleClaim = onCall(async (request) => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Must be signed in.");
   }
+  await checkRateLimit(request.auth.uid, "setRoleClaim");
 
   const role = request.data?.role as string | undefined;
   if (role !== "artist" && role !== "client") {
@@ -87,6 +137,7 @@ export const placesProxy = onCall(
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Must be signed in.");
     }
+    await checkRateLimit(request.auth.uid, "placesProxy");
 
     const payload = request.data as PlacesAction;
     if (!payload?.action) {

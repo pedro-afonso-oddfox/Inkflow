@@ -205,6 +205,14 @@ service cloud.firestore {
       allow delete: if false; // Reviews are immutable
     }
 
+    // ─── Rate-limit counters ─────────────────────────────────────────────────
+    // Written exclusively by the Admin SDK inside Cloud Functions.
+    // No client should ever read or write these directly.
+
+    match /_rateLimits/{document=**} {
+      allow read, write: if false;
+    }
+
     // ─── Badge catalog ───────────────────────────────────────────────────────
 
     match /badges/{badgeId} {
