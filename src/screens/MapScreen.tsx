@@ -1,14 +1,13 @@
 /**
  * SHARED MAP SCREEN — Artist Locations, Travel & Nearby Shops
  *
- * Three types of pins:
+ * Three pin types:
  *  🖋️ Purple  — InkFlow artist home studio
  *  ✈️ Amber   — Artist travel trip
  *  🏪 Teal    — Nearby tattoo shop (Google Places)
  *
- * Tapping a shop pin fetches full details (phone, website) then shows
- * a bottom card. Contact actions (Call / Website) require the user to
- * be logged in — guests are redirected to login/register.
+ * Shops load automatically as you zoom into city level (latitudeDelta < 0.4),
+ * with an 800ms debounce after the map stops moving.
  */
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
@@ -42,9 +41,9 @@ import {
   PlaceDetails,
 } from "@services/googlePlaces";
 
-// ─── Pin component ─────────────────────────────────────────────────────────────
+// ─── Pin shape ─────────────────────────────────────────────────────────────────
 
-function MapPin({ emoji, color }: { emoji: string; color: string }) {
+function PinShape({ emoji, color }: { emoji: string; color: string }) {
   return (
     <View style={{ alignItems: "center" }}>
       <View
@@ -83,13 +82,45 @@ function MapPin({ emoji, color }: { emoji: string; color: string }) {
   );
 }
 
-// ─── Types ─────────────────────────────────────────────────────────────────────
+// ─── Self-contained marker ─────────────────────────────────────────────────────
+// Each marker owns its tracksViewChanges state. When onLayout fires the view
+// has painted — we flip tracksViewChanges to false locally. This means only
+// that one marker re-renders; the parent MapScreen is never touched, so other
+// markers never blink.
+
+interface MarkerPinProps {
+  coordinate: { latitude: number; longitude: number };
+  emoji: string;
+  color: string;
+  onPress?: () => void;
+}
+
+function MarkerPin({ coordinate, emoji, color, onPress }: MarkerPinProps) {
+  const [tracks, setTracks] = useState(true);
+  return (
+    <Marker
+      coordinate={coordinate}
+      anchor={{ x: 0.5, y: 1 }}
+      tracksViewChanges={tracks}
+      onPress={onPress}
+    >
+      <View onLayout={() => setTracks(false)}>
+        <PinShape emoji={emoji} color={color} />
+      </View>
+    </Marker>
+  );
+}
+
+// ─── Constants ─────────────────────────────────────────────────────────────────
+
+const SEARCH_ZOOM_THRESHOLD = 0.4;
+const SEARCH_DEBOUNCE_MS = 800;
 
 const DEFAULT_REGION: Region = {
-  latitude: -23.5505,
-  longitude: -46.6333,
-  latitudeDelta: 20,
-  longitudeDelta: 20,
+  latitude: 20,
+  longitude: 0,
+  latitudeDelta: 60,
+  longitudeDelta: 60,
 };
 
 type SelectedPin =
@@ -102,20 +133,16 @@ type SelectedPin =
 export default function MapScreen() {
   const mapRef = useRef<MapView>(null);
   const cardAnim = useRef(new Animated.Value(0)).current;
+  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [region, setRegion] = useState<Region>(DEFAULT_REGION);
   const [locationGranted, setLocationGranted] = useState(false);
-  const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [selected, setSelected] = useState<SelectedPin | null>(null);
   const [messagingArtistId, setMessagingArtistId] = useState<string | null>(null);
+  const [isZoomedIn, setIsZoomedIn] = useState(false);
 
-  // Nearby shops state
   const [shops, setShops] = useState<PlaceResult[]>([]);
   const [shopsLoading, setShopsLoading] = useState(false);
   const [loadingShopId, setLoadingShopId] = useState<string | null>(null);
-  // tracksViewChanges must be true on first render so custom views paint,
-  // then false to stop blinking on every state change.
-  const [markersReady, setMarkersReady] = useState(false);
 
   const client = useAuthStore(selectClientProfile);
   const { isAuthenticated } = useAuthStore();
@@ -134,111 +161,88 @@ export default function MapScreen() {
 
   const artistNames = Object.fromEntries(artists.map((a) => [a.id, a.displayName]));
 
-  // Let artist/trip markers paint once data arrives, then lock tracksViewChanges off
-  useEffect(() => {
-    if (!artistsLoading && !tripsLoading) {
-      setMarkersReady(false);
-      const t = setTimeout(() => setMarkersReady(true), 300);
-      return () => clearTimeout(t);
-    }
-  }, [artistsLoading, tripsLoading]);
+  // ── Shop search ───────────────────────────────────────────────────────────
 
-  // ── Location + shop search ────────────────────────────────────────────────
-
-  const searchShops = useCallback(async (lat: number, lng: number) => {
+  const searchShops = useCallback(async (lat: number, lng: number, radiusMeters = 5000) => {
     setShopsLoading(true);
-    setMarkersReady(false);
     try {
-      const results = await searchNearbyTattooShops(lat, lng);
+      const results = await searchNearbyTattooShops(lat, lng, radiusMeters);
       setShops(results);
-      // Allow one render cycle with tracksViewChanges=true, then lock it off
-      setTimeout(() => setMarkersReady(true), 300);
     } finally {
       setShopsLoading(false);
     }
   }, []);
+
+  // ── Zoom-based search ─────────────────────────────────────────────────────
+
+  const handleRegionChangeComplete = useCallback((r: Region) => {
+    const zoomed = r.latitudeDelta < SEARCH_ZOOM_THRESHOLD;
+    setIsZoomedIn(zoomed);
+
+    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+
+    if (!zoomed) {
+      setShops([]);
+      return;
+    }
+
+    const radius = Math.min(Math.round((r.latitudeDelta / 2) * 111_000), 10_000);
+    searchDebounceRef.current = setTimeout(() => {
+      searchShops(r.latitude, r.longitude, radius);
+    }, SEARCH_DEBOUNCE_MS);
+  }, [searchShops]);
+
+  // ── Location permission ────────────────────────────────────────────────────
 
   useEffect(() => {
     (async () => {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== "granted") return;
       setLocationGranted(true);
-
-      const loc = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
+      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const { latitude, longitude } = loc.coords;
-      const userRegion: Region = { latitude, longitude, latitudeDelta: 0.08, longitudeDelta: 0.08 };
-      setRegion(userRegion);
-      setUserCoords({ lat: latitude, lng: longitude });
-      mapRef.current?.animateToRegion(userRegion, 800);
+      const r: Region = { latitude, longitude, latitudeDelta: 0.08, longitudeDelta: 0.08 };
+      mapRef.current?.animateToRegion(r, 800);
       searchShops(latitude, longitude);
     })();
+    return () => { if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current); };
   }, []);
 
   // ── Card animation ────────────────────────────────────────────────────────
 
   useEffect(() => {
-    Animated.spring(cardAnim, {
-      toValue: selected ? 1 : 0,
-      useNativeDriver: true,
-      bounciness: 4,
-    }).start();
+    Animated.spring(cardAnim, { toValue: selected ? 1 : 0, useNativeDriver: true, bounciness: 4 }).start();
   }, [selected]);
 
-  const cardTranslate = cardAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [220, 0],
-  });
+  const cardTranslate = cardAnim.interpolate({ inputRange: [0, 1], outputRange: [220, 0] });
 
   // ── Pin handlers ──────────────────────────────────────────────────────────
-
-  const handleArtistPin = (artist: ArtistProfile) =>
-    setSelected({ kind: "artist", artist });
-
-  const handleTripPin = (trip: Trip) =>
-    setSelected({ kind: "trip", trip, artistName: artistNames[trip.artistId] ?? "Artist" });
 
   const handleShopPin = async (place: PlaceResult) => {
     setLoadingShopId(place.placeId);
     const details = await getPlaceDetails(place.placeId);
     setLoadingShopId(null);
-    if (details) {
-      setSelected({ kind: "shop", place: details });
-    } else {
-      // Fallback to basic info without phone/website
-      setSelected({ kind: "shop", place: { ...place } });
-    }
+    setSelected({ kind: "shop", place: details ?? { ...place } });
   };
 
   // ── Action handlers ───────────────────────────────────────────────────────
 
   const requireAuth = (action: () => void) => {
     if (!isAuthenticated) {
-      Alert.alert(
-        "Sign in required",
-        "Create a free account or sign in to contact this studio.",
-        [
-          { text: "Cancel", style: "cancel" },
-          { text: "Sign In", onPress: () => router.push("/(auth)/login") },
-          { text: "Register", onPress: () => router.push("/(auth)/register-client") },
-        ]
-      );
+      Alert.alert("Sign in required", "Create a free account or sign in to contact this studio.", [
+        { text: "Cancel", style: "cancel" },
+        { text: "Sign In", onPress: () => router.push("/(auth)/login") },
+        { text: "Register", onPress: () => router.push("/(auth)/register-client") },
+      ]);
       return;
     }
     action();
   };
 
   const handleViewProfile = () => {
-    if (!selected) return;
-    if (selected.kind === "shop") return; // no profile for external shops
-    const artistId =
-      selected.kind === "artist" ? selected.artist.id : selected.trip.artistId;
-    if (client) {
-      router.push(`/(client)/artists/${artistId}` as any);
-    } else {
-      router.push(`/(public)/explore/${artistId}` as any);
-    }
+    if (!selected || selected.kind === "shop") return;
+    const artistId = selected.kind === "artist" ? selected.artist.id : selected.trip.artistId;
+    router.push((client ? `/(client)/artists/${artistId}` : `/(public)/explore/${artistId}`) as any);
     setSelected(null);
   };
 
@@ -248,12 +252,9 @@ export default function MapScreen() {
     setMessagingArtistId(artist.id);
     try {
       const conversationId = await getOrCreateConversation(
-        artist.id,
-        client.id,
-        artist.displayName,
-        client.displayName,
-        artist.avatarUrl ?? null,
-        client.avatarUrl ?? null
+        artist.id, client.id,
+        artist.displayName, client.displayName,
+        artist.avatarUrl ?? null, client.avatarUrl ?? null
       );
       setSelected(null);
       router.push(`/(client)/messages/${conversationId}` as any);
@@ -261,8 +262,6 @@ export default function MapScreen() {
       setMessagingArtistId(null);
     }
   };
-
-  const isLoading = artistsLoading || tripsLoading;
 
   // ── Render ────────────────────────────────────────────────────────────────
 
@@ -272,80 +271,51 @@ export default function MapScreen() {
         ref={mapRef}
         style={{ flex: 1 }}
         provider={PROVIDER_DEFAULT}
-        initialRegion={region}
+        initialRegion={DEFAULT_REGION}
         showsUserLocation={locationGranted}
         showsMyLocationButton={false}
         onPress={() => setSelected(null)}
+        onRegionChangeComplete={handleRegionChangeComplete}
       >
-        {/* InkFlow studio pins */}
-        {artists
-          .filter((a) => a.baseCoordinates)
-          .map((artist) => (
-            <Marker
-              key={`home-${artist.id}`}
-              coordinate={{
-                latitude: artist.baseCoordinates!.latitude,
-                longitude: artist.baseCoordinates!.longitude,
-              }}
-              anchor={{ x: 0.5, y: 1 }}
-              tracksViewChanges={!markersReady}
-              onPress={() => handleArtistPin(artist)}
-            >
-              <MapPin emoji="🖋️" color="#9333ea" />
-            </Marker>
-          ))}
+        {artists.filter((a) => a.baseCoordinates).map((artist) => (
+          <MarkerPin
+            key={`home-${artist.id}`}
+            coordinate={{ latitude: artist.baseCoordinates!.latitude, longitude: artist.baseCoordinates!.longitude }}
+            emoji="🖋️"
+            color="#9333ea"
+            onPress={() => setSelected({ kind: "artist", artist })}
+          />
+        ))}
 
-        {/* Trip pins */}
-        {trips
-          .filter((t) => t.coordinates)
-          .map((trip) => (
-            <Marker
-              key={`trip-${trip.id}`}
-              coordinate={{
-                latitude: trip.coordinates!.latitude,
-                longitude: trip.coordinates!.longitude,
-              }}
-              anchor={{ x: 0.5, y: 1 }}
-              tracksViewChanges={!markersReady}
-              onPress={() => handleTripPin(trip)}
-            >
-              <MapPin emoji="✈️" color="#d97706" />
-            </Marker>
-          ))}
+        {trips.filter((t) => t.coordinates).map((trip) => (
+          <MarkerPin
+            key={`trip-${trip.id}`}
+            coordinate={{ latitude: trip.coordinates!.latitude, longitude: trip.coordinates!.longitude }}
+            emoji="✈️"
+            color="#d97706"
+            onPress={() => setSelected({ kind: "trip", trip, artistName: artistNames[trip.artistId] ?? "Artist" })}
+          />
+        ))}
 
-        {/* Google Places shop pins */}
         {shops.map((shop) => (
-          <Marker
+          <MarkerPin
             key={`shop-${shop.placeId}`}
             coordinate={{ latitude: shop.latitude, longitude: shop.longitude }}
-            anchor={{ x: 0.5, y: 1 }}
-            tracksViewChanges={!markersReady || loadingShopId === shop.placeId}
+            emoji="🏪"
+            color="#0d9488"
             onPress={() => handleShopPin(shop)}
-          >
-            <MapPin
-              emoji={loadingShopId === shop.placeId ? "⌛" : "🏪"}
-              color="#0d9488"
-            />
-          </Marker>
+          />
         ))}
       </MapView>
 
       {/* Loading overlay */}
-      {(isLoading || shopsLoading) && (
-        <View
-          style={{
-            position: "absolute",
-            top: 60,
-            alignSelf: "center",
-            backgroundColor: "rgba(13,13,13,0.85)",
-            borderRadius: 20,
-            paddingHorizontal: 16,
-            paddingVertical: 8,
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 8,
-          }}
-        >
+      {(artistsLoading || tripsLoading || shopsLoading) && (
+        <View style={{
+          position: "absolute", top: 60, alignSelf: "center",
+          backgroundColor: "rgba(13,13,13,0.85)", borderRadius: 20,
+          paddingHorizontal: 16, paddingVertical: 8,
+          flexDirection: "row", alignItems: "center", gap: 8,
+        }}>
           <ActivityIndicator color="#9333ea" size="small" />
           <Text style={{ color: "#FAFAFA", fontSize: 13 }}>
             {shopsLoading ? "Searching nearby shops…" : "Loading artists…"}
@@ -353,18 +323,24 @@ export default function MapScreen() {
         </View>
       )}
 
+      {/* Zoom-in hint */}
+      {!artistsLoading && !tripsLoading && !shopsLoading && !isZoomedIn && !selected && (
+        <View style={{
+          position: "absolute", top: 60, alignSelf: "center",
+          backgroundColor: "rgba(13,13,13,0.85)", borderRadius: 12,
+          paddingHorizontal: 14, paddingVertical: 8,
+        }}>
+          <Text style={{ color: "#A3A3A3", fontSize: 13 }}>
+            🔍 Zoom into a city to discover studios
+          </Text>
+        </View>
+      )}
+
       {/* Legend */}
-      <View
-        style={{
-          position: "absolute",
-          top: 60,
-          right: 16,
-          backgroundColor: "rgba(13,13,13,0.85)",
-          borderRadius: 12,
-          padding: 10,
-          gap: 6,
-        }}
-      >
+      <View style={{
+        position: "absolute", top: 60, right: 16,
+        backgroundColor: "rgba(13,13,13,0.85)", borderRadius: 12, padding: 10, gap: 6,
+      }}>
         {[
           { color: "#9333ea", label: "InkFlow Studio" },
           { color: "#d97706", label: "Travel" },
@@ -377,96 +353,42 @@ export default function MapScreen() {
         ))}
       </View>
 
-      {/* My location + re-search button */}
+      {/* My location button */}
       {locationGranted && (
-        <View style={{ position: "absolute", bottom: selected ? 240 : 40, right: 16, gap: 10 }}>
-          {userCoords && (
-            <TouchableOpacity
-              onPress={() => searchShops(userCoords.lat, userCoords.lng)}
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 22,
-                backgroundColor: "rgba(13,13,13,0.9)",
-                borderWidth: 1,
-                borderColor: "#2E2E2E",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Text style={{ fontSize: 18 }}>🔄</Text>
-            </TouchableOpacity>
-          )}
-          <TouchableOpacity
-            onPress={async () => {
-              const loc = await Location.getCurrentPositionAsync({});
-              const { latitude, longitude } = loc.coords;
-              mapRef.current?.animateToRegion(
-                { latitude, longitude, latitudeDelta: 0.08, longitudeDelta: 0.08 },
-                600
-              );
-            }}
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              backgroundColor: "rgba(13,13,13,0.9)",
-              borderWidth: 1,
-              borderColor: "#2E2E2E",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Text style={{ fontSize: 20 }}>📍</Text>
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity
+          onPress={async () => {
+            const loc = await Location.getCurrentPositionAsync({});
+            const { latitude, longitude } = loc.coords;
+            mapRef.current?.animateToRegion({ latitude, longitude, latitudeDelta: 0.08, longitudeDelta: 0.08 }, 600);
+          }}
+          style={{
+            position: "absolute", bottom: selected ? 240 : 40, right: 16,
+            width: 44, height: 44, borderRadius: 22,
+            backgroundColor: "rgba(13,13,13,0.9)", borderWidth: 1, borderColor: "#2E2E2E",
+            alignItems: "center", justifyContent: "center",
+          }}
+        >
+          <Text style={{ fontSize: 20 }}>📍</Text>
+        </TouchableOpacity>
       )}
 
       {/* Bottom info card */}
-      <Animated.View
-        style={{
-          position: "absolute",
-          bottom: 0,
-          left: 0,
-          right: 0,
-          transform: [{ translateY: cardTranslate }],
-        }}
-      >
+      <Animated.View style={{ position: "absolute", bottom: 0, left: 0, right: 0, transform: [{ translateY: cardTranslate }] }}>
         {selected && (
-          <View
-            style={{
-              backgroundColor: "#0D0D0D",
-              borderTopLeftRadius: 20,
-              borderTopRightRadius: 20,
-              borderTopWidth: 1,
-              borderColor: "#1A1A1A",
-              padding: 20,
-              paddingBottom: 36,
-            }}
-          >
-            {/* ── Artist card ── */}
+          <View style={{
+            backgroundColor: "#0D0D0D", borderTopLeftRadius: 20, borderTopRightRadius: 20,
+            borderTopWidth: 1, borderColor: "#1A1A1A", padding: 20, paddingBottom: 36,
+          }}>
             {selected.kind === "artist" && (
               <>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-                  <Avatar
-                    uri={selected.artist.avatarUrl}
-                    name={selected.artist.displayName}
-                    size="lg"
-                  />
+                  <Avatar uri={selected.artist.avatarUrl} name={selected.artist.displayName} size="lg" />
                   <View style={{ flex: 1 }}>
-                    <View
-                      style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 2 }}
-                    >
-                      <Text style={{ color: "#FAFAFA", fontSize: 17, fontWeight: "700" }}>
-                        {selected.artist.displayName}
-                      </Text>
-                      {selected.artist.isVerified && (
-                        <Text style={{ fontSize: 14 }}>✓</Text>
-                      )}
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 2 }}>
+                      <Text style={{ color: "#FAFAFA", fontSize: 17, fontWeight: "700" }}>{selected.artist.displayName}</Text>
+                      {selected.artist.isVerified && <Text style={{ fontSize: 14 }}>✓</Text>}
                     </View>
-                    <Text style={{ color: "#A3A3A3", fontSize: 13 }}>
-                      📍 {selected.artist.baseCity}, {selected.artist.baseCountry}
-                    </Text>
+                    <Text style={{ color: "#A3A3A3", fontSize: 13 }}>📍 {selected.artist.baseCity}, {selected.artist.baseCountry}</Text>
                     {selected.artist.isAcceptingRequests && (
                       <View style={{ marginTop: 4 }}>
                         <Badge label="Accepting requests" variant="success" size="sm" />
@@ -479,149 +401,73 @@ export default function MapScreen() {
                     <TouchableOpacity
                       onPress={handleMessage}
                       disabled={messagingArtistId === selected.artist.id}
-                      style={{
-                        flex: 1,
-                        borderRadius: 12,
-                        paddingVertical: 13,
-                        alignItems: "center",
-                        borderWidth: 1.5,
-                        borderColor: "#9333ea",
-                        opacity: messagingArtistId === selected.artist.id ? 0.5 : 1,
-                      }}
+                      style={{ flex: 1, borderRadius: 12, paddingVertical: 13, alignItems: "center", borderWidth: 1.5, borderColor: "#9333ea", opacity: messagingArtistId === selected.artist.id ? 0.5 : 1 }}
                     >
                       <Text style={{ color: "#9333ea", fontSize: 15, fontWeight: "700" }}>
                         {messagingArtistId === selected.artist.id ? "…" : "Message"}
                       </Text>
                     </TouchableOpacity>
                   )}
-                  <TouchableOpacity
-                    onPress={handleViewProfile}
-                    style={{
-                      flex: 1,
-                      backgroundColor: "#9333ea",
-                      borderRadius: 12,
-                      paddingVertical: 13,
-                      alignItems: "center",
-                    }}
-                  >
-                    <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700" }}>
-                      View Profile
-                    </Text>
+                  <TouchableOpacity onPress={handleViewProfile} style={{ flex: 1, backgroundColor: "#9333ea", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}>
+                    <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700" }}>View Profile</Text>
                   </TouchableOpacity>
                 </View>
               </>
             )}
 
-            {/* ── Trip card ── */}
             {selected.kind === "trip" && (
               <>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 6 }}>
                   <Text style={{ fontSize: 24 }}>✈️</Text>
                   <View>
-                    <Text style={{ color: "#FAFAFA", fontSize: 17, fontWeight: "700" }}>
-                      {selected.artistName}
-                    </Text>
-                    <Text style={{ color: "#A3A3A3", fontSize: 13 }}>
-                      {selected.trip.destinationCity}, {selected.trip.destinationCountry}
-                    </Text>
+                    <Text style={{ color: "#FAFAFA", fontSize: 17, fontWeight: "700" }}>{selected.artistName}</Text>
+                    <Text style={{ color: "#A3A3A3", fontSize: 13 }}>{selected.trip.destinationCity}, {selected.trip.destinationCountry}</Text>
                   </View>
                 </View>
                 <Text style={{ color: "#d97706", fontSize: 13, marginBottom: 16 }}>
-                  {format(selected.trip.startDate, "MMM d")} –{" "}
-                  {format(selected.trip.endDate, "MMM d, yyyy")}
-                  {selected.trip.slotIds.length > 0
-                    ? `  ·  ${selected.trip.slotIds.length} slots available`
-                    : ""}
+                  {format(selected.trip.startDate, "MMM d")} – {format(selected.trip.endDate, "MMM d, yyyy")}
+                  {selected.trip.slotIds.length > 0 ? `  ·  ${selected.trip.slotIds.length} slots available` : ""}
                 </Text>
-                <TouchableOpacity
-                  onPress={handleViewProfile}
-                  style={{
-                    backgroundColor: "#9333ea",
-                    borderRadius: 12,
-                    paddingVertical: 13,
-                    alignItems: "center",
-                  }}
-                >
-                  <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700" }}>
-                    View Profile
-                  </Text>
+                <TouchableOpacity onPress={handleViewProfile} style={{ backgroundColor: "#9333ea", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}>
+                  <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700" }}>View Profile</Text>
                 </TouchableOpacity>
               </>
             )}
 
-            {/* ── Google Places shop card ── */}
             {selected.kind === "shop" && (
               <>
                 <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, marginBottom: 12 }}>
-                  <View
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 10,
-                      backgroundColor: "#0d9488",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <Text style={{ fontSize: 22 }}>🏪</Text>
+                  <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: "#0d9488", alignItems: "center", justifyContent: "center" }}>
+                    {loadingShopId === selected.place.placeId
+                      ? <ActivityIndicator color="#FAFAFA" size="small" />
+                      : <Text style={{ fontSize: 22 }}>🏪</Text>
+                    }
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: "#FAFAFA", fontSize: 17, fontWeight: "700" }}>
-                      {selected.place.name}
-                    </Text>
-                    <Text style={{ color: "#A3A3A3", fontSize: 12, marginTop: 2 }}>
-                      {selected.place.address}
-                    </Text>
+                    <Text style={{ color: "#FAFAFA", fontSize: 17, fontWeight: "700" }}>{selected.place.name}</Text>
+                    <Text style={{ color: "#A3A3A3", fontSize: 12, marginTop: 2 }}>{selected.place.address}</Text>
                     {selected.place.rating != null && (
                       <Text style={{ color: "#f59e0b", fontSize: 12, marginTop: 3 }}>
-                        ⭐ {selected.place.rating.toFixed(1)}
-                        {selected.place.userRatingsTotal
-                          ? ` (${selected.place.userRatingsTotal})`
-                          : ""}
+                        ⭐ {selected.place.rating.toFixed(1)}{selected.place.userRatingsTotal ? ` (${selected.place.userRatingsTotal})` : ""}
                       </Text>
                     )}
                   </View>
                 </View>
-
-                {/* Contact actions */}
                 <View style={{ flexDirection: "row", gap: 10 }}>
                   {selected.place.phone && (
                     <TouchableOpacity
-                      onPress={() =>
-                        requireAuth(() =>
-                          Linking.openURL(`tel:${selected.place.phone!.replace(/\s/g, "")}`)
-                        )
-                      }
-                      style={{
-                        flex: 1,
-                        borderRadius: 12,
-                        paddingVertical: 13,
-                        alignItems: "center",
-                        borderWidth: 1.5,
-                        borderColor: "#0d9488",
-                      }}
+                      onPress={() => requireAuth(() => Linking.openURL(`tel:${selected.place.phone!.replace(/\s/g, "")}`))}
+                      style={{ flex: 1, borderRadius: 12, paddingVertical: 13, alignItems: "center", borderWidth: 1.5, borderColor: "#0d9488" }}
                     >
-                      <Text style={{ color: "#0d9488", fontSize: 15, fontWeight: "700" }}>
-                        📞 Call
-                      </Text>
+                      <Text style={{ color: "#0d9488", fontSize: 15, fontWeight: "700" }}>📞 Call</Text>
                     </TouchableOpacity>
                   )}
                   {selected.place.website && (
                     <TouchableOpacity
-                      onPress={() =>
-                        requireAuth(() => Linking.openURL(selected.place.website!))
-                      }
-                      style={{
-                        flex: 1,
-                        backgroundColor: "#0d9488",
-                        borderRadius: 12,
-                        paddingVertical: 13,
-                        alignItems: "center",
-                      }}
+                      onPress={() => requireAuth(() => Linking.openURL(selected.place.website!))}
+                      style={{ flex: 1, backgroundColor: "#0d9488", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
                     >
-                      <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700" }}>
-                        🌐 Website
-                      </Text>
+                      <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700" }}>🌐 Website</Text>
                     </TouchableOpacity>
                   )}
                   {!selected.place.phone && !selected.place.website && (

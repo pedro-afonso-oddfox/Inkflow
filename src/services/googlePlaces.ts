@@ -52,6 +52,84 @@ export async function searchNearbyTattooShops(
   }));
 }
 
+export async function searchTattooShopsInCity(
+  city: string,
+  country: string
+): Promise<PlaceResult[]> {
+  if (!API_KEY || API_KEY === "your_google_places_api_key_here") return [];
+
+  const query = encodeURIComponent(`tattoo shop in ${city}, ${country}`);
+  const url =
+    `https://maps.googleapis.com/maps/api/place/textsearch/json` +
+    `?query=${query}&key=${API_KEY}`;
+
+  const res = await fetch(url);
+  const json = await res.json();
+
+  if (json.status !== "OK" && json.status !== "ZERO_RESULTS") {
+    console.warn("[Places] textsearch error:", json.status, json.error_message);
+    return [];
+  }
+
+  return (json.results ?? []).map((r: any) => ({
+    placeId: r.place_id,
+    name: r.name,
+    address: r.formatted_address ?? r.vicinity ?? "",
+    latitude: r.geometry.location.lat,
+    longitude: r.geometry.location.lng,
+    rating: r.rating,
+    userRatingsTotal: r.user_ratings_total,
+  }));
+}
+
+export async function reverseGeocode(
+  lat: number,
+  lng: number
+): Promise<{ city: string; country: string } | null> {
+  if (!API_KEY || API_KEY === "your_google_places_api_key_here") return null;
+
+  const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${API_KEY}`;
+
+  const res = await fetch(url);
+  const json = await res.json();
+
+  if (json.status !== "OK" || !json.results?.length) return null;
+
+  // Walk the address_components of the first result to extract city + country
+  const components: { long_name: string; types: string[] }[] =
+    json.results[0].address_components ?? [];
+
+  const get = (type: string) =>
+    components.find((c) => c.types.includes(type))?.long_name ?? "";
+
+  const city =
+    get("locality") ||
+    get("administrative_area_level_2") ||
+    get("administrative_area_level_1");
+  const country = get("country");
+
+  if (!city || !country) return null;
+  return { city, country };
+}
+
+export async function geocodeCity(
+  city: string,
+  country: string
+): Promise<{ latitude: number; longitude: number } | null> {
+  if (!API_KEY || API_KEY === "your_google_places_api_key_here") return null;
+
+  const address = encodeURIComponent(`${city}, ${country}`);
+  const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${address}&key=${API_KEY}`;
+
+  const res = await fetch(url);
+  const json = await res.json();
+
+  if (json.status !== "OK" || !json.results?.length) return null;
+
+  const loc = json.results[0].geometry.location;
+  return { latitude: loc.lat, longitude: loc.lng };
+}
+
 export async function getPlaceDetails(placeId: string): Promise<PlaceDetails | null> {
   if (!API_KEY || API_KEY === "your_google_places_api_key_here") return null;
 

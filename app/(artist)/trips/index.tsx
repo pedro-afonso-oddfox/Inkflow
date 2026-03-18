@@ -88,7 +88,7 @@ export default function TripsScreen() {
     },
   });
 
-  const { control, handleSubmit, reset, setValue, formState: { errors } } = useForm<TripForm>({
+  const { control, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<TripForm>({
     resolver: zodResolver(tripSchema),
     defaultValues: {
       title: "", destinationCity: "", destinationCountry: "",
@@ -100,6 +100,8 @@ export default function TripsScreen() {
     setPickedLocation(location);
     setValue("studioName", location.name);
     setValue("studioAddress", location.address);
+    if (location.city) setValue("destinationCity", location.city);
+    if (location.country) setValue("destinationCountry", location.country);
   };
 
   const getAvailableSlotCount = (tripId: string) =>
@@ -471,6 +473,8 @@ export default function TripsScreen() {
           visible={showLocationPicker}
           onClose={() => setShowLocationPicker(false)}
           onSelect={handleLocationPicked}
+          destinationCity={watch("destinationCity")}
+          destinationCountry={watch("destinationCountry")}
         />
       </Modal>
     </SafeAreaView>

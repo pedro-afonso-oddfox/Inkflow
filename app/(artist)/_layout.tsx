@@ -11,11 +11,12 @@
 import React from "react";
 import { View, Text } from "react-native";
 import { Tabs } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
-import { LEVEL_XP_THRESHOLDS } from "@utils/constants";
 
 function XPBar() {
   const artist = useAuthStore(selectArtistProfile);
+  const { top } = useSafeAreaInsets();
   if (!artist) return null;
 
   const { currentXP, xpToNextLevel, level } = artist.gamification;
@@ -26,7 +27,7 @@ function XPBar() {
       style={{
         backgroundColor: "#0D0D0D",
         paddingHorizontal: 16,
-        paddingTop: 8,
+        paddingTop: top + 8,
         paddingBottom: 4,
         borderBottomWidth: 1,
         borderBottomColor: "#1A1A1A",
@@ -94,7 +95,16 @@ export default function ArtistLayout() {
         />
         <Tabs.Screen
           name="more/index"
-          options={{ title: "More", tabBarIcon: ({ focused }) => <TabIcon emoji="⋯" focused={focused} /> }}
+          options={{
+            title: "More",
+            tabBarIcon: ({ focused }) => (
+              <View style={{ flexDirection: "row", gap: 5, alignItems: "center", justifyContent: "center" }}>
+                {[0, 1, 2].map((i) => (
+                  <View key={i} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: focused ? "#9333ea" : "#FAFAFA" }} />
+                ))}
+              </View>
+            ),
+          }}
         />
         {/* Hidden screens — navigable but not in tab bar */}
         <Tabs.Screen name="slots/index" options={{ href: null }} />
