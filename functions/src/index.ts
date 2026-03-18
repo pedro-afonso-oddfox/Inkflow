@@ -12,8 +12,19 @@
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { defineSecret } from "firebase-functions/params";
 
 initializeApp();
+
+// ─── Secrets ──────────────────────────────────────────────────────────────────
+
+/**
+ * Store the key via: firebase functions:secrets:set GOOGLE_PLACES_API_KEY
+ * For local dev, create functions/.env with GOOGLE_PLACES_API_KEY=...
+ */
+const googlePlacesKey = defineSecret("GOOGLE_PLACES_API_KEY");
+
+// ─── setRoleClaim ─────────────────────────────────────────────────────────────
 
 /**
  * setRoleClaim — callable from the client after registration.
@@ -50,3 +61,162 @@ export const setRoleClaim = onCall(async (request) => {
   await getAuth().setCustomUserClaims(uid, { ...existing, [claimKey]: true });
   return { success: true, alreadySet: false };
 });
+
+// ─── placesProxy ──────────────────────────────────────────────────────────────
+
+type PlacesAction =
+  | { action: "nearbySearch"; lat: number; lng: number; radiusMeters?: number }
+  | { action: "textSearch"; city: string; country: string }
+  | { action: "reverseGeocode"; lat: number; lng: number }
+  | { action: "geocodeCity"; city: string; country: string }
+  | { action: "placeDetails"; placeId: string };
+
+/**
+ * placesProxy — server-side proxy for all Google Places / Geocoding API calls.
+ *
+ * The API key is stored in Google Secret Manager and never sent to the client.
+ * Requires authentication so anonymous callers cannot consume the quota.
+ *
+ * Usage on client:
+ *   const fn = httpsCallable(functions, "placesProxy");
+ *   const { data } = await fn({ action: "nearbySearch", lat, lng });
+ */
+export const placesProxy = onCall(
+  { secrets: [googlePlacesKey] },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Must be signed in.");
+    }
+
+    const payload = request.data as PlacesAction;
+    if (!payload?.action) {
+      throw new HttpsError("invalid-argument", "Missing action.");
+    }
+
+    const key = googlePlacesKey.value();
+    const BASE = "https://maps.googleapis.com/maps/api";
+
+    switch (payload.action) {
+      case "nearbySearch": {
+        const { lat, lng, radiusMeters = 5000 } = payload;
+        const url =
+          `${BASE}/place/nearbysearch/json` +
+          `?location=${lat},${lng}&radius=${radiusMeters}&keyword=tattoo+shop&key=${key}`;
+        const json = await fetchJson(url);
+        if (json.status !== "OK" && json.status !== "ZERO_RESULTS") {
+          throw new HttpsError("internal", `Places API error: ${json.status}`);
+        }
+        return {
+          results: (json.results ?? []).map(mapNearbyResult),
+        };
+      }
+
+      case "textSearch": {
+        const { city, country } = payload;
+        const q = encodeURIComponent(`tattoo shop in ${city}, ${country}`);
+        const url = `${BASE}/place/textsearch/json?query=${q}&key=${key}`;
+        const json = await fetchJson(url);
+        if (json.status !== "OK" && json.status !== "ZERO_RESULTS") {
+          throw new HttpsError("internal", `Places API error: ${json.status}`);
+        }
+        return {
+          results: (json.results ?? []).map(mapTextResult),
+        };
+      }
+
+      case "reverseGeocode": {
+        const { lat, lng } = payload;
+        const url = `${BASE}/geocode/json?latlng=${lat},${lng}&key=${key}`;
+        const json = await fetchJson(url);
+        if (json.status !== "OK" || !json.results?.length) {
+          return { city: null, country: null };
+        }
+        const components: { long_name: string; types: string[] }[] =
+          json.results[0].address_components ?? [];
+        const get = (type: string) =>
+          components.find((c: { types: string[] }) => c.types.includes(type))?.long_name ?? "";
+        return {
+          city:
+            get("locality") ||
+            get("administrative_area_level_2") ||
+            get("administrative_area_level_1") ||
+            null,
+          country: get("country") || null,
+        };
+      }
+
+      case "geocodeCity": {
+        const { city, country } = payload;
+        const address = encodeURIComponent(`${city}, ${country}`);
+        const url = `${BASE}/geocode/json?address=${address}&key=${key}`;
+        const json = await fetchJson(url);
+        if (json.status !== "OK" || !json.results?.length) {
+          return { latitude: null, longitude: null };
+        }
+        const loc = json.results[0].geometry.location;
+        return { latitude: loc.lat, longitude: loc.lng };
+      }
+
+      case "placeDetails": {
+        const { placeId } = payload;
+        const fields =
+          "name,formatted_address,geometry,rating,user_ratings_total,formatted_phone_number,website";
+        const url =
+          `${BASE}/place/details/json?place_id=${placeId}&fields=${fields}&key=${key}`;
+        const json = await fetchJson(url);
+        if (json.status !== "OK") {
+          throw new HttpsError("internal", `Places API error: ${json.status}`);
+        }
+        const r = json.result;
+        return {
+          placeId,
+          name: r.name,
+          address: r.formatted_address ?? r.vicinity ?? "",
+          latitude: r.geometry.location.lat,
+          longitude: r.geometry.location.lng,
+          rating: r.rating ?? null,
+          userRatingsTotal: r.user_ratings_total ?? null,
+          phone: r.formatted_phone_number ?? null,
+          website: r.website ?? null,
+        };
+      }
+
+      default:
+        throw new HttpsError("invalid-argument", "Unknown action.");
+    }
+  }
+);
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+async function fetchJson(url: string): Promise<any> {
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new HttpsError("internal", `HTTP ${res.status} from Google API`);
+  }
+  return res.json();
+}
+
+function mapNearbyResult(r: any) {
+  return {
+    placeId: r.place_id,
+    name: r.name,
+    address: r.vicinity ?? r.formatted_address ?? "",
+    latitude: r.geometry.location.lat,
+    longitude: r.geometry.location.lng,
+    rating: r.rating ?? null,
+    userRatingsTotal: r.user_ratings_total ?? null,
+  };
+}
+
+function mapTextResult(r: any) {
+  return {
+    placeId: r.place_id,
+    name: r.name,
+    address: r.formatted_address ?? r.vicinity ?? "",
+    latitude: r.geometry.location.lat,
+    longitude: r.geometry.location.lng,
+    rating: r.rating ?? null,
+    userRatingsTotal: r.user_ratings_total ?? null,
+  };
+}
