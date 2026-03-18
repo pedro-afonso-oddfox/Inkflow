@@ -21,7 +21,7 @@
  */
 
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 import { getFunctions } from "firebase/functions";
 import { initializeAuth, getAuth, getReactNativePersistence } from "@firebase/auth";
@@ -53,7 +53,19 @@ export const auth =
         persistence: getReactNativePersistence(AsyncStorage),
       })
     : getAuth(app);
-export const db = getFirestore(app);
+// Firestore with offline persistence.
+// On first init, use initializeFirestore with a persistent local cache so the
+// app works on poor/no connectivity — cached reads are free and instant.
+// On hot reload existingApps.length > 0, so we fall back to getFirestore()
+// (initializeFirestore can only be called once per app instance).
+export const db =
+  existingApps.length === 0
+    ? initializeFirestore(app, {
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager(),
+        }),
+      })
+    : getFirestore(app);
 export const storage = getStorage(app);
 export const functions = getFunctions(app);
 

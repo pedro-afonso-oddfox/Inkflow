@@ -5,7 +5,7 @@
  * Real-time updates via Firestore onSnapshot.
  */
 
-import React, { useState } from "react";
+import React, { useState, memo, useCallback } from "react";
 import {
   View, Text, FlatList, TouchableOpacity, TextInput,
 } from "react-native";
@@ -14,9 +14,63 @@ import { router } from "expo-router";
 import { Avatar, Badge, EmptyState } from "@components/ui";
 import { useConversations } from "@hooks/useMessages";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
-import { MessagingChannel } from "@/types/models";
+import { Conversation, MessagingChannel } from "@/types/models";
 import { CHANNEL_LABELS, CHANNEL_COLORS } from "@utils/constants";
 import { format, isToday } from "date-fns";
+
+// ─── Memoized conversation row ────────────────────────────────────────────────
+
+const ConversationRow = memo(function ConversationRow({ convo }: { convo: Conversation }) {
+  const timeStr = isToday(convo.lastMessageAt)
+    ? format(convo.lastMessageAt, "h:mm a")
+    : format(convo.lastMessageAt, "MMM d");
+  const channelColor = CHANNEL_COLORS[convo.channel] ?? "#9333ea";
+
+  return (
+    <TouchableOpacity
+      onPress={() => router.push(`/(artist)/inbox/${convo.id}`)}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 14,
+        backgroundColor: "#1A1A1A",
+        borderRadius: 14,
+        padding: 14,
+        borderWidth: 1,
+        borderColor: convo.unreadCountArtist > 0 ? "#9333ea33" : "#2E2E2E",
+        marginBottom: 8,
+      }}
+    >
+      <Avatar uri={convo.clientAvatarUrl} name={convo.clientName} size="md" />
+      <View style={{ flex: 1 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 4 }}>
+          <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: convo.unreadCountArtist > 0 ? "700" : "400" }}>
+            {convo.clientName}
+          </Text>
+          <Text style={{ color: "#525252", fontSize: 11 }}>{timeStr}</Text>
+        </View>
+        <Text style={{ color: "#A3A3A3", fontSize: 13 }} numberOfLines={1}>
+          {convo.lastMessage}
+        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: channelColor }} />
+          <Text style={{ color: channelColor, fontSize: 11 }}>
+            {CHANNEL_LABELS[convo.channel]}
+          </Text>
+        </View>
+      </View>
+      {convo.unreadCountArtist > 0 && (
+        <View style={{ backgroundColor: "#9333ea", borderRadius: 10, minWidth: 20, paddingHorizontal: 6, height: 20, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ color: "#FAFAFA", fontSize: 11, fontWeight: "700" }}>
+            {convo.unreadCountArtist}
+          </Text>
+        </View>
+      )}
+    </TouchableOpacity>
+  );
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 
 const ALL_CHANNELS = [
   undefined,
@@ -100,6 +154,10 @@ export default function ArtistInboxScreen() {
         data={filtered}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20 }}
+        removeClippedSubviews
+        maxToRenderPerBatch={8}
+        windowSize={5}
+        renderItem={({ item }) => <ConversationRow convo={item} />}
         ListEmptyComponent={
           isLoading ? null : (
             <EmptyState
@@ -109,55 +167,6 @@ export default function ArtistInboxScreen() {
             />
           )
         }
-        renderItem={({ item: convo }) => {
-          const timeStr = isToday(convo.lastMessageAt)
-            ? format(convo.lastMessageAt, "h:mm a")
-            : format(convo.lastMessageAt, "MMM d");
-          const channelColor = CHANNEL_COLORS[convo.channel] ?? "#9333ea";
-
-          return (
-            <TouchableOpacity
-              onPress={() => router.push(`/(artist)/inbox/${convo.id}`)}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 14,
-                backgroundColor: "#1A1A1A",
-                borderRadius: 14,
-                padding: 14,
-                borderWidth: 1,
-                borderColor: convo.unreadCountArtist > 0 ? "#9333ea33" : "#2E2E2E",
-                marginBottom: 8,
-              }}
-            >
-              <Avatar uri={convo.clientAvatarUrl} name={convo.clientName} size="md" />
-              <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 4 }}>
-                  <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: convo.unreadCountArtist > 0 ? "700" : "400" }}>
-                    {convo.clientName}
-                  </Text>
-                  <Text style={{ color: "#525252", fontSize: 11 }}>{timeStr}</Text>
-                </View>
-                <Text style={{ color: "#A3A3A3", fontSize: 13 }} numberOfLines={1}>
-                  {convo.lastMessage}
-                </Text>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 }}>
-                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: channelColor }} />
-                  <Text style={{ color: channelColor, fontSize: 11 }}>
-                    {CHANNEL_LABELS[convo.channel]}
-                  </Text>
-                </View>
-              </View>
-              {convo.unreadCountArtist > 0 && (
-                <View style={{ backgroundColor: "#9333ea", borderRadius: 10, minWidth: 20, paddingHorizontal: 6, height: 20, alignItems: "center", justifyContent: "center" }}>
-                  <Text style={{ color: "#FAFAFA", fontSize: 11, fontWeight: "700" }}>
-                    {convo.unreadCountArtist}
-                  </Text>
-                </View>
-              )}
-            </TouchableOpacity>
-          );
-        }}
       />
     </SafeAreaView>
   );

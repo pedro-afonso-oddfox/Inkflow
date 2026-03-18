@@ -5,13 +5,13 @@
  * Tapping a client opens their full record.
  */
 
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect } from "react";
 import {
   View, Text, FlatList, TouchableOpacity, TextInput, RefreshControl, ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Avatar, Badge, EmptyState } from "@components/ui";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -20,6 +20,15 @@ import { queryKeys } from "@config/queryClient";
 import { ClientRecord } from "@/types/models";
 import { format } from "date-fns";
 import { QueryDocumentSnapshot } from "firebase/firestore";
+
+function useDebounce<T>(value: T, delayMs = 300): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), delayMs);
+    return () => clearTimeout(id);
+  }, [value, delayMs]);
+  return debounced;
+}
 
 export default function ClientsScreen() {
   const artist = useAuthStore(selectArtistProfile);
@@ -44,9 +53,17 @@ export default function ClientsScreen() {
 
   const clients = data?.pages.flatMap((p) => p.data) ?? [];
 
-  const filtered = clients.filter((c) =>
-    c.clientName.toLowerCase().includes(search.toLowerCase()) ||
-    c.clientEmail.toLowerCase().includes(search.toLowerCase())
+  const debouncedSearch = useDebounce(search);
+  const filtered = useMemo(
+    () =>
+      debouncedSearch
+        ? clients.filter(
+            (c) =>
+              c.clientName.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+              c.clientEmail.toLowerCase().includes(debouncedSearch.toLowerCase())
+          )
+        : clients,
+    [clients, debouncedSearch]
   );
 
   const onEndReached = useCallback(() => {

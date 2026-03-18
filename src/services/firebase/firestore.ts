@@ -194,6 +194,8 @@ export async function getArtistSlots(
 ): Promise<AvailabilitySlot[]> {
   const constraints: QueryConstraint[] = [
     where("artistId", "==", artistId),
+    orderBy("startTime", "asc"),
+    limit(200),
   ];
   if (status) {
     constraints.push(where("status", "==", status));
@@ -201,8 +203,7 @@ export async function getArtistSlots(
 
   const q = query(collection(db, "slots"), ...constraints);
   const snap = await getDocs(q);
-  const slots = snap.docs.map((d) => normalizeDoc<AvailabilitySlot>(d.id, d.data()));
-  return slots.sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+  return snap.docs.map((d) => normalizeDoc<AvailabilitySlot>(d.id, d.data()));
 }
 
 export async function getSlot(slotId: string): Promise<AvailabilitySlot | null> {

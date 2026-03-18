@@ -20,21 +20,29 @@ import { QueryClient } from "@tanstack/react-query";
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // How long before a cached result is considered stale and needs re-fetching
-      staleTime: 1000 * 60 * 5, // 5 minutes
+      // 15-minute stale window. Firestore data (artist profiles, slots, portfolio)
+      // doesn't change second-to-second. Every focus-refetch at default 5m stale
+      // costs a real Firestore read — at 10 K users switching apps 3× per minute
+      // that's ~500 reads/second from focus alone.
+      staleTime: 1000 * 60 * 15, // 15 minutes
 
-      // How long to keep data in cache after it's no longer used
-      gcTime: 1000 * 60 * 30, // 30 minutes (formerly cacheTime)
+      // Keep unused data in the cache for 1 hour so back-navigation feels instant.
+      gcTime: 1000 * 60 * 60, // 1 hour
 
-      // Don't retry failed queries by default — Firebase errors are usually
-      // auth/permission issues that won't fix themselves on retry
+      // Firebase errors (permission-denied, unavailable) won't self-heal on retry.
+      // One retry is enough to handle a transient network blip.
       retry: 1,
 
-      // Refetch when the app comes back into focus (user switches apps and returns)
-      refetchOnWindowFocus: true,
+      // Do NOT refetch on every app-focus. Real-time data (messages, slots) is
+      // already covered by onSnapshot listeners. Static data (profiles, explore
+      // feed) is too expensive to re-read on every switch-app-and-back.
+      refetchOnWindowFocus: false,
+
+      // Still refetch on reconnect so coming back online feels responsive.
+      refetchOnReconnect: true,
     },
     mutations: {
-      // Mutations are one-off — don't retry them automatically
+      // Mutations are one-off — don't retry them automatically.
       retry: 0,
     },
   },

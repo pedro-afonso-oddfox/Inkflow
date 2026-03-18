@@ -8,7 +8,7 @@
  * pass ALL required fields and prevents accessing fields that don't exist.
  */
 
-import React from "react";
+import React, { memo } from "react";
 import { View, Text, Image, TouchableOpacity, Dimensions } from "react-native";
 import { router } from "expo-router";
 import { Avatar, Badge } from "@components/ui";
@@ -25,10 +25,13 @@ interface ArtistCardProps {
   fullWidth?: boolean;
 }
 
-export function ArtistCard({ artist, fullWidth = false }: ArtistCardProps) {
+// Stable selector — avoids re-subscribing on every parent render
+const selectIsClient = (s: ReturnType<typeof useAuthStore.getState>) => s.isClient;
+
+function ArtistCardComponent({ artist, fullWidth = false }: ArtistCardProps) {
   const cardWidth = fullWidth ? SCREEN_WIDTH - 32 : CARD_WIDTH;
   const levelTitle = LEVEL_TITLES[artist.gamification.level] ?? "Artist";
-  const { isClient } = useAuthStore();
+  const isClient = useAuthStore(selectIsClient);
 
   const handlePress = () => {
     if (isClient) {
@@ -183,3 +186,8 @@ export function ArtistCard({ artist, fullWidth = false }: ArtistCardProps) {
     </TouchableOpacity>
   );
 }
+
+// memo: skip re-render if the artist object reference and fullWidth flag haven't changed.
+// In a FlatList with 100+ cards, a parent state update (channel filter, search) would
+// otherwise re-render every visible card — ~60+ re-renders per keystroke.
+export const ArtistCard = memo(ArtistCardComponent);

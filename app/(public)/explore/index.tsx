@@ -13,7 +13,7 @@
  * - Name/city search → client-side instant filter
  */
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -44,6 +44,15 @@ const STYLE_FILTERS = [
 
 const POPULAR_CITIES = ["New York", "London", "São Paulo", "Berlin", "Tokyo", "Melbourne"];
 
+function useDebounce<T>(value: T, delayMs = 300): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), delayMs);
+    return () => clearTimeout(id);
+  }, [value, delayMs]);
+  return debounced;
+}
+
 export default function ExploreScreen() {
   const { isAuthenticated } = useAuthStore();
   const [selectedStyle, setSelectedStyle] = useState<TattooStyle | undefined>(undefined);
@@ -67,10 +76,13 @@ export default function ExploreScreen() {
 
   const artists = data?.pages.flatMap((p) => p.data) ?? [];
 
-  // Client-side filter by name (city is already filtered server-side when cityFilter is set)
+  // Debounce the search so the filter only runs 300ms after the user stops typing,
+  // not on every keystroke — avoids filtering 1000+ items per character.
+  const debouncedSearch = useDebounce(searchQuery);
+
   const filtered = artists.filter((a) => {
-    if (!searchQuery) return true;
-    const q = searchQuery.toLowerCase();
+    if (!debouncedSearch) return true;
+    const q = debouncedSearch.toLowerCase();
     return (
       a.displayName.toLowerCase().includes(q) ||
       a.baseCity.toLowerCase().includes(q)
@@ -276,6 +288,9 @@ export default function ExploreScreen() {
           numColumns={2}
           columnWrapperStyle={{ gap: 12, paddingHorizontal: 16 }}
           contentContainerStyle={{ paddingBottom: 20 }}
+          removeClippedSubviews
+          maxToRenderPerBatch={4}
+          windowSize={5}
           refreshControl={
             <RefreshControl
               refreshing={isRefetching}

@@ -6,7 +6,7 @@
  * appear at the bottom. We also auto-scroll to bottom on new messages.
  */
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, memo, useCallback } from "react";
 import {
   View, Text, FlatList, TextInput, TouchableOpacity,
   KeyboardAvoidingView, Platform,
@@ -15,8 +15,43 @@ import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useMessages, useSendMessage, useConversation } from "@hooks/useMessages";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
-import { MessagingChannel, UserRole } from "@/types/models";
+import { Message, MessagingChannel, UserRole } from "@/types/models";
 import { format } from "date-fns";
+
+// ─── Memoized message bubble ──────────────────────────────────────────────────
+
+const MessageBubble = memo(function MessageBubble({
+  msg,
+  senderId,
+}: {
+  msg: Message;
+  senderId: string;
+}) {
+  const isMe = msg.senderId === senderId;
+  return (
+    <View style={{ alignItems: isMe ? "flex-end" : "flex-start" }}>
+      <View
+        style={{
+          maxWidth: "75%",
+          backgroundColor: isMe ? "#9333ea" : "#1A1A1A",
+          borderRadius: 16,
+          borderBottomRightRadius: isMe ? 4 : 16,
+          borderBottomLeftRadius: isMe ? 16 : 4,
+          padding: 12,
+          borderWidth: isMe ? 0 : 1,
+          borderColor: "#2E2E2E",
+        }}
+      >
+        <Text style={{ color: "#FAFAFA", fontSize: 14, lineHeight: 20 }}>
+          {msg.content}
+        </Text>
+        <Text style={{ color: isMe ? "#c084fc" : "#525252", fontSize: 10, marginTop: 4, textAlign: isMe ? "right" : "left" }}>
+          {format(msg.sentAt, "h:mm a")}
+        </Text>
+      </View>
+    </View>
+  );
+});
 
 export default function ConversationScreen() {
   const { conversationId } = useLocalSearchParams<{ conversationId: string }>();
@@ -25,19 +60,44 @@ export default function ConversationScreen() {
   const { messages, isLoading } = useMessages(conversationId);
   const sendMutation = useSendMessage();
   const [text, setText] = useState("");
+  const [optimistic, setOptimistic] = useState<Message[]>([]);
   const listRef = useRef<FlatList>(null);
 
+  // Remove optimistic entries that have been confirmed by onSnapshot
+  const confirmedContents = new Set(messages.map((m) => m.senderId + m.content));
+  const pendingOptimistic = optimistic.filter(
+    (m) => !confirmedContents.has(m.senderId + m.content)
+  );
+  const displayMessages = [...messages, ...pendingOptimistic];
+
   useEffect(() => {
-    if (messages.length > 0) {
+    if (displayMessages.length > 0) {
       listRef.current?.scrollToEnd({ animated: true });
     }
-  }, [messages.length]);
+  }, [displayMessages.length]);
 
-  const handleSend = async () => {
+  const handleSend = useCallback(() => {
     if (!text.trim() || !artist || !conversationId) return;
     const content = text.trim();
-    setText("");
-    await sendMutation.mutateAsync({
+    setText(""); // clear immediately — feels instant
+
+    // Show the message locally before the server round-trip
+    const optimisticMsg: Message = {
+      id: `optimistic_${Date.now()}`,
+      conversationId,
+      senderId: artist.id,
+      senderRole: UserRole.ARTIST,
+      content,
+      mediaUrls: [],
+      channel: MessagingChannel.IN_APP,
+      externalMessageId: null,
+      isRead: false,
+      sentAt: new Date(),
+      deliveredAt: null,
+    };
+    setOptimistic((prev) => [...prev, optimisticMsg]);
+
+    sendMutation.mutate({
       conversationId,
       message: {
         conversationId,
@@ -50,7 +110,7 @@ export default function ConversationScreen() {
         isRead: false,
       },
     });
-  };
+  }, [text, artist, conversationId, sendMutation]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
@@ -71,9 +131,15 @@ export default function ConversationScreen() {
       >
         <FlatList
           ref={listRef}
-          data={messages}
+          data={displayMessages}
           keyExtractor={(item) => item.id}
           contentContainerStyle={{ padding: 16, gap: 8 }}
+          removeClippedSubviews
+          maxToRenderPerBatch={10}
+          windowSize={7}
+          renderItem={({ item }) => (
+            <MessageBubble msg={item} senderId={artist?.id ?? ""} />
+          )}
           ListEmptyComponent={
             <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 80 }}>
               <Text style={{ fontSize: 40, marginBottom: 12 }}>💬</Text>
@@ -82,32 +148,6 @@ export default function ConversationScreen() {
               </Text>
             </View>
           }
-          renderItem={({ item: msg }) => {
-            const isMe = msg.senderId === artist?.id;
-            return (
-              <View style={{ alignItems: isMe ? "flex-end" : "flex-start" }}>
-                <View
-                  style={{
-                    maxWidth: "75%",
-                    backgroundColor: isMe ? "#9333ea" : "#1A1A1A",
-                    borderRadius: 16,
-                    borderBottomRightRadius: isMe ? 4 : 16,
-                    borderBottomLeftRadius: isMe ? 16 : 4,
-                    padding: 12,
-                    borderWidth: isMe ? 0 : 1,
-                    borderColor: "#2E2E2E",
-                  }}
-                >
-                  <Text style={{ color: "#FAFAFA", fontSize: 14, lineHeight: 20 }}>
-                    {msg.content}
-                  </Text>
-                  <Text style={{ color: isMe ? "#c084fc" : "#525252", fontSize: 10, marginTop: 4, textAlign: isMe ? "right" : "left" }}>
-                    {format(msg.sentAt, "h:mm a")}
-                  </Text>
-                </View>
-              </View>
-            );
-          }}
         />
 
         {/* Message input */}
