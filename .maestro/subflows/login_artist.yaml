@@ -1,0 +1,23 @@
+---
+# Reusable subflow: log in as a test artist
+# Usage: - runFlow: ../subflows/login_artist.yaml
+
+- tapOn: "Already have an account"
+- tapOn:
+    text: "Log in"
+- tapOn:
+    id: "email-input"
+    optional: true
+- tapOn:
+    text: "Email"
+    optional: true
+- inputText: "${ARTIST_EMAIL}"
+- tapOn:
+    text: "Password"
+    optional: true
+- inputText: "${ARTIST_PASSWORD}"
+- tapOn:
+    text: "Log In"
+- assertVisible:
+    text: "Home"
+    timeout: 8000

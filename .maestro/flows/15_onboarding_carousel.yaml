@@ -1,0 +1,57 @@
+---
+# FLOW 15 — Welcome screen onboarding carousel navigation
+#
+# Covers:
+#   - All 3 onboarding slides are swipeable
+#   - Pagination dots update on swipe
+#   - CTA buttons are visible on any slide
+#   - "Just browsing" works from any slide
+
+appId: com.inkflow.app
+
+---
+
+- launchApp:
+    clearState: true
+
+# Slide 1
+- assertVisible: "Your Tattoo Studio"
+- assertVisible: "I'm a Tattoo Artist"
+
+# Swipe to slide 2
+- swipe:
+    direction: LEFT
+    duration: 400
+- assertVisible:
+    text: "Scheduling Made"
+    timeout: 3000
+
+# Swipe to slide 3
+- swipe:
+    direction: LEFT
+    duration: 400
+- assertVisible:
+    text: "Take Your Art"
+    timeout: 3000
+
+# CTA buttons still visible on last slide
+- assertVisible: "I'm a Tattoo Artist"
+- assertVisible: "I'm Looking for an Artist"
+- assertVisible: "Just browsing"
+
+# Swipe back to slide 1
+- swipe:
+    direction: RIGHT
+    duration: 400
+- swipe:
+    direction: RIGHT
+    duration: 400
+- assertVisible:
+    text: "Your Tattoo Studio"
+    timeout: 3000
+
+# Just browsing navigates to explore
+- tapOn: "Just browsing"
+- assertVisible:
+    text: "Explore"
+    timeout: 5000

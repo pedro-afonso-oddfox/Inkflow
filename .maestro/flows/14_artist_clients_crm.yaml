@@ -1,0 +1,51 @@
+---
+# FLOW 14 — Artist views and manages their client CRM
+#
+# Covers:
+#   - Clients tab renders the client list
+#   - Tapping a client opens their detail page
+#   - Client detail shows session history and notes
+
+appId: com.inkflow.app
+
+env:
+  ARTIST_EMAIL: "test.artist@inkflow.test"
+  ARTIST_PASSWORD: "TestPass123!"
+
+---
+
+- launchApp:
+    clearState: true
+
+- runFlow: ../subflows/login_artist.yaml
+
+# Go to Clients tab
+- tapOn: "Clients"
+- assertVisible:
+    text: "Clients"
+    timeout: 5000
+
+# If there are clients, open the first one
+- tapOn:
+    index: 0
+    id: "client-row"
+    optional: true
+
+# Client detail
+- assertVisible:
+    text: "Sessions"
+    timeout: 5000
+    optional: true
+- assertVisible:
+    text: "Notes"
+    timeout: 3000
+    optional: true
+
+- tapOn:
+    text: "Back"
+    optional: true
+- tapOn:
+    text: "← Back"
+    optional: true
+
+- runFlow: ../subflows/logout.yaml

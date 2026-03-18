@@ -1,0 +1,107 @@
+---
+# FLOW 02 — New artist completes the full registration flow
+#
+# Covers:
+#   - Welcome → I'm a Tattoo Artist
+#   - Login screen → Register tab
+#   - Multi-step registration (personal info, location, styles, pricing)
+#   - Lands on artist dashboard after completion
+
+appId: com.inkflow.app
+
+env:
+  NEW_ARTIST_EMAIL: "test.artist.new@inkflow.test"
+  NEW_ARTIST_PASSWORD: "TestPass123!"
+  NEW_ARTIST_NAME: "Test Artist"
+
+---
+
+- launchApp:
+    clearState: true
+
+- tapOn: "I'm a Tattoo Artist"
+
+# Login screen — switch to register
+- assertVisible:
+    text: "Log In"
+    timeout: 5000
+- tapOn: "Create account"
+
+# Step 1: Basic info
+- assertVisible: "Create Artist Account"
+- tapOn:
+    text: "Display Name"
+    optional: true
+- inputText: "${NEW_ARTIST_NAME}"
+
+- tapOn:
+    text: "Email"
+    optional: true
+- inputText: "${NEW_ARTIST_EMAIL}"
+
+- tapOn:
+    text: "Password"
+    optional: true
+- inputText: "${NEW_ARTIST_PASSWORD}"
+
+- tapOn:
+    text: "Confirm Password"
+    optional: true
+- inputText: "${NEW_ARTIST_PASSWORD}"
+
+- tapOn: "Next"
+
+# Step 2: Location
+- assertVisible:
+    text: "Location"
+    timeout: 3000
+- tapOn:
+    text: "City"
+    optional: true
+- inputText: "São Paulo"
+
+- tapOn:
+    text: "Country"
+    optional: true
+- inputText: "Brazil"
+
+- tapOn: "Next"
+
+# Step 3: Styles — select at least one
+- assertVisible:
+    text: "Styles"
+    timeout: 3000
+- tapOn:
+    text: "Traditional"
+    optional: true
+- tapOn:
+    text: "Realism"
+    optional: true
+
+- tapOn: "Next"
+
+# Step 4: Pricing
+- tapOn:
+    text: "Min"
+    optional: true
+- inputText: "150"
+
+- tapOn:
+    text: "Max"
+    optional: true
+- inputText: "500"
+
+- tapOn:
+    text: "Finish"
+    optional: true
+- tapOn:
+    text: "Create Account"
+    optional: true
+
+# Lands on artist dashboard
+- assertVisible:
+    text: "Home"
+    timeout: 10000
+- assertVisible:
+    text: "Level"
+    timeout: 5000

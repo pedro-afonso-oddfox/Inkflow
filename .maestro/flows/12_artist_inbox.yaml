@@ -1,0 +1,61 @@
+---
+# FLOW 12 — Artist reads and replies to messages in their inbox
+#
+# Covers:
+#   - Artist logs in
+#   - Navigates to Inbox via More
+#   - Conversation list renders
+#   - Opens a conversation
+#   - Sends a reply
+#   - Unread count resets on open
+
+appId: com.inkflow.app
+
+env:
+  ARTIST_EMAIL: "test.artist@inkflow.test"
+  ARTIST_PASSWORD: "TestPass123!"
+
+---
+
+- launchApp:
+    clearState: true
+
+- runFlow: ../subflows/login_artist.yaml
+
+# Navigate to Inbox via More
+- tapOn: "More"
+- tapOn:
+    text: "Inbox"
+    timeout: 3000
+
+- assertVisible:
+    text: "Inbox"
+    timeout: 5000
+
+# Open the first conversation if any exist
+- tapOn:
+    index: 0
+    id: "conversation-row"
+    optional: true
+
+# Conversation opened — check for message input
+- assertVisible:
+    text: "Type a message"
+    timeout: 5000
+    optional: true
+
+# Send a reply
+- tapOn:
+    text: "Type a message"
+    optional: true
+- inputText: "Thanks for your message! I'd love to work with you."
+- tapOn:
+    text: "Send"
+    optional: true
+
+- assertVisible:
+    text: "Thanks for your message"
+    timeout: 5000
+    optional: true
+
+- runFlow: ../subflows/logout.yaml

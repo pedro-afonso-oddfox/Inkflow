@@ -1,0 +1,74 @@
+---
+# FLOW 05 — Artist creates a trip
+#
+# Covers:
+#   - Artist logs in
+#   - Navigates to Trips via More
+#   - Creates a new trip with title, city, country, dates
+#   - Trip appears in the list
+
+appId: com.inkflow.app
+
+env:
+  ARTIST_EMAIL: "test.artist@inkflow.test"
+  ARTIST_PASSWORD: "TestPass123!"
+
+---
+
+- launchApp:
+    clearState: true
+
+- runFlow: ../subflows/login_artist.yaml
+
+# Navigate to Trips
+- tapOn: "More"
+- tapOn:
+    text: "Trips"
+    timeout: 3000
+
+- assertVisible:
+    text: "My Trips"
+    timeout: 5000
+
+# Open create trip modal
+- tapOn: "+ New Trip"
+
+- assertVisible:
+    text: "New Trip"
+    timeout: 3000
+
+# Fill in trip details
+- tapOn:
+    text: "Trip Title"
+- inputText: "São Paulo Guest Spot"
+
+- tapOn:
+    text: "City"
+- inputText: "São Paulo"
+
+- tapOn:
+    text: "Country"
+- inputText: "Brazil"
+
+- tapOn:
+    text: "Start Date"
+- inputText: "2025-12-01"
+
+- tapOn:
+    text: "End Date"
+- inputText: "2025-12-07"
+
+- tapOn: "Add Trip"
+
+# Confirm success alert
+- assertVisible:
+    text: "Trip added"
+    timeout: 8000
+- tapOn: "OK"
+
+# Trip should now be visible in the list
+- assertVisible:
+    text: "São Paulo Guest Spot"
+    timeout: 5000
+
+- runFlow: ../subflows/logout.yaml

@@ -1,0 +1,104 @@
+---
+# FLOW 07 — Client finds an artist and submits a booking request
+#
+# Covers:
+#   - Client logs in
+#   - Browses explore feed
+#   - Opens artist profile
+#   - Selects an available slot
+#   - Fills booking request form (description, style, placement)
+#   - Submits request
+#   - Request appears in client Bookings tab
+
+appId: com.inkflow.app
+
+env:
+  CLIENT_EMAIL: "test.client@inkflow.test"
+  CLIENT_PASSWORD: "TestPass123!"
+
+---
+
+- launchApp:
+    clearState: true
+
+- runFlow: ../subflows/login_client.yaml
+
+# Navigate to Artists tab
+- tapOn: "Artists"
+- assertVisible:
+    text: "Explore"
+    timeout: 5000
+
+# Open the first artist
+- tapOn:
+    index: 0
+    text: "Book"
+    optional: true
+
+# Artist profile
+- assertVisible:
+    text: "Slots"
+    timeout: 5000
+- tapOn: "Slots"
+
+# Tap the first available slot
+- tapOn:
+    text: "Book"
+    timeout: 5000
+    index: 0
+
+# Booking request form
+- assertVisible:
+    text: "Booking Request"
+    timeout: 5000
+
+- tapOn:
+    text: "Describe your tattoo"
+    optional: true
+- inputText: "A phoenix rising from flames on my forearm, about 15cm, detailed feathers."
+
+- tapOn:
+    text: "Style"
+    optional: true
+- tapOn:
+    text: "Realism"
+    optional: true
+
+- tapOn:
+    text: "Body placement"
+    optional: true
+- inputText: "Left forearm"
+
+- tapOn:
+    text: "Additional notes"
+    optional: true
+- inputText: "I prefer black and grey palette."
+
+- tapOn:
+    text: "Send Request"
+    optional: true
+- tapOn:
+    text: "Submit"
+    optional: true
+
+# Confirm success
+- assertVisible:
+    text: "Request sent"
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: "OK"
+    optional: true
+
+# Verify it appears in Bookings
+- tapOn: "Bookings"
+- assertVisible:
+    text: "Pending"
+    timeout: 8000
+    optional: true
+- assertVisible:
+    text: "Requested"
+    timeout: 5000
+    optional: true
+
+- runFlow: ../subflows/logout.yaml

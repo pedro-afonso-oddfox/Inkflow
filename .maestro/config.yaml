@@ -1,0 +1,12 @@
+---
+# Maestro global config for InkFlow
+# Run all flows:  maestro test .maestro/flows
+# Run one flow:   maestro test .maestro/flows/01_guest_explore.yaml
+#
+# Prerequisites:
+#   1. Start the Expo dev server:  npx expo start
+#   2. Open the app on a simulator (iOS: Cmd+I, Android: Cmd+A in Expo CLI)
+#   3. Ensure the simulator is booted and the app is on screen
+
+appId: com.inkflow.app
+---

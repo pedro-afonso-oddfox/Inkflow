@@ -1,0 +1,19 @@
+---
+# Reusable subflow: log in as a test client
+
+- tapOn: "Already have an account"
+- tapOn:
+    text: "Log in"
+- tapOn:
+    text: "Email"
+    optional: true
+- inputText: "${CLIENT_EMAIL}"
+- tapOn:
+    text: "Password"
+    optional: true
+- inputText: "${CLIENT_PASSWORD}"
+- tapOn:
+    text: "Log In"
+- assertVisible:
+    text: "Bookings"
+    timeout: 8000

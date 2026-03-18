@@ -1,0 +1,59 @@
+---
+# FLOW 03 — New client completes registration
+#
+# Covers:
+#   - Welcome → I'm Looking for an Artist
+#   - Create account form
+#   - Lands on client bookings tab
+
+appId: com.inkflow.app
+
+env:
+  NEW_CLIENT_EMAIL: "test.client.new@inkflow.test"
+  NEW_CLIENT_PASSWORD: "TestPass123!"
+  NEW_CLIENT_NAME: "Test Client"
+
+---
+
+- launchApp:
+    clearState: true
+
+- tapOn: "I'm Looking for an Artist"
+
+- assertVisible:
+    text: "Log In"
+    timeout: 5000
+- tapOn: "Create account"
+
+- assertVisible: "Create Account"
+- tapOn:
+    text: "Display Name"
+    optional: true
+- inputText: "${NEW_CLIENT_NAME}"
+
+- tapOn:
+    text: "Email"
+    optional: true
+- inputText: "${NEW_CLIENT_EMAIL}"
+
+- tapOn:
+    text: "Password"
+    optional: true
+- inputText: "${NEW_CLIENT_PASSWORD}"
+
+- tapOn:
+    text: "Confirm Password"
+    optional: true
+- inputText: "${NEW_CLIENT_PASSWORD}"
+
+- tapOn:
+    text: "Create Account"
+    optional: true
+- tapOn:
+    text: "Sign Up"
+    optional: true
+
+# Lands on client tab bar
+- assertVisible:
+    text: "Bookings"
+    timeout: 10000

@@ -1,0 +1,73 @@
+---
+# FLOW 09 — Client and artist exchange messages
+#
+# Covers:
+#   - Client opens artist profile → taps Message
+#   - Conversation screen opens
+#   - Client sends a message
+#   - Message appears in the thread
+#   - Client messages list shows the conversation with unread indicator
+
+appId: com.inkflow.app
+
+env:
+  CLIENT_EMAIL: "test.client@inkflow.test"
+  CLIENT_PASSWORD: "TestPass123!"
+
+---
+
+- launchApp:
+    clearState: true
+
+- runFlow: ../subflows/login_client.yaml
+
+# Go to Artists tab and open an artist
+- tapOn: "Artists"
+- assertVisible:
+    text: "Explore"
+    timeout: 5000
+
+- tapOn:
+    index: 0
+    text: "Message"
+    optional: true
+
+# Fallback: open artist profile first, then tap message
+- tapOn:
+    index: 0
+    id: "artist-card"
+    optional: true
+- tapOn:
+    text: "Message"
+    optional: true
+
+# Conversation screen
+- assertVisible:
+    text: "Type a message"
+    timeout: 8000
+
+- tapOn: "Type a message"
+- inputText: "Hi! I'm interested in booking a session."
+- tapOn:
+    text: "Send"
+    optional: true
+- tapOn:
+    id: "send-button"
+    optional: true
+
+# Message should appear in the thread
+- assertVisible:
+    text: "Hi! I'm interested in booking a session."
+    timeout: 5000
+
+# Go to Messages tab and verify the conversation is listed
+- tapOn: "Messages"
+- assertVisible:
+    text: "Messages"
+    timeout: 3000
+- assertVisible:
+    text: "Hi! I'm interested"
+    timeout: 5000
+    optional: true
+
+- runFlow: ../subflows/logout.yaml

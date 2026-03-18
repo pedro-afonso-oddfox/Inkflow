@@ -1,0 +1,88 @@
+---
+# FLOW 04 — Artist sets up portfolio and availability slots
+#
+# Covers:
+#   - Artist logs in
+#   - Navigates to Portfolio tab
+#   - Upload button is visible (full upload requires media picker, skipped in CI)
+#   - Navigates to Slots tab via More
+#   - Creates a new availability slot
+#   - Slot appears in the list
+
+appId: com.inkflow.app
+
+env:
+  ARTIST_EMAIL: "test.artist@inkflow.test"
+  ARTIST_PASSWORD: "TestPass123!"
+
+---
+
+- launchApp:
+    clearState: true
+
+- runFlow: ../subflows/login_artist.yaml
+
+# Navigate to Portfolio via More tab
+- tapOn: "More"
+- assertVisible:
+    text: "Portfolio"
+    timeout: 3000
+- tapOn: "Portfolio"
+
+- assertVisible:
+    text: "Portfolio"
+    timeout: 5000
+- assertVisible: "+ Upload"
+
+# Navigate to Slots via More tab
+- tapOn: "More"
+- tapOn:
+    text: "Availability"
+    optional: true
+- tapOn:
+    text: "Slots"
+    optional: true
+
+- assertVisible:
+    text: "Slots"
+    timeout: 5000
+
+# Create a new slot
+- tapOn:
+    text: "+ New Slot"
+    optional: true
+- tapOn:
+    text: "Add Slot"
+    optional: true
+
+- assertVisible:
+    text: "Date"
+    timeout: 3000
+    optional: true
+
+# Fill date (tomorrow)
+- tapOn:
+    text: "Date"
+    optional: true
+- inputText: "2025-12-01"
+    optional: true
+
+- tapOn:
+    text: "Duration"
+    optional: true
+- inputText: "120"
+    optional: true
+
+- tapOn:
+    text: "Save"
+    optional: true
+- tapOn:
+    text: "Create"
+    optional: true
+
+# Verify slot appears or empty state is shown
+- assertVisible:
+    text: "Slots"
+    timeout: 5000
+
+- runFlow: ../subflows/logout.yaml

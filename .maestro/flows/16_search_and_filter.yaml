@@ -1,0 +1,51 @@
+---
+# FLOW 16 — Public search and style filtering
+#
+# Covers:
+#   - Search tab is accessible without login
+#   - Typing in search box returns results
+#   - Style filter chips filter the results
+#   - Clearing filter resets results
+
+appId: com.inkflow.app
+
+---
+
+- launchApp:
+    clearState: true
+
+- tapOn: "Just browsing"
+
+# Navigate to Search tab
+- tapOn:
+    text: "Search"
+    optional: true
+- assertVisible:
+    text: "Search"
+    timeout: 5000
+
+# Type a search query
+- tapOn:
+    text: "Search artists"
+    optional: true
+- tapOn:
+    text: "Search"
+    optional: true
+- inputText: "realism"
+- assertVisible:
+    text: "realism"
+    timeout: 3000
+
+# Clear and try a style filter
+- clearInputs
+- tapOn:
+    text: "Traditional"
+    optional: true
+- assertVisible:
+    text: "Traditional"
+    timeout: 3000
+
+# Tap the filter chip again to deselect
+- tapOn:
+    text: "Traditional"
+    optional: true

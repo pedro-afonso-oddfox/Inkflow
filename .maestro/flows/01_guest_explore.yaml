@@ -1,0 +1,84 @@
+---
+# FLOW 01 — Guest browses the explore feed without signing in
+#
+# Covers:
+#   - Welcome screen renders
+#   - "Just browsing" skips auth
+#   - Explore feed loads artists
+#   - Tapping an artist opens their public profile
+#   - Profile tabs (Portfolio, Slots, Trips, Reviews) are navigable
+#   - Booking CTA prompts login for unauthenticated users
+
+appId: com.inkflow.app
+
+---
+
+- launchApp:
+    clearState: true
+
+# Welcome screen
+- assertVisible: "Your Tattoo Studio"
+- assertVisible: "I'm a Tattoo Artist"
+- assertVisible: "I'm Looking for an Artist"
+- assertVisible: "Just browsing"
+
+# Skip auth and go straight to explore
+- tapOn: "Just browsing"
+- assertVisible:
+    text: "Explore"
+    timeout: 5000
+
+# Explore feed has loaded some artists
+- assertVisible:
+    text: "Artists"
+    timeout: 8000
+
+# Tap the first artist card
+- tapOn:
+    index: 0
+    text: "Book"
+    optional: true
+- tapOn:
+    index: 0
+    id: "artist-card"
+    optional: true
+# Fallback: tap any visible artist name
+- tapOn:
+    index: 0
+    type: "com.inkflow.app:id/artist-card"
+    optional: true
+
+# Artist public profile loaded
+- assertVisible:
+    text: "Portfolio"
+    timeout: 5000
+- assertVisible: "Slots"
+- assertVisible: "Trips"
+- assertVisible: "Reviews"
+
+# Navigate through tabs
+- tapOn: "Slots"
+- assertVisible:
+    text: "Slots"
+    timeout: 3000
+
+- tapOn: "Trips"
+- assertVisible:
+    text: "Trips"
+    timeout: 3000
+
+- tapOn: "Reviews"
+- assertVisible:
+    text: "Reviews"
+    timeout: 3000
+
+- tapOn: "Portfolio"
+
+# Tapping Book without auth should prompt login
+- tapOn:
+    text: "Book"
+    optional: true
+- assertVisible:
+    text: "Log In"
+    timeout: 3000
+    optional: true

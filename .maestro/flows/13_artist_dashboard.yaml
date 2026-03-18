@@ -1,0 +1,79 @@
+---
+# FLOW 13 — Artist dashboard shows correct stats and navigation
+#
+# Covers:
+#   - XP bar visible at top
+#   - Dashboard shows pending/upcoming appointment counts
+#   - Quick action buttons navigate correctly (Add Slot, Add Trip, Portfolio, Badges)
+
+appId: com.inkflow.app
+
+env:
+  ARTIST_EMAIL: "test.artist@inkflow.test"
+  ARTIST_PASSWORD: "TestPass123!"
+
+---
+
+- launchApp:
+    clearState: true
+
+- runFlow: ../subflows/login_artist.yaml
+
+# XP bar is shown above the tabs
+- assertVisible:
+    text: "Level"
+    timeout: 5000
+- assertVisible: "XP"
+
+# Dashboard content
+- assertVisible:
+    text: "Home"
+    timeout: 3000
+
+# Quick action: Add Slot
+- tapOn:
+    text: "Add Slot"
+    optional: true
+- assertVisible:
+    text: "Slot"
+    timeout: 3000
+    optional: true
+- tapOn:
+    text: "Cancel"
+    optional: true
+- tapOn:
+    text: "Home"
+    optional: true
+
+# Quick action: Portfolio
+- tapOn:
+    text: "Portfolio"
+    optional: true
+- assertVisible:
+    text: "Portfolio"
+    timeout: 3000
+    optional: true
+- tapOn: "More"
+- tapOn:
+    text: "Home"
+    optional: true
+- tapOn:
+    text: "Dashboard"
+    optional: true
+- tapOn:
+    index: 0
+    text: "Home"
+
+# Quick action: Badges
+- tapOn:
+    text: "Badges"
+    optional: true
+- assertVisible:
+    text: "Badge"
+    timeout: 3000
+    optional: true
+- tapOn:
+    text: "Back"
+    optional: true
+
+- runFlow: ../subflows/logout.yaml

@@ -1,0 +1,71 @@
+---
+# FLOW 08 — Artist views and confirms an incoming booking request
+#
+# Covers:
+#   - Artist logs in
+#   - Appointments tab shows pending request
+#   - Artist opens request detail
+#   - Artist confirms the booking
+#   - Status updates to Confirmed
+
+appId: com.inkflow.app
+
+env:
+  ARTIST_EMAIL: "test.artist@inkflow.test"
+  ARTIST_PASSWORD: "TestPass123!"
+
+---
+
+- launchApp:
+    clearState: true
+
+- runFlow: ../subflows/login_artist.yaml
+
+# Go to Appointments tab
+- tapOn: "Appointments"
+- assertVisible:
+    text: "Appointments"
+    timeout: 5000
+
+# There should be a pending request
+- assertVisible:
+    text: "Requested"
+    timeout: 8000
+    optional: true
+- assertVisible:
+    text: "Pending"
+    timeout: 3000
+    optional: true
+
+# Open the first request
+- tapOn:
+    index: 0
+    text: "Requested"
+    optional: true
+- tapOn:
+    index: 0
+    text: "Pending"
+    optional: true
+
+# Appointment detail screen
+- assertVisible:
+    text: "Confirm"
+    timeout: 5000
+
+# Confirm the appointment
+- tapOn: "Confirm"
+
+# Confirmation dialog
+- tapOn:
+    text: "Confirm"
+    optional: true
+- tapOn:
+    text: "Yes"
+    optional: true
+
+# Status should update
+- assertVisible:
+    text: "Confirmed"
+    timeout: 8000
+
+- runFlow: ../subflows/logout.yaml
