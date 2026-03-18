@@ -30,17 +30,25 @@ service cloud.firestore {
       return request.auth.uid == uid;
     }
 
-    // NOTE: isArtist() / isClient() each do one document read.
-    // At scale, replace with Firebase Auth custom claims so rules can use
-    // request.auth.token.role instead, eliminating the extra read entirely.
+    // Fast path: role is embedded in the auth token (custom claim set by the
+    // setRoleClaim Cloud Function after registration). Zero extra reads.
+    //
+    // Fallback: users who registered before custom claims were introduced still
+    // pass via the Firestore doc read. The client backfills their claim on next
+    // login, so this fallback becomes a no-op over time and can be removed once
+    // all existing users have rotated their tokens.
     function isArtist() {
-      return isSignedIn() &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'artist';
+      return isSignedIn() && (
+        request.auth.token.isArtist == true ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'artist'
+      );
     }
 
     function isClient() {
-      return isSignedIn() &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'client';
+      return isSignedIn() && (
+        request.auth.token.isClient == true ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'client'
+      );
     }
 
     // ─── Users collection ────────────────────────────────────────────────────

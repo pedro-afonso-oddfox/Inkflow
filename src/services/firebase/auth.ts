@@ -26,7 +26,8 @@ import {
   User,
 } from "@firebase/auth";
 import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
-import { auth, db } from "./config";
+import { httpsCallable } from "firebase/functions";
+import { auth, db, functions } from "./config";
 import { UserRole, ArtistProfile, ClientProfile } from "@/types/models";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -60,6 +61,31 @@ async function resolveAuthUser(
       return { user: credential.user, isNew: false };
     }
     throw error;
+  }
+}
+
+// ─── Custom Claims ────────────────────────────────────────────────────────────
+
+/**
+ * Calls the `setRoleClaim` Cloud Function to embed the role in the user's
+ * auth token, then force-refreshes the token so the new claim is active
+ * immediately. This eliminates the Firestore document read that `isArtist()`
+ * / `isClient()` previously did on every protected write.
+ */
+async function applyRoleClaim(user: User, role: "artist" | "client"): Promise<void> {
+  try {
+    const fn = httpsCallable<{ role: string }, { success: boolean; alreadySet: boolean }>(
+      functions,
+      "setRoleClaim"
+    );
+    await fn({ role });
+    // Force-refresh so the new claim is in the local token immediately.
+    // Without this, the claim only appears after the token auto-refreshes (~1h).
+    await user.getIdToken(true);
+  } catch (err) {
+    // Non-fatal: rules fall back to the Firestore doc read for users
+    // whose token hasn't been updated yet, so the app remains functional.
+    console.warn("[applyRoleClaim] Failed to set custom claim:", err);
   }
 }
 
@@ -164,6 +190,9 @@ export async function registerArtist(
   await setDoc(doc(db, "users", user.uid), artistProfile);
   console.log("[registerArtist] Profile written successfully");
 
+  // Embed role in auth token so Firestore rules skip the doc read
+  await applyRoleClaim(user, "artist");
+
   return {
     ...artistProfile,
     createdAt: new Date(),
@@ -223,6 +252,9 @@ export async function registerClient(
 
   await setDoc(doc(db, "clientProfiles", user.uid), clientProfile);
 
+  // Embed role in auth token so Firestore rules skip the doc read
+  await applyRoleClaim(user, "client");
+
   return {
     ...clientProfile,
     createdAt: new Date(),
@@ -258,18 +290,43 @@ export async function fetchUserProfile(
   uid: string,
   role: UserRole
 ): Promise<ArtistProfile | ClientProfile | null> {
+  const currentUser = auth.currentUser;
+
   if (role === UserRole.ARTIST) {
     const snap = await getDoc(doc(db, "users", uid));
     if (!snap.exists() || snap.data().role !== UserRole.ARTIST) return null;
+
+    // Backfill custom claim for existing users who registered before this was added
+    if (currentUser) {
+      const token = await currentUser.getIdTokenResult();
+      if (!token.claims.isArtist) {
+        applyRoleClaim(currentUser, "artist"); // fire-and-forget — non-blocking
+      }
+    }
+
     return { id: snap.id, ...snap.data() } as ArtistProfile;
   }
 
   // Client: check dedicated collection first, fall back to "users" (seed data)
   const snap = await getDoc(doc(db, "clientProfiles", uid));
-  if (snap.exists()) return { id: snap.id, ...snap.data() } as ClientProfile;
+  if (snap.exists()) {
+    if (currentUser) {
+      const token = await currentUser.getIdTokenResult();
+      if (!token.claims.isClient) {
+        applyRoleClaim(currentUser, "client"); // fire-and-forget
+      }
+    }
+    return { id: snap.id, ...snap.data() } as ClientProfile;
+  }
 
   const fallback = await getDoc(doc(db, "users", uid));
   if (fallback.exists() && fallback.data().role === UserRole.CLIENT) {
+    if (currentUser) {
+      const token = await currentUser.getIdTokenResult();
+      if (!token.claims.isClient) {
+        applyRoleClaim(currentUser, "client"); // fire-and-forget
+      }
+    }
     return { id: fallback.id, ...fallback.data() } as ClientProfile;
   }
   return null;
