@@ -23,7 +23,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Avatar, Card, Badge } from "@components/ui";
 import { useAuthStore, selectClientProfile } from "@stores/authStore";
-import { signOut } from "@services/firebase/auth";
+import { signOut, deleteAccount } from "@services/firebase/auth";
 import { updateClientProfile } from "@services/firebase/firestore";
 import { useMediaUpload } from "@hooks/useMediaUpload";
 import { TattooStyle } from "@/types/models";
@@ -83,6 +83,48 @@ export default function ClientProfileScreen() {
     } finally {
       setSavingStyles(false);
     }
+  };
+
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      "Delete Account",
+      "This will permanently delete your account and all associated data. This cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Continue",
+          style: "destructive",
+          onPress: () => {
+            Alert.prompt(
+              "Confirm Password",
+              "Enter your password to confirm account deletion.",
+              [
+                { text: "Cancel", style: "cancel" },
+                {
+                  text: "Delete Forever",
+                  style: "destructive",
+                  onPress: async (input) => {
+                    if (!input) return;
+                    try {
+                      await deleteAccount(input);
+                      clearUser();
+                      router.replace("/(public)/explore");
+                    } catch (err: any) {
+                      const msg =
+                        err.code === "auth/wrong-password" || err.code === "auth/invalid-credential"
+                          ? "Incorrect password."
+                          : (err.message ?? "Could not delete account.");
+                      Alert.alert("Deletion failed", msg);
+                    }
+                  },
+                },
+              ],
+              "secure-text"
+            );
+          },
+        },
+      ]
+    );
   };
 
   const handleSignOut = async () => {
@@ -198,14 +240,14 @@ export default function ClientProfileScreen() {
         <Card style={{ marginBottom: 20 }}>
           <TouchableOpacity
             style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#252525", flexDirection: "row", justifyContent: "space-between" }}
-            onPress={() => Alert.alert("Coming soon", "Edit display name and phone number")}
+            onPress={() => router.push("/(client)/profile/edit" as any)}
           >
             <Text style={{ color: "#FAFAFA", fontSize: 15 }}>✏️  Edit Display Name & Phone</Text>
             <Text style={{ color: "#525252", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#252525", flexDirection: "row", justifyContent: "space-between" }}
-            onPress={() => Alert.alert("Coming soon", "Notification preferences")}
+            onPress={() => router.push("/(client)/profile/notifications" as any)}
           >
             <Text style={{ color: "#FAFAFA", fontSize: 15 }}>🔔  Notifications</Text>
             <Text style={{ color: "#525252", fontSize: 18 }}>›</Text>
@@ -222,9 +264,17 @@ export default function ClientProfileScreen() {
         {/* Sign out */}
         <TouchableOpacity
           onPress={handleSignOut}
-          style={{ backgroundColor: "#450a0a", borderRadius: 14, padding: 16, alignItems: "center" }}
+          style={{ backgroundColor: "#450a0a", borderRadius: 14, padding: 16, alignItems: "center", marginBottom: 12 }}
         >
           <Text style={{ color: "#ef4444", fontSize: 15, fontWeight: "700" }}>Sign Out</Text>
+        </TouchableOpacity>
+
+        {/* Delete account */}
+        <TouchableOpacity
+          onPress={handleDeleteAccount}
+          style={{ padding: 16, alignItems: "center" }}
+        >
+          <Text style={{ color: "#525252", fontSize: 13 }}>Delete Account</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>

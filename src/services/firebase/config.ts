@@ -27,6 +27,7 @@ import { getFunctions } from "firebase/functions";
 import { initializeAuth, getAuth, getReactNativePersistence } from "@firebase/auth";
 import { initializeAppCheck, CustomProvider } from "firebase/app-check";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import rnfbAppCheck from "@react-native-firebase/app-check";
 
 // 📖 These values come from your Firebase console
 // We'll load them from environment variables for security
@@ -76,53 +77,46 @@ export const functions = getFunctions(app);
 // Requests without a valid token are rejected before hitting Firestore / Storage /
 // Functions, protecting against scripts that extract the config from the APK.
 //
-// CURRENT STATUS — partial:
-//   • In development (__DEV__): uses a debug token so you can test enforcement
-//     locally. Add the token to Firebase console → App Check → Apps → Debug tokens.
-//     Set EXPO_PUBLIC_FIREBASE_APPCHECK_DEBUG_TOKEN in .env.local.
+// Implementation: @react-native-firebase/app-check bridges the platform-native
+// attestation APIs (DeviceCheck/AppAttest on iOS, Play Integrity on Android)
+// into the Firebase JS SDK via a CustomProvider.
 //
-//   • In production (Expo managed workflow + Firebase JS SDK): the Firebase JS SDK
-//     does NOT support native device attestation (DeviceCheck / Play Integrity)
-//     without a native module bridge. The CustomProvider below is a placeholder.
+// Prerequisites (EAS Build only — does NOT work with Expo Go):
+//   1. Download GoogleService-Info.plist from Firebase console → Project settings
+//      → iOS apps and place it at the project root.
+//   2. Download google-services.json from Firebase console → Android apps and
+//      place it at the project root.
+//   3. In Firebase console → App Check, register each app (iOS + Android) and
+//      enable DeviceCheck (iOS) / Play Integrity (Android).
+//   4. After verifying the integration works, enable enforcement in Firebase
+//      console → App Check → each service (Firestore, Storage, Functions).
+//   5. In functions/src/index.ts, add `enforceAppCheck: true` on placesProxy.
 //
-// TO ENABLE FULL NATIVE ATTESTATION (do this before public launch):
-//   Option A — EAS Build + expo-community-firebase:
-//     1. npx expo install @react-native-firebase/app @react-native-firebase/app-check
-//     2. Add the Expo plugin in app.json and configure GoogleService-Info.plist /
-//        google-services.json
-//     3. Enable Play Integrity (Android) and DeviceCheck/AppAttest (iOS) in the
-//        Firebase console → App Check
-//     4. Remove the CustomProvider below and use the native SDK initializer instead.
-//
-//   Option B — keep the JS SDK, add a native bridge:
-//     Implement a React Native native module that calls the platform attestation API
-//     and returns a token, then wire it into the CustomProvider's getToken().
-//
-// Once either option is live:
-//   1. In Firebase console → App Check → Enable enforcement for Firestore, Storage,
-//      and Functions (each individually).
-//   2. In functions/src/index.ts, uncomment `enforceAppCheck: true` on placesProxy.
+// Development / Expo Go:
+//   Set EXPO_PUBLIC_FIREBASE_APPCHECK_DEBUG_TOKEN in .env.local and register
+//   the debug token in Firebase console → App Check → Apps → Debug tokens.
 //
 if (existingApps.length === 0) {
   if (__DEV__) {
-    // Development: debug token lets you test App Check enforcement locally.
-    // Register this token in Firebase console → App Check → Apps → <your app> → Debug tokens.
     const debugToken = process.env.EXPO_PUBLIC_FIREBASE_APPCHECK_DEBUG_TOKEN;
     if (debugToken) {
-      // globalThis is required by the Firebase debug provider
       (globalThis as any).FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken;
     }
   }
 
   initializeAppCheck(app, {
-    // CustomProvider is a placeholder until native attestation is wired up.
-    // It returns an empty token so App Check is initialized (the SDK sends the header)
-    // but enforcement MUST remain off in Firebase console until a real provider is set up.
     provider: new CustomProvider({
-      getToken: async () => ({
-        token: "",            // replace with native attestation token
-        expireTimeMillis: Date.now() + 3_600_000,
-      }),
+      getToken: async () => {
+        if (__DEV__) {
+          // In development, use the debug token configured above.
+          return { token: "", expireTimeMillis: Date.now() + 3_600_000 };
+        }
+        // Production: obtain a native attestation token via @react-native-firebase/app-check.
+        // This uses DeviceCheck/AppAttest (iOS) or Play Integrity (Android) natively,
+        // which cannot be spoofed from outside the real app binary.
+        const { token, expireTimeMillis } = await rnfbAppCheck().getToken(false);
+        return { token, expireTimeMillis };
+      },
     }),
     isTokenAutoRefreshEnabled: true,
   });

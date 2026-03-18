@@ -162,17 +162,20 @@ export async function getExploreArtists(
 // ─── Portfolio Posts ──────────────────────────────────────────────────────────
 
 export async function getArtistPortfolio(
-  artistId: string
-): Promise<PortfolioPost[]> {
-  const q = query(
-    collection(db, "portfolioPosts"),
+  artistId: string,
+  after?: QueryDocumentSnapshot | null,
+  pageSize = PAGE_SIZE
+): Promise<PageResult<PortfolioPost>> {
+  const constraints: QueryConstraint[] = [
     where("artistId", "==", artistId),
     where("isPublic", "==", true),
-    limit(100)
-  );
-  const snap = await getDocs(q);
+    orderBy("createdAt", "desc"),
+    limit(pageSize),
+  ];
+  if (after) constraints.push(startAfter(after));
+  const snap = await getDocs(query(collection(db, "portfolioPosts"), ...constraints));
   const posts = snap.docs.map((d) => normalizeDoc<PortfolioPost>(d.id, d.data()));
-  return posts.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  return { data: posts, hasMore: snap.docs.length === pageSize, lastDoc: snap.docs[snap.docs.length - 1] ?? null };
 }
 
 export async function createPortfolioPost(
@@ -195,7 +198,7 @@ export async function getArtistSlots(
   const constraints: QueryConstraint[] = [
     where("artistId", "==", artistId),
     orderBy("startTime", "asc"),
-    limit(200),
+    limit(100),
   ];
   if (status) {
     constraints.push(where("status", "==", status));
@@ -228,15 +231,20 @@ export async function updateSlot(
 
 // ─── Trips ────────────────────────────────────────────────────────────────────
 
-export async function getArtistTrips(artistId: string): Promise<Trip[]> {
-  const q = query(
-    collection(db, "trips"),
+export async function getArtistTrips(
+  artistId: string,
+  after?: QueryDocumentSnapshot | null,
+  pageSize = 50
+): Promise<PageResult<Trip>> {
+  const constraints: QueryConstraint[] = [
     where("artistId", "==", artistId),
-    limit(200)
-  );
-  const snap = await getDocs(q);
+    orderBy("startDate", "asc"),
+    limit(pageSize),
+  ];
+  if (after) constraints.push(startAfter(after));
+  const snap = await getDocs(query(collection(db, "trips"), ...constraints));
   const trips = snap.docs.map((d) => normalizeDoc<Trip>(d.id, d.data()));
-  return trips.sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+  return { data: trips, hasMore: snap.docs.length === pageSize, lastDoc: snap.docs[snap.docs.length - 1] ?? null };
 }
 
 export async function createTrip(
@@ -498,6 +506,14 @@ export function subscribeToMessages(
     );
     onUpdate(messages);
   });
+}
+
+export async function resetUnreadCount(
+  conversationId: string,
+  role: "artist" | "client"
+): Promise<void> {
+  const field = role === "artist" ? "unreadCountArtist" : "unreadCountClient";
+  await updateDoc(doc(db, "conversations", conversationId), { [field]: 0 });
 }
 
 export async function sendMessage(

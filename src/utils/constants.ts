@@ -119,5 +119,5 @@ export const STORAGE_PATHS = {
     `portfolio/${artistId}/${fileName}`,
   clientMedia: (artistId: string, clientId: string, mediaId: string) =>
     `clientMedia/${artistId}/${clientId}/${mediaId}`,
-  tripBanners: (tripId: string) => `trips/${tripId}/banner`,
+  tripBanners: (artistId: string, tripId: string) => `trips/${artistId}/${tripId}/banner`,
 } as const;

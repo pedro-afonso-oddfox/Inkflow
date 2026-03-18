@@ -27,7 +27,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Avatar, Card, Badge } from "@components/ui";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
-import { signOut } from "@services/firebase/auth";
+import { signOut, deleteAccount } from "@services/firebase/auth";
 import { updateArtistProfile } from "@services/firebase/firestore";
 import { useMediaUpload } from "@hooks/useMediaUpload";
 import { useGoogleCalendar } from "@hooks/useGoogleCalendar";
@@ -71,6 +71,7 @@ export default function ArtistSettingsScreen() {
 
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [coverUploading, setCoverUploading] = useState(false);
+  const [bookingToggling, setBookingToggling] = useState(false);
 
   const handleAvatarUpload = async () => {
     if (!artist) return;
@@ -115,6 +116,50 @@ export default function ArtistSettingsScreen() {
     }
   };
 
+  const handleDeleteAccount = () => {
+    // Two-step confirmation: first an alert, then a password prompt
+    Alert.alert(
+      "Delete Account",
+      "This will permanently delete your account and all associated data. This cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Continue",
+          style: "destructive",
+          onPress: () => {
+            // Second step: prompt for password to re-authenticate
+            let password = "";
+            Alert.prompt(
+              "Confirm Password",
+              "Enter your password to confirm account deletion.",
+              [
+                { text: "Cancel", style: "cancel" },
+                {
+                  text: "Delete Forever",
+                  style: "destructive",
+                  onPress: async (input) => {
+                    if (!input) return;
+                    try {
+                      await deleteAccount(input);
+                      clearUser();
+                      router.replace("/(public)/explore");
+                    } catch (err: any) {
+                      const msg = err.code === "auth/wrong-password" || err.code === "auth/invalid-credential"
+                        ? "Incorrect password."
+                        : (err.message ?? "Could not delete account.");
+                      Alert.alert("Deletion failed", msg);
+                    }
+                  },
+                },
+              ],
+              "secure-text"
+            );
+          },
+        },
+      ]
+    );
+  };
+
   const handleSignOut = async () => {
     Alert.alert("Sign Out", "Are you sure you want to sign out?", [
       { text: "Cancel", style: "cancel" },
@@ -128,6 +173,20 @@ export default function ArtistSettingsScreen() {
         },
       },
     ]);
+  };
+
+  const handleBookingToggle = async () => {
+    if (!artist || bookingToggling) return;
+    const next = !artist.isAcceptingRequests;
+    setBookingToggling(true);
+    try {
+      await updateArtistProfile(artist.id, { isAcceptingRequests: next });
+      if (user) setUser({ ...user, isAcceptingRequests: next } as typeof user);
+    } catch (err: any) {
+      Alert.alert("Update failed", err.message ?? "Could not update booking availability");
+    } finally {
+      setBookingToggling(false);
+    }
   };
 
   if (!artist) return null;
@@ -183,7 +242,7 @@ export default function ArtistSettingsScreen() {
             emoji="👤"
             label="Edit Profile"
             subtitle="Name, bio, styles, price range"
-            onPress={() => Alert.alert("Coming soon", "Profile editing form")}
+            onPress={() => router.push("/(artist)/settings/edit-profile" as any)}
           />
           <SettingRow
             emoji="🖼️"
@@ -196,13 +255,13 @@ export default function ArtistSettingsScreen() {
             emoji="📍"
             label="Base Location"
             subtitle={`${artist.baseCity}, ${artist.baseCountry}`}
-            onPress={() => Alert.alert("Coming soon")}
+            onPress={() => router.push("/(artist)/settings/base-location" as any)}
           />
           <SettingRow
             emoji="💰"
             label="Pricing"
             subtitle={`$${artist.priceRangeMin}–$${artist.priceRangeMax} ${artist.currency}`}
-            onPress={() => Alert.alert("Coming soon")}
+            onPress={() => router.push("/(artist)/settings/pricing" as any)}
           />
         </Card>
 
@@ -258,11 +317,12 @@ export default function ArtistSettingsScreen() {
           <SettingRow
             emoji="📬"
             label="Accept Bookings"
-            subtitle="Toggle your availability"
+            subtitle={bookingToggling ? "Updating..." : "Toggle your availability"}
             rightElement={
               <Switch
                 value={artist.isAcceptingRequests}
-                onValueChange={() => Alert.alert("Coming soon", "Toggle in real app updates Firestore")}
+                onValueChange={handleBookingToggle}
+                disabled={bookingToggling}
                 trackColor={{ false: "#2E2E2E", true: "#9333ea" }}
                 thumbColor="#FAFAFA"
               />
@@ -271,17 +331,27 @@ export default function ArtistSettingsScreen() {
           <SettingRow
             emoji="🔔"
             label="Notifications"
-            onPress={() => Alert.alert("Coming soon", "Notification preferences")}
+            onPress={() => router.push("/(artist)/settings/notifications" as any)}
           />
         </Card>
 
         {/* Sign out */}
         <TouchableOpacity
           onPress={handleSignOut}
-          style={{ backgroundColor: "#450a0a", borderRadius: 14, padding: 16, alignItems: "center" }}
+          style={{ backgroundColor: "#450a0a", borderRadius: 14, padding: 16, alignItems: "center", marginBottom: 12 }}
         >
           <Text style={{ color: "#ef4444", fontSize: 15, fontWeight: "700" }}>
             Sign Out
+          </Text>
+        </TouchableOpacity>
+
+        {/* Delete account */}
+        <TouchableOpacity
+          onPress={handleDeleteAccount}
+          style={{ padding: 16, alignItems: "center" }}
+        >
+          <Text style={{ color: "#525252", fontSize: 13 }}>
+            Delete Account
           </Text>
         </TouchableOpacity>
       </ScrollView>

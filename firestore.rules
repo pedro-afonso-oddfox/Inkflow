@@ -64,6 +64,8 @@ service cloud.firestore {
 
       allow create: if isOwner(userId);
       allow update: if isOwner(userId) &&
+                       // Prevent role escalation and direct gamification manipulation
+                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'gamification', 'id']) &&
                        // Enforce field length limits on mutable text fields
                        (!('bio' in request.resource.data) || request.resource.data.bio.size() <= 500) &&
                        (!('displayName' in request.resource.data) || request.resource.data.displayName.size() <= 100);
@@ -126,9 +128,12 @@ service cloud.firestore {
                        request.resource.data.clientId == request.auth.uid &&
                        request.resource.data.tattooDescription is string &&
                        request.resource.data.tattooDescription.size() <= 2000;
-      allow update: if isOwner(resource.data.artistId) ||
+      allow update: if (isOwner(resource.data.artistId) &&
+                        // Artist may only change status and timestamp — not clientId, artistId, etc.
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'notes'])) ||
                        (isOwner(resource.data.clientId) &&
-                        request.resource.data.status in ['cancelled_by_client']);
+                        request.resource.data.status in ['cancelled_by_client'] &&
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']));
       allow delete: if false;
     }
 
@@ -168,6 +173,9 @@ service cloud.firestore {
         allow read: if isOwner(get(/databases/$(database)/documents/conversations/$(conversationId)).data.artistId) ||
                        isOwner(get(/databases/$(database)/documents/conversations/$(conversationId)).data.clientId);
         allow create: if isOwner(request.resource.data.senderId) &&
+                          // Sender must be a participant in this conversation
+                          (isOwner(get(/databases/$(database)/documents/conversations/$(conversationId)).data.artistId) ||
+                           isOwner(get(/databases/$(database)/documents/conversations/$(conversationId)).data.clientId)) &&
                           (!('content' in request.resource.data) || request.resource.data.content.size() <= 5000);
         allow update: if false; // Messages are immutable
         allow delete: if false;

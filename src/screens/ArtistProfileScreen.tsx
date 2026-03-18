@@ -11,7 +11,7 @@
  * switch, not nested navigation, to keep the parallax header effect.
  */
 
-import React, { useState } from "react";
+import React, { useState, memo } from "react";
 import {
   View,
   Text,
@@ -28,9 +28,9 @@ import { SlotCard } from "@components/artist/SlotCard";
 import { TripCard } from "@components/artist/TripCard";
 import { useArtistProfile } from "@hooks/useArtistProfile";
 import { useArtistSlots } from "@hooks/useSlots";
+import { useArtistPortfolio } from "@hooks/usePortfolio";
 import { useQuery } from "@tanstack/react-query";
 import {
-  getArtistPortfolio,
   getArtistTrips,
   getArtistReviews,
   getOrCreateConversation,
@@ -45,6 +45,39 @@ const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const THUMB_SIZE = (SCREEN_WIDTH - 4) / 3;
 
 type TabKey = "portfolio" | "slots" | "trips" | "reviews";
+
+// ─── Portfolio thumbnail with shimmer while loading ───────────────────────────
+
+const PortfolioThumb = memo(function PortfolioThumb({
+  uri,
+  isVideo,
+}: {
+  uri: string;
+  isVideo: boolean;
+}) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <View style={{ width: THUMB_SIZE, height: THUMB_SIZE, padding: 1 }}>
+      {/* Skeleton shown until image fires onLoad */}
+      {!loaded && (
+        <View style={{ position: "absolute", inset: 1, backgroundColor: "#252525" }}>
+          <Skeleton width="100%" height={THUMB_SIZE - 2} borderRadius={0} />
+        </View>
+      )}
+      <Image
+        source={{ uri }}
+        style={{ width: "100%", height: "100%", backgroundColor: "#252525" }}
+        resizeMode="cover"
+        onLoad={() => setLoaded(true)}
+      />
+      {isVideo && (
+        <View style={{ position: "absolute", top: 6, right: 6 }}>
+          <Text style={{ fontSize: 14 }}>▶️</Text>
+        </View>
+      )}
+    </View>
+  );
+});
 
 function StarRating({ rating }: { rating: number }) {
   return (
@@ -65,16 +98,14 @@ export default function ArtistProfileScreen() {
 
   const { data: artist, isLoading: artistLoading } = useArtistProfile(artistId);
   const { data: slots } = useArtistSlots(artistId, SlotStatus.AVAILABLE);
-  const { data: portfolio } = useQuery({
-    queryKey: queryKeys.artistPortfolio(artistId ?? ""),
-    queryFn: () => getArtistPortfolio(artistId!),
-    enabled: !!artistId,
-  });
-  const { data: trips } = useQuery({
+  const { data: portfolioPages } = useArtistPortfolio(artistId);
+  const portfolio = portfolioPages?.pages.flatMap((p) => p.data);
+  const { data: tripsPage } = useQuery({
     queryKey: queryKeys.artistTrips(artistId ?? ""),
     queryFn: () => getArtistTrips(artistId!),
     enabled: !!artistId,
   });
+  const trips = tripsPage?.data;
   const { data: reviews } = useQuery({
     queryKey: ["reviews", artistId],
     queryFn: () => getArtistReviews(artistId!),
@@ -333,17 +364,11 @@ export default function ArtistProfileScreen() {
             ) : (
               <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
                 {portfolio?.map((post) => (
-                  <TouchableOpacity key={post.id} style={{ width: THUMB_SIZE, height: THUMB_SIZE, padding: 1 }}>
-                    <Image
-                      source={{ uri: post.thumbnailUrl || post.mediaUrl }}
-                      style={{ width: "100%", height: "100%", backgroundColor: "#252525" }}
-                      resizeMode="cover"
+                  <TouchableOpacity key={post.id} activeOpacity={0.8}>
+                    <PortfolioThumb
+                      uri={post.thumbnailUrl || post.mediaUrl}
+                      isVideo={post.mediaType === "video"}
                     />
-                    {post.mediaType === "video" && (
-                      <View style={{ position: "absolute", top: 6, right: 6 }}>
-                        <Text style={{ fontSize: 14 }}>▶️</Text>
-                      </View>
-                    )}
                   </TouchableOpacity>
                 ))}
               </View>

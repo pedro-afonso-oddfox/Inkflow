@@ -29,8 +29,10 @@ import { useState } from "react";
 import * as AuthSession from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
 import { Alert } from "react-native";
+import { getFunctions, httpsCallable } from "firebase/functions";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
 import { updateArtistProfile } from "@services/firebase/firestore";
+import firebaseApp from "@services/firebase/config";
 
 // Required for expo-auth-session on web and Android
 WebBrowser.maybeCompleteAuthSession();
@@ -90,37 +92,17 @@ export function useGoogleCalendar() {
       const result = await promptAsync();
 
       if (result.type === "success") {
-        // Exchange the authorization code for tokens
+        // Exchange the authorization code server-side so the client_secret
+        // never leaves the server. The Cloud Function stores the tokens.
         const { code } = result.params;
-
-        const tokenResponse = await AuthSession.exchangeCodeAsync(
-          {
-            clientId: GOOGLE_CLIENT_ID_IOS,
-            code,
-            redirectUri,
-            extraParams: request?.codeVerifier
-              ? { code_verifier: request.codeVerifier }
-              : undefined,
-          },
-          DISCOVERY
-        );
-
-        // Save the calendar ID placeholder to Firestore
-        // In production: send tokenResponse.accessToken + refreshToken to your backend
-        // and store the calendar sync state server-side
-        await updateArtistProfile(artist.id, {
-          integrations: {
-            ...artist.integrations,
-            googleCalendar: {
-              connected: true,
-              calendarId: null,
-              refreshToken: tokenResponse.refreshToken ?? null,
-              accessToken: tokenResponse.accessToken,
-              connectedAt: new Date(),
-            },
-          },
+        const exchangeFn = httpsCallable(getFunctions(firebaseApp), "exchangeGoogleCalendarCode");
+        await exchangeFn({
+          code,
+          codeVerifier: request?.codeVerifier ?? undefined,
+          redirectUri,
         });
 
+        // Reflect the connected state in Zustand immediately
         if (user && user.role === "artist") {
           setUser({
             ...user,
@@ -128,9 +110,9 @@ export function useGoogleCalendar() {
               ...artist.integrations,
               googleCalendar: {
                 connected: true,
-                calendarId: null,
-                refreshToken: null,
-                accessToken: tokenResponse.accessToken,
+                calendarId: "primary",
+                refreshToken: null,   // tokens live server-side
+                accessToken: null,
                 connectedAt: new Date(),
               },
             },
@@ -247,7 +229,7 @@ export function useGoogleCalendar() {
       const data = await res.json();
       return data.id as string; // Google Calendar event ID
     } catch (err: any) {
-      console.error("[GoogleCalendar] Failed to create event:", err.message);
+      // Event creation failure is non-fatal; the appointment is still confirmed
       return null;
     } finally {
       setIsSyncing(false);

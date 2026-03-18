@@ -18,17 +18,25 @@
  */
 
 import React, { useEffect, Component, ReactNode } from "react";
-import { View, ActivityIndicator, StatusBar, Text, TouchableOpacity } from "react-native";
+import { View, ActivityIndicator, StatusBar, Text, TouchableOpacity, AppState } from "react-native";
 import { Stack, router, useSegments } from "expo-router";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { getNetworkStateAsync } from "expo-network";
 
+import * as Sentry from "@sentry/react-native";
 import { queryClient } from "@config/queryClient";
+import { initSentry } from "@config/sentry";
 import { useAuthStore } from "@stores/authStore";
+import { useUIStore } from "@stores/uiStore";
 import { subscribeToAuthChanges, fetchUserProfile, getUserRoles } from "@services/firebase/auth";
+import { auth } from "@services/firebase/config";
 import { useNotifications } from "@hooks/useNotifications";
 import { UserRole } from "@/types/models";
+
+// Initialise crash reporting as early as possible
+initSentry();
 
 // ─── Error Boundary ────────────────────────────────────────────────────────────
 
@@ -45,6 +53,10 @@ class ErrorBoundary extends Component<
 
   static getDerivedStateFromError(error: Error) {
     return { error };
+  }
+
+  componentDidCatch(error: Error, info: { componentStack: string }) {
+    Sentry.captureException(error, { extra: { componentStack: info.componentStack } });
   }
 
   render() {
@@ -69,6 +81,72 @@ class ErrorBoundary extends Component<
     }
     return this.props.children;
   }
+}
+
+// ─── Offline Banner ────────────────────────────────────────────────────────────
+
+function OfflineBanner() {
+  const isOffline = useUIStore((s) => s.isOffline);
+  if (!isOffline) return null;
+  return (
+    <View style={{ backgroundColor: "#7f1d1d", paddingVertical: 8, alignItems: "center" }}>
+      <Text style={{ color: "#fca5a5", fontSize: 12, fontWeight: "600" }}>
+        No internet connection — some features may be unavailable
+      </Text>
+    </View>
+  );
+}
+
+// ─── Network Monitor ───────────────────────────────────────────────────────────
+
+/**
+ * Checks network reachability on mount and every time the app comes to foreground.
+ * Updates the uiStore so any screen can react to connectivity changes.
+ */
+function useNetworkMonitor() {
+  const setOffline = useUIStore((s) => s.setOffline);
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function check() {
+      try {
+        const state = await getNetworkStateAsync();
+        if (mounted) setOffline(state.isInternetReachable === false);
+      } catch {
+        // Non-fatal — leave current state unchanged
+      }
+    }
+
+    check();
+    const sub = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") check();
+    });
+    return () => {
+      mounted = false;
+      sub.remove();
+    };
+  }, [setOffline]);
+}
+
+// ─── Token Refresh on Foreground ───────────────────────────────────────────────
+
+/**
+ * Force-refreshes the Firebase ID token whenever the app comes to foreground.
+ * This ensures custom claims (isArtist / isClient) never go stale — they're
+ * used by Firestore security rules and expire after 1h without this.
+ */
+function useTokenRefresh() {
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") {
+        auth.currentUser?.getIdToken(true).catch(() => {
+          // Ignore — user may have been signed out
+        });
+      }
+    });
+    return () => sub.remove();
+  }, []);
 }
 
 // ─── Auth Guard ────────────────────────────────────────────────────────────────
@@ -184,11 +262,10 @@ function LoadingScreen() {
 export default function RootLayout() {
   const { isLoading } = useAuthStore();
 
-  // Run the auth guard — this hook handles all redirects
   useAuthGuard();
-
-  // Register for push notifications and set up listeners
   useNotifications();
+  useNetworkMonitor();
+  useTokenRefresh();
 
   return (
     <ErrorBoundary>
@@ -197,6 +274,7 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <AuthObserver>
             <StatusBar barStyle="light-content" backgroundColor="#0D0D0D" />
+            <OfflineBanner />
             {isLoading ? (
               <LoadingScreen />
             ) : (

@@ -57,9 +57,8 @@ export default function RegisterArtistScreen() {
   const {
     control,
     handleSubmit,
-    trigger, // trigger validates specific fields without submitting
+    trigger,
     formState: { errors },
-    getValues,
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
     shouldUnregister: false, // Keep field values even when Controller unmounts (for multi-step forms)
@@ -74,19 +73,13 @@ export default function RegisterArtistScreen() {
   });
 
   const handleNextStep = async () => {
-    // Validate only the first step fields before proceeding
     const isValid = await trigger([
       "displayName",
       "email",
       "password",
       "confirmPassword",
     ]);
-    console.log("[RegisterArtist] Step 1 validation result:", isValid);
-    if (isValid) {
-      console.log("[RegisterArtist] Setting step to 2");
-      setStep(2);
-      console.log("[RegisterArtist] Step should now be 2");
-    }
+    if (isValid) setStep(2);
   };
 
   const toggleStyle = (style: TattooStyle) => {
@@ -98,16 +91,8 @@ export default function RegisterArtistScreen() {
   };
 
   const onSubmit = async (data: RegisterFormData) => {
-    console.log("[RegisterArtist] ✅ onSubmit called! Data:", {
-      email: data.email,
-      displayName: data.displayName,
-      baseCity: data.baseCity,
-      baseCountry: data.baseCountry,
-      selectedStyles: selectedStyles,
-    });
     setIsLoading(true);
     try {
-      console.log("[RegisterArtist] Starting registration for:", data.email);
       const profile = await registerArtist(
         data.email,
         data.password,
@@ -115,21 +100,15 @@ export default function RegisterArtistScreen() {
         data.baseCity,
         data.baseCountry
       );
-      console.log("[RegisterArtist] Profile created:", profile.id);
-      
-      // Persist selected styles after profile creation
+
       if (selectedStyles.length > 0) {
-        console.log("[RegisterArtist] Updating styles:", selectedStyles);
         const { updateArtistProfile } = await import("@services/firebase/firestore");
         await updateArtistProfile(profile.id, { styles: selectedStyles });
-        console.log("[RegisterArtist] Styles updated successfully");
       }
-      
+
       setUser({ ...profile, styles: selectedStyles });
-      console.log("[RegisterArtist] Auth store updated, navigating to dashboard");
       router.replace("/(artist)/dashboard");
     } catch (error: any) {
-      console.error("[RegisterArtist] Registration error:", error);
       const errorMsg = error.message ?? error.code ?? "Unknown error";
       const message =
         error.code === "app/role-already-exists"
@@ -448,16 +427,7 @@ export default function RegisterArtistScreen() {
               </View>
 
               <TouchableOpacity
-                onPress={async () => {
-                  console.log("[RegisterArtist] Create button pressed");
-                  console.log("[RegisterArtist] Current form errors:", errors);
-                  console.log("[RegisterArtist] Form values:", getValues());
-                  try {
-                    await handleSubmit(onSubmit)();
-                  } catch (error) {
-                    console.error("[RegisterArtist] handleSubmit error:", error);
-                  }
-                }}
+                onPress={() => handleSubmit(onSubmit)()}
                 style={{
                   backgroundColor: "#9333ea",
                   paddingVertical: 16,

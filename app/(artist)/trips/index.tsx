@@ -74,11 +74,12 @@ export default function TripsScreen() {
   const [showLocationPicker, setShowLocationPicker] = useState(false);
   const [pickedLocation, setPickedLocation] = useState<PickedLocation | null>(null);
 
-  const { data: trips, isLoading, refetch, isRefetching } = useQuery({
+  const { data: tripsPage, isLoading, refetch, isRefetching } = useQuery({
     queryKey: queryKeys.artistTrips(artist?.id ?? ""),
     queryFn: () => getArtistTrips(artist!.id),
     enabled: !!artist?.id,
   });
+  const trips = tripsPage?.data;
   const { data: slots } = useArtistSlots(artist?.id, SlotStatus.AVAILABLE);
 
   const createMutation = useMutation({
@@ -125,7 +126,7 @@ export default function TripsScreen() {
         const tripId = nanoid();
         bannerUrl = await uploadToStorage(
           bannerUri,
-          STORAGE_PATHS.tripBanners(tripId),
+          STORAGE_PATHS.tripBanners(artist.id, tripId),
           "image/jpeg"
         );
         setIsBannerUploading(false);
@@ -152,7 +153,7 @@ export default function TripsScreen() {
       setShowModal(false);
       resetForm();
       // Award XP — FIRST_TRIP badge check is inside awardXP
-      if ((trips?.length ?? 0) === 0) award("FIRST_TRIP");
+      if ((tripsPage?.data.length ?? 0) === 0) award("FIRST_TRIP");
       Alert.alert("Trip added! ✈️", `Clients in ${data.destinationCity} will be able to discover you.`);
     } catch {
       setIsBannerUploading(false);

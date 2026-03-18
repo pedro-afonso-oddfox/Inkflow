@@ -43,10 +43,38 @@ if (Constants.expoConfig?.extra?.eas?.projectId) {
 type NotificationListener = ReturnType<typeof Notifications.addNotificationReceivedListener> | null;
 type ResponseListener = ReturnType<typeof Notifications.addNotificationResponseReceivedListener> | null;
 
+function handleNotificationNavigation(data: Record<string, string>, role?: string) {
+  switch (data?.type) {
+    case "new_booking_request":
+      router.push("/(artist)/slots");
+      break;
+    case "booking_confirmed":
+      router.push("/(client)/appointments");
+      break;
+    case "new_message":
+      if (data.conversationId) {
+        // Route to the correct inbox based on role
+        if (role === UserRole.ARTIST) {
+          router.push(`/(artist)/inbox/${data.conversationId}` as any);
+        } else {
+          router.push("/(client)/appointments");
+        }
+      }
+      break;
+    case "session_reminder":
+      router.push("/(client)/appointments");
+      break;
+    default:
+      break;
+  }
+}
+
 export function useNotifications() {
   const { user, isAuthenticated } = useAuthStore();
   const notificationListener = useRef<NotificationListener>(null);
   const responseListener = useRef<ResponseListener>(null);
+  // Track whether we've already consumed the cold-start notification
+  const coldStartHandled = useRef(false);
 
   // Register and save token when the user is authenticated
   useEffect(() => {
@@ -56,8 +84,6 @@ export function useNotifications() {
       const token = await registerForPushNotifications();
       if (!token) return;
 
-      // Save token to Firestore — the server reads fcmTokens[] to send pushes
-      // We only need to update if it's not already saved
       const alreadySaved = user.fcmTokens?.includes(token);
       if (!alreadySaved) {
         const tokens = [...(user.fcmTokens ?? []), token];
@@ -70,43 +96,36 @@ export function useNotifications() {
     })();
   }, [isAuthenticated, user?.id]);
 
+  // Cold-start: handle the notification that launched the app from a killed state.
+  // We wait until the user is authenticated so navigation targets are accessible.
+  useEffect(() => {
+    if (!isAuthenticated || !user || coldStartHandled.current) return;
+    if (!Notifications) return;
+
+    coldStartHandled.current = true;
+    Notifications.getLastNotificationResponseAsync().then((response) => {
+      if (!response) return;
+      const data = response.notification.request.content.data as Record<string, string>;
+      handleNotificationNavigation(data, user.role);
+    });
+  }, [isAuthenticated, user]);
+
   // Listen for notifications received while app is foregrounded
   useEffect(() => {
-    // Skip if notifications not available (Expo Go)
     if (!Notifications) return;
 
     notificationListener.current = Notifications.addNotificationReceivedListener(
-      (notification) => {
-        // The notification handler (set in notifications.ts) already shows the alert.
-        // Here you could update a badge count in state, etc.
-        console.log("[Push] Received in foreground:", notification.request.content.title);
+      (_notification) => {
+        // Foreground handler in notifications.ts already shows the alert.
+        // Badge counts or in-app toasts could be triggered here.
       }
     );
 
-    // Listen for the user TAPPING a notification
+    // Listen for taps when the app is backgrounded (not killed)
     responseListener.current = Notifications.addNotificationResponseReceivedListener(
       (response) => {
         const data = response.notification.request.content.data as Record<string, string>;
-
-        // Navigate based on notification type
-        switch (data?.type) {
-          case "new_booking_request":
-            router.push("/(artist)/slots");
-            break;
-          case "booking_confirmed":
-            router.push("/(client)/appointments");
-            break;
-          case "new_message":
-            if (data.conversationId) {
-              router.push(`/(artist)/inbox/${data.conversationId}` as any);
-            }
-            break;
-          case "session_reminder":
-            router.push("/(client)/appointments");
-            break;
-          default:
-            break;
-        }
+        handleNotificationNavigation(data, user?.role);
       }
     );
 

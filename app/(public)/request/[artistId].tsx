@@ -48,11 +48,14 @@ import { nanoid } from "@/utils/nanoid";
 import { format } from "date-fns";
 
 const schema = z.object({
-  tattooDescription: z.string().min(10, "Please describe your tattoo idea (at least 10 characters)"),
-  bodyPlacement: z.string().min(2, "Where on the body?"),
+  tattooDescription: z
+    .string()
+    .min(10, "Please describe your tattoo idea (at least 10 characters)")
+    .max(2000, "Description must be under 2000 characters"),
+  bodyPlacement: z.string().min(2, "Where on the body?").max(200, "Too long"),
   estimatedSizeInches: z.string().optional(),
   budget: z.string().optional(),
-  clientNotes: z.string().optional(),
+  clientNotes: z.string().max(1000, "Notes must be under 1000 characters").optional(),
 });
 type FormData = z.infer<typeof schema>;
 

@@ -47,6 +47,8 @@
       "bundler": "metro"
     },
     "plugins": [
+      "@react-native-firebase/app",
+      "@react-native-firebase/app-check",
       "expo-router",
       [
         "expo-image-picker",
@@ -76,6 +78,13 @@
             "compileSdkVersion": 34,
             "targetSdkVersion": 34
           }
+        }
+      ],
+      [
+        "@sentry/react-native/expo",
+        {
+          "organization": "inkflow-5g",
+          "project": "inkflow"
         }
       ]
     ],

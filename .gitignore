@@ -1,5 +1,9 @@
 # Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
 
+# Native Firebase config files (contain API keys — download from Firebase console)
+GoogleService-Info.plist
+google-services.json
+
 # dependencies
 node_modules/
 

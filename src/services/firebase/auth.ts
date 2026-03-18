@@ -23,6 +23,9 @@ import {
   sendPasswordResetEmail,
   updateProfile,
   onAuthStateChanged,
+  deleteUser,
+  reauthenticateWithCredential,
+  EmailAuthProvider,
   User,
 } from "@firebase/auth";
 import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
@@ -363,4 +366,31 @@ export function subscribeToAuthChanges(
   callback: (user: User | null) => void
 ): () => void {
   return onAuthStateChanged(auth, callback);
+}
+
+// ─── Account Deletion (GDPR) ──────────────────────────────────────────────────
+
+/**
+ * Permanently deletes the Firebase Auth account.
+ *
+ * Firebase requires re-authentication before sensitive operations like deletion.
+ * We re-auth with the user's current password, then call deleteUser().
+ *
+ * NOTE: This only removes the Firebase Auth entry. The Firestore documents
+ * (users/{uid}, clientProfiles/{uid}, appointments, etc.) should be cleaned up
+ * by a Cloud Function that listens to the `functions.auth.user().onDelete()`
+ * trigger. Until that function is deployed, Firestore data becomes orphaned —
+ * it is inaccessible (security rules require auth) but not deleted.
+ */
+export async function deleteAccount(password: string): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || !user.email) {
+    throw new Error("No authenticated user.");
+  }
+
+  // Re-authenticate: Firebase rejects deleteUser() if the session is older than a few minutes
+  const credential = EmailAuthProvider.credential(user.email, password);
+  await reauthenticateWithCredential(user, credential);
+
+  await deleteUser(user);
 }

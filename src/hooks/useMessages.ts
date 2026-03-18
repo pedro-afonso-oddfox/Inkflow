@@ -17,6 +17,7 @@ import {
   subscribeToConversations,
   subscribeToMessages,
   sendMessage,
+  resetUnreadCount,
   getConversation,
 } from "@services/firebase/firestore";
 import { Conversation, Message, UserRole, MessagingChannel } from "@/types/models";
@@ -65,6 +66,13 @@ export function useConversation(conversationId: string | undefined) {
     queryKey: ["conversation", conversationId],
     queryFn: () => getConversation(conversationId!),
     enabled: !!conversationId,
+  });
+}
+
+export function useResetUnreadCount() {
+  return useMutation({
+    mutationFn: ({ conversationId, role }: { conversationId: string; role: "artist" | "client" }) =>
+      resetUnreadCount(conversationId, role),
   });
 }
 

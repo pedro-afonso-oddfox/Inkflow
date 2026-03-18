@@ -117,6 +117,10 @@ export default function ArtistLayout() {
         <Tabs.Screen name="trips/index" options={{ href: null }} />
         <Tabs.Screen name="badges/index" options={{ href: null }} />
         <Tabs.Screen name="settings/index" options={{ href: null }} />
+        <Tabs.Screen name="settings/edit-profile" options={{ href: null }} />
+        <Tabs.Screen name="settings/base-location" options={{ href: null }} />
+        <Tabs.Screen name="settings/notifications" options={{ href: null }} />
+        <Tabs.Screen name="settings/pricing" options={{ href: null }} />
       </Tabs>
     </View>
   );

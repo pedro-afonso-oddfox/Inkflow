@@ -9,11 +9,11 @@
 import React, { useState, useRef, useEffect, memo, useCallback } from "react";
 import {
   View, Text, FlatList, TextInput, TouchableOpacity,
-  KeyboardAvoidingView, Platform,
+  KeyboardAvoidingView, Platform, Alert,
 } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useMessages, useSendMessage, useConversation } from "@hooks/useMessages";
+import { useMessages, useSendMessage, useConversation, useResetUnreadCount } from "@hooks/useMessages";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
 import { Message, MessagingChannel, UserRole } from "@/types/models";
 import { format } from "date-fns";
@@ -59,9 +59,16 @@ export default function ConversationScreen() {
   const { data: conversation } = useConversation(conversationId);
   const { messages, isLoading } = useMessages(conversationId);
   const sendMutation = useSendMessage();
+  const resetUnread = useResetUnreadCount();
   const [text, setText] = useState("");
   const [optimistic, setOptimistic] = useState<Message[]>([]);
   const listRef = useRef<FlatList>(null);
+
+  // Reset unread count when the artist opens this conversation
+  useEffect(() => {
+    if (!conversationId) return;
+    resetUnread.mutate({ conversationId, role: "artist" });
+  }, [conversationId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Remove optimistic entries that have been confirmed by onSnapshot
   const confirmedContents = new Set(messages.map((m) => m.senderId + m.content));
@@ -97,19 +104,28 @@ export default function ConversationScreen() {
     };
     setOptimistic((prev) => [...prev, optimisticMsg]);
 
-    sendMutation.mutate({
-      conversationId,
-      message: {
+    sendMutation.mutate(
+      {
         conversationId,
-        senderId: artist.id,
-        senderRole: UserRole.ARTIST,
-        content,
-        mediaUrls: [],
-        channel: MessagingChannel.IN_APP,
-        externalMessageId: null,
-        isRead: false,
+        message: {
+          conversationId,
+          senderId: artist.id,
+          senderRole: UserRole.ARTIST,
+          content,
+          mediaUrls: [],
+          channel: MessagingChannel.IN_APP,
+          externalMessageId: null,
+          isRead: false,
+        },
       },
-    });
+      {
+        onError: () => {
+          // Roll back the optimistic message so the user can retry
+          setOptimistic((prev) => prev.filter((m) => m.id !== optimisticMsg.id));
+          Alert.alert("Failed to send", "Your message could not be sent. Please try again.");
+        },
+      }
+    );
   }, [text, artist, conversationId, sendMutation]);
 
   return (

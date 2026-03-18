@@ -57,15 +57,13 @@ service firebase.storage {
     }
 
     // ─── Trip banners ─────────────────────────────────────────────────────────
-    // Path: trips/{tripId}/banner
+    // Path: trips/{artistId}/{tripId}/banner
+    // artistId is in the path so ownership can be enforced without a Firestore lookup.
 
-    match /trips/{tripId}/{fileName} {
+    match /trips/{artistId}/{tripId}/{fileName} {
       allow read: if true; // Public — shown on public map and trip cards
-      // Write allowed to any signed-in user who uploaded the trip.
-      // We can't verify artistId here without a Firestore lookup, so we
-      // rely on Firestore rules to enforce trip ownership on the doc itself.
-      allow write: if isSignedIn() && isValidImage();
-      allow delete: if isSignedIn();
+      allow write: if isSignedIn() && isOwner(artistId) && isValidImage();
+      allow delete: if isSignedIn() && isOwner(artistId);
     }
 
     // ─── Deny everything else ─────────────────────────────────────────────────

@@ -24,6 +24,8 @@ export default function ClientLayout() {
       <Tabs.Screen name="loyalty/index" options={{ href: null }} />
       <Tabs.Screen name="messages/[conversationId]" options={{ href: null }} />
       <Tabs.Screen name="appointments/[appointmentId]/index" options={{ href: null }} />
+      <Tabs.Screen name="profile/edit" options={{ href: null }} />
+      <Tabs.Screen name="profile/notifications" options={{ href: null }} />
     </Tabs>
   );
 }

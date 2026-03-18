@@ -13,6 +13,7 @@ import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { defineSecret } from "firebase-functions/params";
 
 initializeApp();
@@ -68,10 +69,15 @@ async function checkRateLimit(uid: string, fn: keyof typeof RATE_LIMITS): Promis
 // ─── Secrets ──────────────────────────────────────────────────────────────────
 
 /**
- * Store the key via: firebase functions:secrets:set GOOGLE_PLACES_API_KEY
- * For local dev, create functions/.env with GOOGLE_PLACES_API_KEY=...
+ * Store keys via:
+ *   firebase functions:secrets:set GOOGLE_PLACES_API_KEY
+ *   firebase functions:secrets:set GOOGLE_CALENDAR_CLIENT_ID
+ *   firebase functions:secrets:set GOOGLE_CALENDAR_CLIENT_SECRET
+ * For local dev, create functions/.env with the key/value pairs.
  */
-const googlePlacesKey = defineSecret("GOOGLE_PLACES_API_KEY");
+const googlePlacesKey        = defineSecret("GOOGLE_PLACES_API_KEY");
+const googleCalendarClientId = defineSecret("GOOGLE_CALENDAR_CLIENT_ID");
+const googleCalendarSecret   = defineSecret("GOOGLE_CALENDAR_CLIENT_SECRET");
 
 // ─── setRoleClaim ─────────────────────────────────────────────────────────────
 
@@ -237,6 +243,223 @@ export const placesProxy = onCall(
     }
   }
 );
+
+// ─── exchangeGoogleCalendarCode ───────────────────────────────────────────────
+
+/**
+ * Server-side Google OAuth code exchange for Google Calendar.
+ *
+ * The client sends the authorization code + PKCE verifier; we exchange it
+ * for an access token + refresh token here so the client_secret never leaves
+ * the server.  The refresh token is stored on the artist's Firestore doc via
+ * Admin SDK (bypasses client security rules).
+ *
+ * Setup:
+ *   1. In Google Cloud Console → APIs & Services → Credentials, create an
+ *      OAuth 2.0 Client ID (type: Web application).
+ *   2. Add your redirect URI: https://<region>-<project>.cloudfunctions.net/exchangeGoogleCalendarCode
+ *      AND the Expo redirect URI used by expo-auth-session (e.g. inkflow://auth).
+ *   3. Run:
+ *        firebase functions:secrets:set GOOGLE_CALENDAR_CLIENT_ID
+ *        firebase functions:secrets:set GOOGLE_CALENDAR_CLIENT_SECRET
+ */
+export const exchangeGoogleCalendarCode = onCall(
+  { secrets: [googleCalendarClientId, googleCalendarSecret] },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Must be signed in.");
+    }
+
+    const { code, codeVerifier, redirectUri } = request.data as {
+      code: string;
+      codeVerifier?: string;
+      redirectUri: string;
+    };
+
+    if (!code || !redirectUri) {
+      throw new HttpsError("invalid-argument", "code and redirectUri are required.");
+    }
+
+    const clientId     = googleCalendarClientId.value();
+    const clientSecret = googleCalendarSecret.value();
+
+    // Exchange the authorization code for tokens
+    const body = new URLSearchParams({
+      code,
+      client_id:     clientId,
+      client_secret: clientSecret,
+      redirect_uri:  redirectUri,
+      grant_type:    "authorization_code",
+      ...(codeVerifier ? { code_verifier: codeVerifier } : {}),
+    });
+
+    const res = await fetch("https://oauth2.googleapis.com/token", {
+      method:  "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body:    body.toString(),
+    });
+
+    if (!res.ok) {
+      const err = await res.text();
+      throw new HttpsError("internal", `Token exchange failed: ${err}`);
+    }
+
+    const tokens = await res.json() as {
+      access_token:  string;
+      refresh_token?: string;
+      expires_in:    number;
+    };
+
+    // Persist tokens on the artist profile (Admin SDK bypasses Firestore rules)
+    const db = getFirestore();
+    await db.collection("users").doc(request.auth.uid).update({
+      "integrations.googleCalendar.connected":   true,
+      "integrations.googleCalendar.accessToken":  tokens.access_token,
+      "integrations.googleCalendar.refreshToken": tokens.refresh_token ?? null,
+      "integrations.googleCalendar.connectedAt":  new Date(),
+      "integrations.googleCalendar.calendarId":   "primary",
+    });
+
+    return { success: true };
+  }
+);
+
+// ─── onAppointmentConfirmed ───────────────────────────────────────────────────
+
+/**
+ * Firestore trigger: fires whenever an appointment document is updated.
+ * When the status transitions to "confirmed" and the artist has Google Calendar
+ * connected, this function:
+ *   1. Fetches the artist's stored tokens (refresh if expired)
+ *   2. Looks up the slot to get the start/end times
+ *   3. Creates a Google Calendar event
+ *   4. Writes the calendarEventId back to the appointment document
+ */
+export const onAppointmentConfirmed = onDocumentUpdated(
+  { document: "appointments/{appointmentId}", secrets: [googleCalendarClientId, googleCalendarSecret] },
+  async (event) => {
+    const before = event.data?.before.data();
+    const after  = event.data?.after.data();
+
+    // Only fire when transitioning to "confirmed"
+    if (!before || !after) return;
+    if (before.status === "confirmed" || after.status !== "confirmed") return;
+    // Skip if calendar event already created
+    if (after.calendarEventId) return;
+
+    const { artistId, slotId, clientName, tattooDescription } = after;
+
+    // Fetch artist profile to get Google Calendar tokens
+    const db = getFirestore();
+    const artistSnap = await db.collection("users").doc(artistId).get();
+    const artist = artistSnap.data();
+    const gcal = artist?.integrations?.googleCalendar;
+
+    if (!gcal?.connected || !gcal?.accessToken) return; // Calendar not connected
+
+    // Fetch the slot for start/end times
+    const slotSnap = await db.collection("slots").doc(slotId).get();
+    const slot = slotSnap.data();
+    if (!slot) return;
+
+    const startTime: Date = slot.startTime?.toDate?.() ?? new Date(slot.startTime);
+    const endTime:   Date = slot.endTime?.toDate?.()   ?? new Date(slot.endTime);
+
+    // Get a valid access token (refresh if needed)
+    let accessToken: string = gcal.accessToken;
+    try {
+      accessToken = await getValidAccessToken(
+        gcal.accessToken,
+        gcal.refreshToken,
+        artistId,
+        googleCalendarClientId.value(),
+        googleCalendarSecret.value()
+      );
+    } catch {
+      // Token refresh failed — skip silently (artist can reconnect)
+      return;
+    }
+
+    // Build the calendar event
+    const event_ = {
+      summary:     `Tattoo Session — ${clientName}`,
+      description: tattooDescription ? `Tattoo: ${tattooDescription}` : undefined,
+      start: { dateTime: startTime.toISOString() },
+      end:   { dateTime: endTime.toISOString() },
+      reminders: {
+        useDefault: false,
+        overrides: [
+          { method: "popup", minutes: 60 },
+          { method: "email", minutes: 1440 },
+        ],
+      },
+    };
+
+    const calRes = await fetch(
+      `https://www.googleapis.com/calendar/v3/calendars/${gcal.calendarId ?? "primary"}/events`,
+      {
+        method:  "POST",
+        headers: {
+          Authorization:  `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(event_),
+      }
+    );
+
+    if (!calRes.ok) return; // Log failure silently; don't block the confirmation
+
+    const calData = await calRes.json() as { id: string };
+
+    // Write the event ID back so the client can link to it
+    await event.data!.after.ref.update({ calendarEventId: calData.id });
+  }
+);
+
+/**
+ * Refreshes an expired Google Calendar access token using the stored refresh
+ * token and persists the new access token to Firestore.
+ */
+async function getValidAccessToken(
+  currentToken: string,
+  refreshToken: string | null,
+  artistId: string,
+  clientId: string,
+  clientSecret: string
+): Promise<string> {
+  // Quick validity check — try a lightweight API call
+  const checkRes = await fetch(
+    "https://www.googleapis.com/oauth2/v1/tokeninfo?access_token=" + currentToken
+  );
+  if (checkRes.ok) return currentToken; // Still valid
+
+  if (!refreshToken) throw new Error("No refresh token stored.");
+
+  const body = new URLSearchParams({
+    client_id:     clientId,
+    client_secret: clientSecret,
+    refresh_token: refreshToken,
+    grant_type:    "refresh_token",
+  });
+
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method:  "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body:    body.toString(),
+  });
+
+  if (!res.ok) throw new Error("Token refresh failed.");
+
+  const tokens = await res.json() as { access_token: string };
+
+  // Persist the fresh token
+  await getFirestore()
+    .collection("users")
+    .doc(artistId)
+    .update({ "integrations.googleCalendar.accessToken": tokens.access_token });
+
+  return tokens.access_token;
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

@@ -23,6 +23,7 @@ import {
   Modal,
   ScrollView,
   TextInput,
+  ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useForm, Controller } from "react-hook-form";
@@ -30,8 +31,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Button, Badge, EmptyState, ProgressBar } from "@components/ui";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { getArtistPortfolio, createPortfolioPost } from "@services/firebase/firestore";
+import { useQueryClient } from "@tanstack/react-query";
+import { createPortfolioPost } from "@services/firebase/firestore";
+import { useArtistPortfolio } from "@hooks/usePortfolio";
 import { queryKeys } from "@config/queryClient";
 import { useMediaUpload } from "@hooks/useMediaUpload";
 import { useGamification } from "@hooks/useGamification";
@@ -71,11 +73,13 @@ export default function PortfolioScreen() {
   const [selectedStyles, setSelectedStyles] = useState<TattooStyle[]>([]);
   const [isPublic, setIsPublic] = useState(true);
 
-  const { data: posts } = useQuery({
-    queryKey: queryKeys.artistPortfolio(artist?.id ?? ""),
-    queryFn: () => getArtistPortfolio(artist!.id),
-    enabled: !!artist?.id,
-  });
+  const {
+    data: portfolioPages,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useArtistPortfolio(artist?.id);
+  const posts = portfolioPages?.pages.flatMap((p) => p.data);
 
   const { control, handleSubmit, reset, formState: { errors } } = useForm<UploadForm>({
     resolver: zodResolver(uploadSchema),
@@ -179,6 +183,9 @@ export default function PortfolioScreen() {
           keyExtractor={(item) => item.id}
           numColumns={3}
           contentContainerStyle={{ paddingBottom: 20 }}
+          onEndReached={() => { if (hasNextPage && !isFetchingNextPage) fetchNextPage(); }}
+          onEndReachedThreshold={0.4}
+          ListFooterComponent={isFetchingNextPage ? <ActivityIndicator color="#9333ea" style={{ marginVertical: 12 }} /> : null}
           renderItem={({ item: post }) => (
             <TouchableOpacity style={{ width: THUMB, height: THUMB, padding: 1 }}>
               <Image
