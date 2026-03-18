@@ -13,7 +13,7 @@
  * - Name/city search → client-side instant filter
  */
 
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -22,6 +22,7 @@ import {
   TouchableOpacity,
   ScrollView,
   RefreshControl,
+  ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -50,14 +51,24 @@ export default function ExploreScreen() {
   const [cityFilter, setCityFilter] = useState<string | undefined>(undefined);
   const [cityInput, setCityInput] = useState("");
 
-  const { data: artists, isLoading, refetch, isRefetching } = useExploreArtists(
+  const {
+    data,
+    isLoading,
+    refetch,
+    isRefetching,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useExploreArtists(
     selectedStyle || cityFilter
       ? { style: selectedStyle, city: cityFilter }
       : undefined
   );
 
+  const artists = data?.pages.flatMap((p) => p.data) ?? [];
+
   // Client-side filter by name (city is already filtered server-side when cityFilter is set)
-  const filtered = artists?.filter((a) => {
+  const filtered = artists.filter((a) => {
     if (!searchQuery) return true;
     const q = searchQuery.toLowerCase();
     return (
@@ -65,6 +76,10 @@ export default function ExploreScreen() {
       a.baseCity.toLowerCase().includes(q)
     );
   });
+
+  const onEndReached = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const applyCity = (city: string) => {
     const trimmed = city.trim();
@@ -267,6 +282,13 @@ export default function ExploreScreen() {
               onRefresh={refetch}
               tintColor="#9333ea"
             />
+          }
+          onEndReached={onEndReached}
+          onEndReachedThreshold={0.3}
+          ListFooterComponent={
+            isFetchingNextPage
+              ? <ActivityIndicator color="#9333ea" style={{ marginVertical: 16 }} />
+              : null
           }
           ListEmptyComponent={
             <EmptyState

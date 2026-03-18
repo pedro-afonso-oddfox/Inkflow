@@ -97,7 +97,7 @@ export default function SlotsScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["top"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
       {/* Header */}
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16 }}>
         <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800" }}>

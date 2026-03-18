@@ -132,7 +132,7 @@ export default function ClientDetailScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["top"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 20 }}>
           <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>

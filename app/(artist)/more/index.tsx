@@ -18,7 +18,7 @@ export default function MoreScreen() {
   const artist = useAuthStore(selectArtistProfile);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["top"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
       <ScrollView contentContainerStyle={{ padding: 16 }}>
         {/* Profile summary */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 28 }}>

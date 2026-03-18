@@ -135,7 +135,7 @@ export default function ArtistSettingsScreen() {
   const connectedCount = Object.values(artist.integrations).filter((i) => i.connected).length;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["top"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800", marginBottom: 24 }}>
           Settings

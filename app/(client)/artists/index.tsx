@@ -64,11 +64,13 @@ export default function ClientBrowseArtistsScreen() {
   );
   const [searchQuery, setSearchQuery] = useState("");
 
-  const { data: artists, isLoading, refetch, isRefetching } = useExploreArtists(
+  const { data, isLoading, refetch, isRefetching } = useExploreArtists(
     selectedStyle ? { style: selectedStyle } : undefined
   );
 
-  const filtered = artists?.filter((a) => {
+  const artists = data?.pages.flatMap((p) => p.data) ?? [];
+
+  const filtered = artists.filter((a) => {
     if (!searchQuery) return true;
     const q = searchQuery.toLowerCase();
     return (

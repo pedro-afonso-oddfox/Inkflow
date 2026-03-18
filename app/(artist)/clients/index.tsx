@@ -5,35 +5,53 @@
  * Tapping a client opens their full record.
  */
 
-import React from "react";
+import React, { useCallback } from "react";
 import {
-  View, Text, FlatList, TouchableOpacity, TextInput, RefreshControl,
+  View, Text, FlatList, TouchableOpacity, TextInput, RefreshControl, ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Avatar, Badge, EmptyState } from "@components/ui";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { getArtistClients } from "@services/firebase/firestore";
 import { queryKeys } from "@config/queryClient";
 import { ClientRecord } from "@/types/models";
 import { format } from "date-fns";
+import { QueryDocumentSnapshot } from "firebase/firestore";
 
 export default function ClientsScreen() {
   const artist = useAuthStore(selectArtistProfile);
   const [search, setSearch] = useState("");
 
-  const { data: clients, isLoading, refetch, isRefetching } = useQuery({
+  const {
+    data,
+    isLoading,
+    refetch,
+    isRefetching,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
     queryKey: queryKeys.clientRecords(artist?.id ?? ""),
-    queryFn: () => getArtistClients(artist!.id),
+    queryFn: ({ pageParam }) =>
+      getArtistClients(artist!.id, pageParam as QueryDocumentSnapshot | null),
+    initialPageParam: null as QueryDocumentSnapshot | null,
+    getNextPageParam: (lastPage) => lastPage.hasMore ? lastPage.lastDoc : undefined,
     enabled: !!artist?.id,
   });
 
-  const filtered = clients?.filter((c) =>
+  const clients = data?.pages.flatMap((p) => p.data) ?? [];
+
+  const filtered = clients.filter((c) =>
     c.clientName.toLowerCase().includes(search.toLowerCase()) ||
     c.clientEmail.toLowerCase().includes(search.toLowerCase())
-  ) ?? [];
+  );
+
+  const onEndReached = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   function renderClient({ item: client }: { item: ClientRecord }) {
     return (
@@ -76,7 +94,7 @@ export default function ClientsScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["top"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
       <View style={{ padding: 16 }}>
         <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800", marginBottom: 16 }}>
           Clients
@@ -98,6 +116,13 @@ export default function ClientsScreen() {
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20 }}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor="#9333ea" />}
+        onEndReached={onEndReached}
+        onEndReachedThreshold={0.3}
+        ListFooterComponent={
+          isFetchingNextPage
+            ? <ActivityIndicator color="#9333ea" style={{ marginVertical: 16 }} />
+            : null
+        }
         ListEmptyComponent={
           isLoading ? null : (
             <EmptyState

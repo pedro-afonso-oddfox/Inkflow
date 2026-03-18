@@ -41,7 +41,7 @@ export default function ArtistInboxScreen() {
   const totalUnread = conversations.reduce((sum, c) => sum + c.unreadCountArtist, 0);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["top"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
       {/* Header */}
       <View style={{ padding: 16 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>

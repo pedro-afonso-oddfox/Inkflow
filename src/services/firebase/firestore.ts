@@ -28,10 +28,12 @@ import {
   where,
   orderBy,
   limit,
+  startAfter,
   onSnapshot,
   serverTimestamp,
   Timestamp,
   QueryConstraint,
+  QueryDocumentSnapshot,
   runTransaction,
   increment,
 } from "firebase/firestore";
@@ -52,6 +54,14 @@ import {
   Review,
 } from "@/types/models";
 import { PAGE_SIZE } from "@utils/constants";
+
+// ─── Pagination ───────────────────────────────────────────────────────────────
+
+export interface PageResult<T> {
+  data: T[];
+  hasMore: boolean;
+  lastDoc: QueryDocumentSnapshot | null;
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -116,12 +126,13 @@ export async function updateClientProfile(
 
 /**
  * Fetches a page of artist profiles for the explore feed.
- * Uses Firestore queries with optional filters.
+ * Pass `after` (the last QueryDocumentSnapshot from the previous page) to get the next page.
  */
 export async function getExploreArtists(
   filters?: { style?: string; city?: string },
+  after?: QueryDocumentSnapshot | null,
   pageSize = PAGE_SIZE
-): Promise<ArtistProfile[]> {
+): Promise<PageResult<ArtistProfile>> {
   const constraints: QueryConstraint[] = [
     where("role", "==", "artist"),
     where("isAcceptingRequests", "==", true),
@@ -134,12 +145,18 @@ export async function getExploreArtists(
   if (filters?.city) {
     constraints.push(where("baseCity", "==", filters.city));
   }
+  if (after) {
+    constraints.push(startAfter(after));
+  }
 
   const q = query(collection(db, "users"), ...constraints);
   const snap = await getDocs(q);
   const artists = snap.docs.map((d) => normalizeDoc<ArtistProfile>(d.id, d.data()));
-  // Sort by gamification level client-side to avoid requiring a composite index
-  return artists.sort((a, b) => (b.gamification?.level ?? 0) - (a.gamification?.level ?? 0));
+  return {
+    data: artists,
+    hasMore: snap.docs.length === pageSize,
+    lastDoc: snap.docs[snap.docs.length - 1] ?? null,
+  };
 }
 
 // ─── Portfolio Posts ──────────────────────────────────────────────────────────
@@ -321,19 +338,27 @@ export async function updateAppointmentStatus(
 // ─── Client Records (CRM) ─────────────────────────────────────────────────────
 
 export async function getArtistClients(
-  artistId: string
-): Promise<ClientRecord[]> {
-  const q = query(
-    collection(db, "clientRecords"),
-    where("artistId", "==", artistId)
-  );
+  artistId: string,
+  after?: QueryDocumentSnapshot | null,
+  pageSize = PAGE_SIZE
+): Promise<PageResult<ClientRecord>> {
+  const constraints: QueryConstraint[] = [
+    where("artistId", "==", artistId),
+    orderBy("lastSessionDate", "desc"),
+    limit(pageSize),
+  ];
+  if (after) {
+    constraints.push(startAfter(after));
+  }
+
+  const q = query(collection(db, "clientRecords"), ...constraints);
   const snap = await getDocs(q);
   const records = snap.docs.map((d) => normalizeDoc<ClientRecord>(d.id, d.data()));
-  return records.sort((a, b) => {
-    const aDate = a.lastSessionDate ? new Date(a.lastSessionDate).getTime() : 0;
-    const bDate = b.lastSessionDate ? new Date(b.lastSessionDate).getTime() : 0;
-    return bDate - aDate;
-  });
+  return {
+    data: records,
+    hasMore: snap.docs.length === pageSize,
+    lastDoc: snap.docs[snap.docs.length - 1] ?? null,
+  };
 }
 
 export async function getClientRecord(

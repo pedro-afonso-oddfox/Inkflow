@@ -149,10 +149,11 @@ export default function MapScreen() {
 
   // ── InkFlow data ──────────────────────────────────────────────────────────
 
-  const { data: artists = [], isLoading: artistsLoading } = useQuery({
+  const { data: artistsResult, isLoading: artistsLoading } = useQuery({
     queryKey: queryKeys.exploreArtists({}),
     queryFn: () => getExploreArtists(),
   });
+  const artists = artistsResult?.data ?? [];
 
   const { data: trips = [], isLoading: tripsLoading } = useQuery({
     queryKey: ["publicTrips"],

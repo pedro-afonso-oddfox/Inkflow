@@ -14,7 +14,7 @@
  * `{ data, isLoading, error }` — no useState, no useEffect needed!
  */
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getArtistProfile,
   updateArtistProfile,
@@ -22,6 +22,7 @@ import {
 } from "@services/firebase/firestore";
 import { queryKeys } from "@config/queryClient";
 import { ArtistProfile } from "@/types/models";
+import { QueryDocumentSnapshot } from "firebase/firestore";
 
 export function useArtistProfile(artistId: string | undefined) {
   return useQuery({
@@ -52,9 +53,12 @@ export function useUpdateArtistProfile() {
 }
 
 export function useExploreArtists(filters?: { style?: string; city?: string }) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: queryKeys.exploreArtists(filters),
-    queryFn: () => getExploreArtists(filters),
-    staleTime: 1000 * 60 * 2, // Re-fetch after 2 minutes
+    queryFn: ({ pageParam }) =>
+      getExploreArtists(filters, pageParam as QueryDocumentSnapshot | null),
+    initialPageParam: null as QueryDocumentSnapshot | null,
+    getNextPageParam: (lastPage) => lastPage.hasMore ? lastPage.lastDoc : undefined,
+    staleTime: 1000 * 60 * 2,
   });
 }

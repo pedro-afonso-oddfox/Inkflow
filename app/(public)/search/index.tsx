@@ -20,11 +20,13 @@ const POPULAR_STYLES = [
 export default function SearchScreen() {
   const [query, setQuery] = useState("");
   const [selectedStyle, setSelectedStyle] = useState<TattooStyle | undefined>();
-  const { data: artists, isLoading } = useExploreArtists(
+  const { data, isLoading } = useExploreArtists(
     selectedStyle ? { style: selectedStyle } : undefined
   );
 
-  const filtered = artists?.filter((a) => {
+  const artists = data?.pages.flatMap((p) => p.data) ?? [];
+
+  const filtered = artists.filter((a) => {
     if (!query) return true;
     const q = query.toLowerCase();
     return a.displayName.toLowerCase().includes(q) || a.baseCity.toLowerCase().includes(q);

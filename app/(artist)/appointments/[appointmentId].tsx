@@ -124,7 +124,7 @@ export default function AppointmentDetailScreen() {
 
   if (isLoading || !req) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["top"]}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
         <TouchableOpacity onPress={() => router.back()} style={{ padding: 16 }}>
           <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>
         </TouchableOpacity>
@@ -139,7 +139,7 @@ export default function AppointmentDetailScreen() {
   const isPending = req.status === AppointmentStatus.REQUESTED;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["top"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
       {/* Header */}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16 }}>
         <TouchableOpacity onPress={() => router.back()}>
