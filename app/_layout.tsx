@@ -17,8 +17,8 @@
  * 📖 Think of this file as the "traffic cop" of the app.
  */
 
-import React, { useEffect } from "react";
-import { View, ActivityIndicator, StatusBar } from "react-native";
+import React, { useEffect, Component, ReactNode } from "react";
+import { View, ActivityIndicator, StatusBar, Text, TouchableOpacity } from "react-native";
 import { Stack, router, useSegments } from "expo-router";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -29,6 +29,47 @@ import { useAuthStore } from "@stores/authStore";
 import { subscribeToAuthChanges, fetchUserProfile, getUserRoles } from "@services/firebase/auth";
 import { useNotifications } from "@hooks/useNotifications";
 import { UserRole } from "@/types/models";
+
+// ─── Error Boundary ────────────────────────────────────────────────────────────
+
+/**
+ * Catches unhandled render errors so the app shows a recoverable screen
+ * instead of crashing to a blank white/black display.
+ * Class component required — hooks cannot catch render errors.
+ */
+class ErrorBoundary extends Component<
+  { children: ReactNode },
+  { error: Error | null }
+> {
+  state = { error: null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <View style={{ flex: 1, backgroundColor: "#0D0D0D", alignItems: "center", justifyContent: "center", padding: 32 }}>
+          <Text style={{ fontSize: 40, marginBottom: 16 }}>⚠️</Text>
+          <Text style={{ color: "#FAFAFA", fontSize: 18, fontWeight: "700", marginBottom: 8, textAlign: "center" }}>
+            Something went wrong
+          </Text>
+          <Text style={{ color: "#A3A3A3", fontSize: 14, textAlign: "center", marginBottom: 32 }}>
+            The app encountered an unexpected error.
+          </Text>
+          <TouchableOpacity
+            onPress={() => this.setState({ error: null })}
+            style={{ backgroundColor: "#9333ea", borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 }}
+          >
+            <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700" }}>Try again</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 // ─── Auth Guard ────────────────────────────────────────────────────────────────
 
@@ -150,6 +191,7 @@ export default function RootLayout() {
   useNotifications();
 
   return (
+    <ErrorBoundary>
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
@@ -175,5 +217,6 @@ export default function RootLayout() {
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
+    </ErrorBoundary>
   );
 }

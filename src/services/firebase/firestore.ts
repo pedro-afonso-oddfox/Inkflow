@@ -167,7 +167,8 @@ export async function getArtistPortfolio(
   const q = query(
     collection(db, "portfolioPosts"),
     where("artistId", "==", artistId),
-    where("isPublic", "==", true)
+    where("isPublic", "==", true),
+    limit(100)
   );
   const snap = await getDocs(q);
   const posts = snap.docs.map((d) => normalizeDoc<PortfolioPost>(d.id, d.data()));
@@ -229,7 +230,8 @@ export async function updateSlot(
 export async function getArtistTrips(artistId: string): Promise<Trip[]> {
   const q = query(
     collection(db, "trips"),
-    where("artistId", "==", artistId)
+    where("artistId", "==", artistId),
+    limit(200)
   );
   const snap = await getDocs(q);
   const trips = snap.docs.map((d) => normalizeDoc<Trip>(d.id, d.data()));
@@ -282,11 +284,12 @@ export async function getClientAppointments(
 ): Promise<AppointmentRequest[]> {
   const q = query(
     collection(db, "appointments"),
-    where("clientId", "==", clientId)
+    where("clientId", "==", clientId),
+    orderBy("createdAt", "desc"),
+    limit(100)
   );
   const snap = await getDocs(q);
-  const appointments = snap.docs.map((d) => normalizeDoc<AppointmentRequest>(d.id, d.data()));
-  return appointments.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  return snap.docs.map((d) => normalizeDoc<AppointmentRequest>(d.id, d.data()));
 }
 
 export async function createAppointmentRequest(
@@ -430,14 +433,15 @@ export async function getOrCreateConversation(
   artistAvatarUrl: string | null,
   clientAvatarUrl: string | null
 ): Promise<string> {
-  // Look for an existing conversation — single-field query to avoid needing a composite index
+  // Look for an existing conversation between this exact artist+client pair.
   const q = query(
     collection(db, "conversations"),
-    where("clientId", "==", clientId)
+    where("artistId", "==", artistId),
+    where("clientId", "==", clientId),
+    limit(1)
   );
   const snap = await getDocs(q);
-  const existing = snap.docs.find((d) => d.data().artistId === artistId);
-  if (existing) return existing.id;
+  if (!snap.empty) return snap.docs[0].id;
 
   // Create a new one
   const ref = await addDoc(collection(db, "conversations"), {
@@ -534,29 +538,36 @@ export async function sendMessage(
 export async function createReview(
   review: Omit<Review, "id" | "createdAt">
 ): Promise<string> {
-  // 1. Write the review
-  const docRef = await addDoc(collection(db, "reviews"), {
-    ...review,
-    createdAt: serverTimestamp(),
+  // Deterministic ID: one review per (clientId, appointmentId).
+  // A second attempt becomes an update(), which Firestore rules block — free
+  // server-side duplicate prevention without an extra read.
+  const reviewId = `${review.clientId}_${review.appointmentId}`;
+  const reviewRef = doc(db, "reviews", reviewId);
+  const artistRef = doc(db, "users", review.artistId);
+
+  await runTransaction(db, async (tx) => {
+    const artistSnap = await tx.get(artistRef);
+
+    // Write the review atomically with the rating update so neither can succeed
+    // independently (prevents stale-read race conditions on averageRating).
+    tx.set(reviewRef, { ...review, createdAt: serverTimestamp() });
+
+    if (artistSnap.exists()) {
+      const data = artistSnap.data();
+      const currentCount = data.stats?.reviewCount ?? 0;
+      const currentAvg = data.stats?.averageRating ?? 0;
+      const newCount = currentCount + 1;
+      const newAvg = ((currentAvg * currentCount) + review.rating) / newCount;
+
+      tx.update(artistRef, {
+        "stats.averageRating": Math.round(newAvg * 10) / 10,
+        "stats.reviewCount": newCount,
+        updatedAt: serverTimestamp(),
+      });
+    }
   });
 
-  // 2. Recalculate and update artist averageRating
-  const artistSnap = await getDoc(doc(db, "users", review.artistId));
-  if (artistSnap.exists()) {
-    const data = artistSnap.data();
-    const currentCount = data.stats?.reviewCount ?? 0;
-    const currentAvg = data.stats?.averageRating ?? 0;
-    const newCount = currentCount + 1;
-    const newAvg = ((currentAvg * currentCount) + review.rating) / newCount;
-
-    await updateDoc(doc(db, "users", review.artistId), {
-      "stats.averageRating": Math.round(newAvg * 10) / 10,
-      "stats.reviewCount": newCount,
-      updatedAt: serverTimestamp(),
-    });
-  }
-
-  return docRef.id;
+  return reviewId;
 }
 
 export async function getArtistReviews(artistId: string): Promise<Review[]> {

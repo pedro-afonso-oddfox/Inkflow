@@ -1,0 +1,77 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // ─── Helper ───────────────────────────────────────────────────────────────
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return request.auth.uid == uid;
+    }
+
+    // Max file size: 10 MB for images, 100 MB for videos
+    function isValidImage() {
+      return request.resource.size <= 10 * 1024 * 1024 &&
+             request.resource.contentType.matches('image/.*');
+    }
+
+    function isValidVideo() {
+      return request.resource.size <= 100 * 1024 * 1024 &&
+             request.resource.contentType.matches('video/.*');
+    }
+
+    function isValidMedia() {
+      return isValidImage() || isValidVideo();
+    }
+
+    // ─── Avatars & cover images ───────────────────────────────────────────────
+    // Path: avatars/{userId}/profile.jpg  or  avatars/{userId}/cover.jpg
+
+    match /avatars/{userId}/{fileName} {
+      allow read: if true; // Public — used in explore feed and profile cards
+      allow write: if isSignedIn() && isOwner(userId) && isValidImage();
+      allow delete: if isSignedIn() && isOwner(userId);
+    }
+
+    // ─── Portfolio posts ──────────────────────────────────────────────────────
+    // Path: portfolio/{artistId}/{fileName}
+
+    match /portfolio/{artistId}/{fileName} {
+      allow read: if true; // Public — visible on artist profiles
+      allow write: if isSignedIn() && isOwner(artistId) && isValidMedia();
+      allow delete: if isSignedIn() && isOwner(artistId);
+    }
+
+    // ─── Client media (CRM) ───────────────────────────────────────────────────
+    // Path: clientMedia/{artistId}/{clientId}/{mediaId}
+    // Private: only the artist (owner of the record) can read/write
+
+    match /clientMedia/{artistId}/{clientId}/{mediaId} {
+      allow read: if isSignedIn() && (isOwner(artistId) || isOwner(clientId));
+      allow write: if isSignedIn() && isOwner(artistId) && isValidMedia();
+      allow delete: if isSignedIn() && isOwner(artistId);
+    }
+
+    // ─── Trip banners ─────────────────────────────────────────────────────────
+    // Path: trips/{tripId}/banner
+
+    match /trips/{tripId}/{fileName} {
+      allow read: if true; // Public — shown on public map and trip cards
+      // Write allowed to any signed-in user who uploaded the trip.
+      // We can't verify artistId here without a Firestore lookup, so we
+      // rely on Firestore rules to enforce trip ownership on the doc itself.
+      allow write: if isSignedIn() && isValidImage();
+      allow delete: if isSignedIn();
+    }
+
+    // ─── Deny everything else ─────────────────────────────────────────────────
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

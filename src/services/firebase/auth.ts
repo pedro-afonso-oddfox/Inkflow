@@ -102,19 +102,15 @@ export async function registerArtist(
   baseCity: string,
   baseCountry: string
 ): Promise<ArtistProfile> {
-  console.log("[registerArtist] Starting registration for:", email);
   const { user, isNew } = await resolveAuthUser(email, password);
-  console.log("[registerArtist] Auth user resolved:", user.uid, "isNew:", isNew);
 
   if (isNew) {
-    console.log("[registerArtist] Updating profile with displayName");
     await updateProfile(user, { displayName });
   }
 
   // Guard: prevent overwriting an existing artist profile
   const existing = await getDoc(doc(db, "users", user.uid));
   if (existing.exists() && existing.data().role === UserRole.ARTIST) {
-    console.log("[registerArtist] Artist profile already exists");
     throw Object.assign(
       new Error("You already have an artist account with this email."),
       { code: "app/role-already-exists" }
@@ -186,9 +182,7 @@ export async function registerArtist(
     slug: generateSlug(displayName),
   };
 
-  console.log("[registerArtist] Writing profile to Firestore");
   await setDoc(doc(db, "users", user.uid), artistProfile);
-  console.log("[registerArtist] Profile written successfully");
 
   // Embed role in auth token so Firestore rules skip the doc read
   await applyRoleClaim(user, "artist");

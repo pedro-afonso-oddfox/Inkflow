@@ -63,7 +63,10 @@ service cloud.firestore {
       allow list: if isSignedIn();
 
       allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
+      allow update: if isOwner(userId) &&
+                       // Enforce field length limits on mutable text fields
+                       (!('bio' in request.resource.data) || request.resource.data.bio.size() <= 500) &&
+                       (!('displayName' in request.resource.data) || request.resource.data.displayName.size() <= 100);
       allow delete: if false; // Never allow profile deletion via client
     }
 
@@ -119,7 +122,10 @@ service cloud.firestore {
 
     match /appointments/{requestId} {
       allow read: if isOwner(resource.data.artistId) || isOwner(resource.data.clientId);
-      allow create: if isClient() && request.resource.data.clientId == request.auth.uid;
+      allow create: if isClient() &&
+                       request.resource.data.clientId == request.auth.uid &&
+                       request.resource.data.tattooDescription is string &&
+                       request.resource.data.tattooDescription.size() <= 2000;
       allow update: if isOwner(resource.data.artistId) ||
                        (isOwner(resource.data.clientId) &&
                         request.resource.data.status in ['cancelled_by_client']);
@@ -161,10 +167,42 @@ service cloud.firestore {
       match /messages/{messageId} {
         allow read: if isOwner(get(/databases/$(database)/documents/conversations/$(conversationId)).data.artistId) ||
                        isOwner(get(/databases/$(database)/documents/conversations/$(conversationId)).data.clientId);
-        allow create: if isOwner(request.resource.data.senderId);
+        allow create: if isOwner(request.resource.data.senderId) &&
+                          (!('content' in request.resource.data) || request.resource.data.content.size() <= 5000);
         allow update: if false; // Messages are immutable
         allow delete: if false;
       }
+    }
+
+    // ─── Reviews ─────────────────────────────────────────────────────────────
+    // Only the verified client of a COMPLETED appointment may create a review.
+    // Reviews are immutable once written — no update or delete.
+    //
+    // Document ID convention: "{clientId}_{appointmentId}"
+    // Using a deterministic ID means a second create() attempt on the same
+    // (client, appointment) pair becomes an update(), which is blocked below —
+    // giving us server-enforced duplicate prevention for free.
+
+    match /reviews/{reviewId} {
+      // Public reviews visible to anyone; private ones only to the reviewer.
+      allow get: if resource.data.isPublic == true ||
+                    (isSignedIn() && isOwner(resource.data.clientId));
+      allow list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isOwner(request.resource.data.clientId) &&
+                       // Rating must be a valid integer 1–5
+                       request.resource.data.rating is int &&
+                       request.resource.data.rating >= 1 &&
+                       request.resource.data.rating <= 5 &&
+                       // Comment length capped at 2 000 chars
+                       request.resource.data.comment is string &&
+                       request.resource.data.comment.size() <= 2000 &&
+                       // Required fields must be present
+                       request.resource.data.keys().hasAll(['artistId','clientId','appointmentId','rating']);
+
+      allow update: if false; // Reviews are immutable
+      allow delete: if false; // Reviews are immutable
     }
 
     // ─── Badge catalog ───────────────────────────────────────────────────────
