@@ -16,7 +16,6 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  Modal,
 } from "react-native";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -53,7 +52,6 @@ export default function RegisterArtistScreen() {
   const [step, setStep] = useState(1);
   const [selectedStyles, setSelectedStyles] = useState<TattooStyle[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [debugError, setDebugError] = useState<string | null>(null);
   const { setUser } = useAuthStore();
 
   const {
@@ -108,7 +106,6 @@ export default function RegisterArtistScreen() {
       selectedStyles: selectedStyles,
     });
     setIsLoading(true);
-    setDebugError(null);
     try {
       console.log("[RegisterArtist] Starting registration for:", data.email);
       const profile = await registerArtist(
@@ -132,14 +129,8 @@ export default function RegisterArtistScreen() {
       console.log("[RegisterArtist] Auth store updated, navigating to dashboard");
       router.replace("/(artist)/dashboard");
     } catch (error: any) {
-      console.error("[RegisterArtist] Full error:", error);
+      console.error("[RegisterArtist] Registration error:", error);
       const errorMsg = error.message ?? error.code ?? "Unknown error";
-      setDebugError(JSON.stringify({
-        code: error.code,
-        message: error.message,
-        stack: error.stack?.split('\n')[0],
-      }, null, 2));
-      
       const message =
         error.code === "app/role-already-exists"
           ? error.message
@@ -160,67 +151,6 @@ export default function RegisterArtistScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
-      {/* ── Debug Error Display Modal ── */}
-      <Modal
-        visible={!!debugError}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setDebugError(null)}
-      >
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: "rgba(0,0,0,0.9)",
-            justifyContent: "center",
-            alignItems: "center",
-            padding: 16,
-          }}
-        >
-          <View
-            style={{
-              backgroundColor: "#1A1A1A",
-              borderRadius: 12,
-              padding: 20,
-              borderWidth: 1,
-              borderColor: "#ef4444",
-              maxHeight: "80%",
-            }}
-          >
-            <Text
-              style={{
-                color: "#ef4444",
-                fontSize: 16,
-                fontWeight: "700",
-                marginBottom: 12,
-              }}
-            >
-              🐛 Debug Error
-            </Text>
-            <ScrollView style={{ maxHeight: 300 }}>
-              <Text
-                style={{
-                  color: "#FAFAFA",
-                  fontSize: 12,
-                  fontFamily: "Courier New",
-                  lineHeight: 18,
-                }}
-              >
-                {debugError}
-              </Text>
-            </ScrollView>
-            <Button
-              variant="secondary"
-              size="md"
-              fullWidth
-              onPress={() => setDebugError(null)}
-              style={{ marginTop: 16 }}
-            >
-              Close
-            </Button>
-          </View>
-        </View>
-      </Modal>
-
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}

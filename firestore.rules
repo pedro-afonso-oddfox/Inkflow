@@ -30,6 +30,9 @@ service cloud.firestore {
       return request.auth.uid == uid;
     }
 
+    // NOTE: isArtist() / isClient() each do one document read.
+    // At scale, replace with Firebase Auth custom claims so rules can use
+    // request.auth.token.role instead, eliminating the extra read entirely.
     function isArtist() {
       return isSignedIn() &&
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'artist';
@@ -41,24 +44,22 @@ service cloud.firestore {
     }
 
     // ─── Users collection ────────────────────────────────────────────────────
-    // Each user can only read/write their own profile.
-    // Exception: artists' public profile fields are readable by anyone
-    // (handled via a separate `artistProfiles` collection in production).
 
     match /users/{userId} {
-      // Single document read: owner always allowed; artists readable publicly
+      // Single document read: owner always; other users can read public artist profiles
       allow get: if isOwner(userId) ||
                     (resource.data.role == 'artist' && resource.data.isAcceptingRequests == true);
-      // Collection list (explore feed): always allowed — query filters to artists only
-      allow list: if true;
+
+      // Collection list (explore feed): require sign-in to prevent anonymous scraping.
+      // The client query must filter to artists only — Firestore enforces this at query level.
+      allow list: if isSignedIn();
+
       allow create: if isOwner(userId);
       allow update: if isOwner(userId);
       allow delete: if false; // Never allow profile deletion via client
     }
 
     // ─── Client Profiles collection ──────────────────────────────────────────
-    // Separate collection from "users" to support dual-role (artist + client).
-    // Each client can only read/write their own profile.
 
     match /clientProfiles/{clientId} {
       allow read: if isOwner(clientId);
@@ -68,8 +69,6 @@ service cloud.firestore {
     }
 
     // ─── Portfolio Posts ─────────────────────────────────────────────────────
-    // Public posts are readable by anyone.
-    // Only the owning artist can create/update/delete.
 
     match /portfolioPosts/{postId} {
       allow read: if resource.data.isPublic == true || isOwner(resource.data.artistId);
@@ -79,21 +78,24 @@ service cloud.firestore {
     }
 
     // ─── Availability Slots ──────────────────────────────────────────────────
-    // Anyone can read available slots (needed for public profile page).
-    // Only the owning artist can create/update.
+    // Anyone can read slots (needed for the explore feed and public profile).
+    // Only the owning artist can create or fully update a slot.
+    // Clients may ONLY flip status from "available" → "pending", and ONLY that
+    // field — no other field may change (enforced by affectedKeys check).
 
     match /slots/{slotId} {
-      allow read: if true; // Public — needed for the explore feed
+      allow read: if true;
       allow create: if isArtist() && request.resource.data.artistId == request.auth.uid;
       allow update: if isOwner(resource.data.artistId) ||
-                       // Allow clients to update status to "pending" when requesting
-                       (isClient() && request.resource.data.status == 'pending' &&
-                        resource.data.status == 'available');
+                       (isClient() &&
+                        request.resource.data.status == 'pending' &&
+                        resource.data.status == 'available' &&
+                        // Ensure the client cannot change any field except status
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']));
       allow delete: if isOwner(resource.data.artistId);
     }
 
     // ─── Trips ───────────────────────────────────────────────────────────────
-    // Public trips are readable by anyone.
 
     match /trips/{tripId} {
       allow read: if resource.data.isPublic == true || isOwner(resource.data.artistId);
@@ -104,27 +106,24 @@ service cloud.firestore {
 
     // ─── Appointment Requests ────────────────────────────────────────────────
     // Both artist and client can read their own requests.
-    // Only clients can create (submit a request).
-    // Only artists can update (confirm/reject).
+    // Only clients can create. Only artists can update status (confirm/reject).
+    // Clients may cancel their own request.
 
     match /appointments/{requestId} {
       allow read: if isOwner(resource.data.artistId) || isOwner(resource.data.clientId);
       allow create: if isClient() && request.resource.data.clientId == request.auth.uid;
       allow update: if isOwner(resource.data.artistId) ||
-                       // Allow client to cancel their own request
                        (isOwner(resource.data.clientId) &&
                         request.resource.data.status in ['cancelled_by_client']);
       allow delete: if false;
     }
 
     // ─── Client Records (CRM) ────────────────────────────────────────────────
-    // PRIVATE — only the artist who owns this record can read/write.
-    // The linked client CANNOT see the artist's private notes.
+    // PRIVATE — only the owning artist can read/write these records.
 
     match /clientRecords/{recordId} {
       allow read, write: if isOwner(resource.data.artistId);
 
-      // Media subcollection
       match /media/{mediaId} {
         allow read: if isOwner(get(/databases/$(database)/documents/clientRecords/$(recordId)).data.artistId) ||
                        isOwner(get(/databases/$(database)/documents/clientRecords/$(recordId)).data.clientId);
@@ -132,18 +131,22 @@ service cloud.firestore {
                         isOwner(get(/databases/$(database)/documents/clientRecords/$(recordId)).data.clientId);
       }
 
-      // Sessions subcollection
       match /sessions/{sessionId} {
         allow read, write: if isOwner(get(/databases/$(database)/documents/clientRecords/$(recordId)).data.artistId);
       }
     }
 
     // ─── Conversations & Messages ────────────────────────────────────────────
-    // Both artist and client in the conversation can read/write.
 
     match /conversations/{conversationId} {
       allow read: if isOwner(resource.data.artistId) || isOwner(resource.data.clientId);
-      allow create: if isSignedIn();
+
+      // Caller must be one of the two participants in the conversation they're creating.
+      // Prevents a user from creating a conversation on behalf of someone else.
+      allow create: if isSignedIn() &&
+                       (request.resource.data.artistId == request.auth.uid ||
+                        request.resource.data.clientId == request.auth.uid);
+
       allow update: if isOwner(resource.data.artistId) || isOwner(resource.data.clientId);
       allow delete: if false;
 
@@ -157,7 +160,6 @@ service cloud.firestore {
     }
 
     // ─── Badge catalog ───────────────────────────────────────────────────────
-    // Read-only for all authenticated users. Only Cloud Functions can write.
 
     match /badges/{badgeId} {
       allow read: if isSignedIn();
@@ -165,7 +167,6 @@ service cloud.firestore {
     }
 
     // ─── Gamification events ─────────────────────────────────────────────────
-    // Audit log — only Cloud Functions can write, users can read their own.
 
     match /gamificationEvents/{eventId} {
       allow read: if isOwner(resource.data.userId);

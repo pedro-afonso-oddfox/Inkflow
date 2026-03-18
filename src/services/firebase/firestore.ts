@@ -32,6 +32,8 @@ import {
   serverTimestamp,
   Timestamp,
   QueryConstraint,
+  runTransaction,
+  increment,
 } from "firebase/firestore";
 import { db } from "./config";
 import {
@@ -273,16 +275,29 @@ export async function getClientAppointments(
 export async function createAppointmentRequest(
   request: Omit<AppointmentRequest, "id" | "createdAt" | "updatedAt">
 ): Promise<string> {
-  const docRef = await addDoc(collection(db, "appointments"), {
-    ...request,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
+  const slotRef = doc(db, "slots", request.slotId);
+  const appointmentRef = doc(collection(db, "appointments"));
+
+  await runTransaction(db, async (tx) => {
+    const slotSnap = await tx.get(slotRef);
+
+    if (!slotSnap.exists()) {
+      throw new Error("Slot not found.");
+    }
+    if (slotSnap.data().status !== SlotStatus.AVAILABLE) {
+      throw new Error("This slot is no longer available. Please choose another.");
+    }
+
+    // Both writes happen atomically — either both succeed or neither does.
+    tx.set(appointmentRef, {
+      ...request,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    tx.update(slotRef, { status: SlotStatus.PENDING });
   });
 
-  // Update the slot status to "pending"
-  await updateSlot(request.slotId, { status: SlotStatus.PENDING });
-
-  return docRef.id;
+  return appointmentRef.id;
 }
 
 export async function updateAppointmentStatus(
@@ -472,8 +487,8 @@ export async function sendMessage(
     lastMessageAt: serverTimestamp(),
     // Increment unread count for the OTHER party
     ...(message.senderRole === "artist"
-      ? { unreadCountClient: 1 } // simplified — in production use FieldValue.increment(1)
-      : { unreadCountArtist: 1 }),
+      ? { unreadCountClient: increment(1) }
+      : { unreadCountArtist: increment(1) }),
   });
 }
 
