@@ -32,8 +32,15 @@ import pt from "../locales/pt.json";
 // Detect device language — expo-localization returns an ordered list of
 // preferred locales (most preferred first). We take the language code
 // portion only (e.g., "pt-BR" → "pt").
-const deviceLocales = getLocales();
-const deviceLanguage = deviceLocales[0]?.languageCode ?? "en";
+// Wrapped in try/catch: the native module may not be available in older APKs
+// or during e2e tests running against a stale build.
+let deviceLanguage = "en";
+try {
+  const deviceLocales = getLocales();
+  deviceLanguage = deviceLocales[0]?.languageCode ?? "en";
+} catch {
+  // Fall back to English — harmless for e2e and old APK builds
+}
 
 const SUPPORTED = ["en", "pt"] as const;
 type SupportedLang = (typeof SUPPORTED)[number];

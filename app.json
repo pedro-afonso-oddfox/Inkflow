@@ -87,7 +87,15 @@
           "organization": "inkflow-5g",
           "project": "inkflow"
         }
-      ]
+      ],
+      [
+        "@stripe/stripe-react-native",
+        {
+          "merchantIdentifier": "merchant.com.inkflow",
+          "enableGooglePay": true
+        }
+      ],
+      "expo-localization"
     ],
     "experiments": {
       "typedRoutes": true
