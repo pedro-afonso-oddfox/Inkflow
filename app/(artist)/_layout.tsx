@@ -116,6 +116,7 @@ export default function ArtistLayout() {
         <Tabs.Screen name="inbox/[conversationId]" options={{ href: null }} />
         <Tabs.Screen name="trips/index" options={{ href: null }} />
         <Tabs.Screen name="badges/index" options={{ href: null }} />
+        <Tabs.Screen name="leaderboard/index" options={{ href: null }} />
         <Tabs.Screen name="settings/index" options={{ href: null }} />
         <Tabs.Screen name="settings/edit-profile" options={{ href: null }} />
         <Tabs.Screen name="settings/base-location" options={{ href: null }} />

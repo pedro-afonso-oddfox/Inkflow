@@ -42,4 +42,24 @@ describe('08 — Artist confirms incoming booking request', () => {
     // After dismissing the alert the badge in the header should read "Confirmed"
     await waitFor(element(by.text('Confirmed'))).toBeVisible().withTimeout(8_000);
   });
+
+  it('marks the appointment as complete', async () => {
+    // After confirming, the "Mark as Complete" button should be visible
+    try {
+      await waitFor(element(by.id('complete-appointment-btn')))
+        .toBeVisible()
+        .whileElement(by.id('appointment-detail-scroll'))
+        .scroll(300, 'down');
+    } catch {}
+    await waitFor(element(by.id('complete-appointment-btn'))).toBeVisible().withTimeout(10_000);
+    await element(by.id('complete-appointment-btn')).tap();
+    // Completion dialog — tap "Complete"
+    await waitFor(element(by.text('Complete'))).toBeVisible().withTimeout(5_000);
+    await element(by.text('Complete')).tap();
+    // Session complete alert — includes XP awarded message
+    await waitFor(element(by.text('🎨 Session Complete!'))).toBeVisible().withTimeout(15_000);
+    await element(by.text('OK')).tap();
+    // Status badge should now show "Done"
+    await waitFor(element(by.text('Done'))).toBeVisible().withTimeout(8_000);
+  });
 });

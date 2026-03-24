@@ -141,6 +141,35 @@ export default function BadgesScreen() {
           </View>
         )}
 
+        {/* Leaderboard link */}
+        <TouchableOpacity
+          onPress={() => router.push("/(artist)/leaderboard" as any)}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            backgroundColor: "#1A1A1A",
+            borderRadius: 12,
+            padding: 16,
+            borderWidth: 1,
+            borderColor: "#2E2E2E",
+            marginBottom: 24,
+          }}
+        >
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <Text style={{ fontSize: 24 }}>🏆</Text>
+            <View>
+              <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700" }}>
+                XP Leaderboard
+              </Text>
+              <Text style={{ color: "#525252", fontSize: 12 }}>
+                See how you rank vs. other artists
+              </Text>
+            </View>
+          </View>
+          <Text style={{ color: "#9333ea", fontSize: 18 }}>›</Text>
+        </TouchableOpacity>
+
         {/* How to earn XP */}
         <Text style={{ color: "#FAFAFA", fontSize: 17, fontWeight: "700", marginBottom: 12 }}>
           ⚡ How to Earn XP

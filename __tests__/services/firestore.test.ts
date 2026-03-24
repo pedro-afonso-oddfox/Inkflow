@@ -72,6 +72,7 @@ import {
   createReview,
   getArtistReviews,
   hasClientReviewedAppointment,
+  getLeaderboard,
 } from "../../src/services/firebase/firestore";
 
 beforeEach(() => {
@@ -327,5 +328,60 @@ describe("hasClientReviewedAppointment", () => {
     mockGetDocs.mockResolvedValue({ docs: [{ id: "review-1" }], empty: false });
     const result = await hasClientReviewedAppointment("client-1", "appt-1");
     expect(result).toBe(true);
+  });
+});
+
+// ─── Leaderboard tests ────────────────────────────────────────────────────────
+
+describe("getLeaderboard", () => {
+  it("returns an empty array when no artists exist", async () => {
+    mockGetDocs.mockResolvedValue({ docs: [] });
+    const entries = await getLeaderboard();
+    expect(entries).toEqual([]);
+  });
+
+  it("maps artist documents to LeaderboardEntry shape", async () => {
+    mockGetDocs.mockResolvedValue({
+      docs: [
+        {
+          id: "artist-1",
+          data: () => ({
+            displayName: "Alex Reyes",
+            avatarUrl: null,
+            gamification: { level: 3, totalXP: 1200, badges: [{ id: "b1" }, { id: "b2" }] },
+          }),
+        },
+      ],
+    });
+
+    const entries = await getLeaderboard();
+
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toEqual({
+      id: "artist-1",
+      displayName: "Alex Reyes",
+      avatarUrl: null,
+      level: 3,
+      totalXP: 1200,
+      badgeCount: 2,
+    });
+  });
+
+  it("queries users collection filtered by role=artist", async () => {
+    mockGetDocs.mockResolvedValue({ docs: [] });
+    await getLeaderboard();
+    expect(mockWhere).toHaveBeenCalledWith("role", "==", "artist");
+  });
+
+  it("orders by gamification.totalXP descending", async () => {
+    mockGetDocs.mockResolvedValue({ docs: [] });
+    await getLeaderboard();
+    expect(mockOrderBy).toHaveBeenCalledWith("gamification.totalXP", "desc");
+  });
+
+  it("limits to topN results", async () => {
+    mockGetDocs.mockResolvedValue({ docs: [] });
+    await getLeaderboard(5);
+    expect(mockLimit).toHaveBeenCalledWith(5);
   });
 });

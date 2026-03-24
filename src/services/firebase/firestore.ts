@@ -613,3 +613,33 @@ export async function hasClientReviewedAppointment(
   const snap = await getDocs(q);
   return !snap.empty;
 }
+
+export interface LeaderboardEntry {
+  id: string;
+  displayName: string;
+  avatarUrl: string | null;
+  level: number;
+  totalXP: number;
+  badgeCount: number;
+}
+
+export async function getLeaderboard(topN = 20): Promise<LeaderboardEntry[]> {
+  const q = query(
+    collection(db, "users"),
+    where("role", "==", "artist"),
+    orderBy("gamification.totalXP", "desc"),
+    limit(topN)
+  );
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => {
+    const data = d.data() as ArtistProfile;
+    return {
+      id: d.id,
+      displayName: data.displayName,
+      avatarUrl: data.avatarUrl ?? null,
+      level: data.gamification.level,
+      totalXP: data.gamification.totalXP,
+      badgeCount: data.gamification.badges.length,
+    };
+  });
+}

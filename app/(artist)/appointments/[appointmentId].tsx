@@ -21,6 +21,7 @@ import { useAuthStore, selectArtistProfile } from "@stores/authStore";
 import { useConfirmAppointment } from "@hooks/useSlots";
 import { useGamification } from "@hooks/useGamification";
 import { AppointmentStatus, SlotStatus } from "@/types/models";
+import { updateBookingStreak } from "@services/gamification";
 import {
   getArtistAppointmentRequests,
   updateAppointmentStatus,
@@ -59,7 +60,7 @@ export default function AppointmentDetailScreen() {
   const { appointmentId } = useLocalSearchParams<{ appointmentId: string }>();
   const artist = useAuthStore(selectArtistProfile);
   const confirmMutation = useConfirmAppointment();
-  const { award } = useGamification();
+  const { award, awardClient } = useGamification();
 
   // Load the appointment from the cached artist requests list
   const { data: req, isLoading, refetch } = useQuery({
@@ -90,7 +91,7 @@ export default function AppointmentDetailScreen() {
               artistId: artist!.id,
               slotId: req.slotId,
             });
-            award("COMPLETE_APPOINTMENT");
+            updateBookingStreak(artist!.id);
             showLocalNotification(
               "Booking Confirmed! 🎉",
               `${artist!.displayName} confirmed your appointment.`,
@@ -100,6 +101,27 @@ export default function AppointmentDetailScreen() {
             Alert.alert("✅ Confirmed!", `${req.clientName}'s appointment is confirmed.`);
           } catch {
             Alert.alert("Error", "Could not confirm. Please try again.");
+          }
+        },
+      },
+    ]);
+  };
+
+  const handleComplete = () => {
+    if (!req) return;
+    Alert.alert("Mark as Complete", `Mark this session with ${req.clientName} as done?`, [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Complete",
+        onPress: async () => {
+          try {
+            await updateAppointmentStatus(req.id, AppointmentStatus.COMPLETED);
+            award("COMPLETE_APPOINTMENT");
+            awardClient(req.clientId, "COMPLETE_SESSION", artist!.id);
+            refetch();
+            Alert.alert("🎨 Session Complete!", "Great work! XP has been awarded.");
+          } catch {
+            Alert.alert("Error", "Could not mark as complete. Please try again.");
           }
         },
       },
@@ -137,6 +159,9 @@ export default function AppointmentDetailScreen() {
 
   const meta = STATUS_META[req.status];
   const isPending = req.status === AppointmentStatus.REQUESTED;
+  const isConfirmed =
+    req.status === AppointmentStatus.CONFIRMED ||
+    req.status === AppointmentStatus.DEPOSIT_PAID;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
@@ -228,6 +253,17 @@ export default function AppointmentDetailScreen() {
                 ✕ Decline
               </Button>
             </>
+          )}
+          {isConfirmed && (
+            <Button
+              testID="complete-appointment-btn"
+              variant="primary"
+              size="lg"
+              fullWidth
+              onPress={handleComplete}
+            >
+              🎨 Mark as Complete
+            </Button>
           )}
           <Button
             variant="secondary"

@@ -17,7 +17,7 @@
 import { useCallback } from "react";
 import { Alert } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
-import { awardXP, updatePostingStreak, XPAwardResult } from "@services/gamification";
+import { awardXP, updatePostingStreak, awardClientLoyalty, XPAwardResult, ClientLoyaltyResult } from "@services/gamification";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
 import { fetchUserProfile } from "@services/firebase/auth";
 import { XP_REWARDS, LEVEL_TITLES } from "@utils/constants";
@@ -88,5 +88,33 @@ export function useGamification() {
     }
   }, [artist, award]);
 
-  return { award, recordPortfolioPost };
+  /**
+   * Award loyalty points to a client (e.g. after completing a session).
+   * Shows a level-up alert if the client levelled up.
+   */
+  const awardClient = useCallback(
+    async (
+      clientId: string,
+      event: Parameters<typeof awardClientLoyalty>[1],
+      artistId?: string
+    ): Promise<ClientLoyaltyResult | null> => {
+      try {
+        const result = await awardClientLoyalty(clientId, event, artistId);
+        if (result.leveledUp) {
+          Alert.alert(
+            "⭐ Client Level Up!",
+            `${clientId} reached Level ${result.newLevel}!\n\n+${result.pointsAwarded} pts`,
+            [{ text: "Nice!", style: "default" }]
+          );
+        }
+        return result;
+      } catch (err) {
+        console.error("[Gamification] Failed to award client loyalty:", err);
+        return null;
+      }
+    },
+    []
+  );
+
+  return { award, recordPortfolioPost, awardClient };
 }
