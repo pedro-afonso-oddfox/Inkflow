@@ -27,6 +27,12 @@
       ],
       "@config/*": [
         "src/config/*"
+      ],
+      "@theme": [
+        "src/theme/index.ts"
+      ],
+      "@theme/*": [
+        "src/theme/*"
       ]
     }
   },

@@ -10,6 +10,7 @@
  * - size: sm, md, lg
  * - loading state (shows spinner, disables press)
  * - icon support (left or right)
+ * - full accessibility (role, label, state)
  */
 
 import React from "react";
@@ -20,6 +21,7 @@ import {
   View,
   TouchableOpacityProps,
 } from "react-native";
+import { colors, spacing, radii, typography } from "@theme";
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 type ButtonSize = "sm" | "md" | "lg";
@@ -32,6 +34,10 @@ interface ButtonProps extends TouchableOpacityProps {
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
   fullWidth?: boolean;
+  /** Override the default accessibility label (defaults to button text). */
+  accessibilityLabel?: string;
+  /** Describes what happens when the button is pressed. */
+  accessibilityHint?: string;
 }
 
 export function Button({
@@ -45,59 +51,66 @@ export function Button({
   disabled,
   onPress,
   style,
+  accessibilityLabel,
+  accessibilityHint,
   ...props
 }: ButtonProps) {
   const isDisabled = disabled || isLoading;
 
   // ─── Style maps ──────────────────────────────────────────────────────────────
-  // 📖 We use plain style objects here instead of NativeWind className
-  // for the button because NativeWind has trouble with dynamic variant switching.
-  // For static components, className is great; for dynamic variants, inline styles work better.
-
   const containerStyles = {
     primary: {
-      backgroundColor: isDisabled ? "#6d28d9" : "#9333ea",
+      backgroundColor: isDisabled ? colors.primaryDim : colors.primary,
       borderWidth: 0,
     },
     secondary: {
       backgroundColor: "transparent",
       borderWidth: 1.5,
-      borderColor: "#9333ea",
+      borderColor: colors.primary,
     },
     ghost: {
       backgroundColor: "transparent",
       borderWidth: 0,
     },
     danger: {
-      backgroundColor: isDisabled ? "#b91c1c" : "#ef4444",
+      backgroundColor: isDisabled ? "#b91c1c" : colors.error,
       borderWidth: 0,
     },
   };
 
   const textStyles = {
-    primary: { color: "#FAFAFA" },
-    secondary: { color: "#9333ea" },
-    ghost: { color: "#A3A3A3" },
-    danger: { color: "#FAFAFA" },
+    primary: { color: colors.textPrimary },
+    secondary: { color: colors.primary },
+    ghost: { color: colors.textSecondary },
+    danger: { color: colors.textPrimary },
   };
 
   const sizeStyles = {
-    sm: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 8 },
-    md: { paddingVertical: 12, paddingHorizontal: 24, borderRadius: 12 },
-    lg: { paddingVertical: 16, paddingHorizontal: 32, borderRadius: 14 },
+    sm: { paddingVertical: spacing.sm, paddingHorizontal: spacing.lg, borderRadius: radii.sm },
+    md: { paddingVertical: spacing.md, paddingHorizontal: spacing.xl, borderRadius: radii.md },
+    lg: { paddingVertical: spacing.lg, paddingHorizontal: spacing.xxl, borderRadius: radii.lg },
   };
 
   const textSizeStyles = {
-    sm: { fontSize: 13, fontWeight: "600" as const },
-    md: { fontSize: 15, fontWeight: "600" as const },
-    lg: { fontSize: 17, fontWeight: "700" as const },
+    sm: { fontSize: typography.base, fontWeight: typography.semibold },
+    md: { fontSize: typography.lg, fontWeight: typography.semibold },
+    lg: { fontSize: typography.xxl, fontWeight: typography.bold },
   };
+
+  // Derive a plain-text label for screen readers when children is a string
+  const derivedLabel =
+    accessibilityLabel ??
+    (typeof children === "string" ? children : undefined);
 
   return (
     <TouchableOpacity
       activeOpacity={0.75}
       disabled={isDisabled}
       onPress={isDisabled ? undefined : onPress}
+      accessibilityRole="button"
+      accessibilityLabel={derivedLabel}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled: !!isDisabled, busy: isLoading }}
       style={[
         {
           flexDirection: "row",
@@ -114,16 +127,17 @@ export function Button({
     >
       {isLoading ? (
         <ActivityIndicator
-          color={variant === "secondary" || variant === "ghost" ? "#9333ea" : "#FAFAFA"}
+          color={variant === "secondary" || variant === "ghost" ? colors.primary : colors.textPrimary}
           size="small"
+          accessibilityLabel="Loading"
         />
       ) : (
         <>
-          {leftIcon && <View style={{ marginRight: 8 }}>{leftIcon}</View>}
+          {leftIcon && <View style={{ marginRight: spacing.sm }} accessible={false}>{leftIcon}</View>}
           <Text style={[textStyles[variant], textSizeStyles[size]]}>
             {children}
           </Text>
-          {rightIcon && <View style={{ marginLeft: 8 }}>{rightIcon}</View>}
+          {rightIcon && <View style={{ marginLeft: spacing.sm }} accessible={false}>{rightIcon}</View>}
         </>
       )}
     </TouchableOpacity>

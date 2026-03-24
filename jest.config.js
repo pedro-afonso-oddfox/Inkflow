@@ -16,6 +16,8 @@ module.exports = {
     '^@services/(.*)$': '<rootDir>/src/services/$1',
     '^@utils/(.*)$': '<rootDir>/src/utils/$1',
     '^@config/(.*)$': '<rootDir>/src/config/$1',
+    '^@theme$': '<rootDir>/src/theme/index.ts',
+    '^@theme/(.*)$': '<rootDir>/src/theme/$1',
   },
   testMatch: ['**/__tests__/**/*.test.(ts|tsx|js)', '**/?(*.)+(spec|test).(ts|tsx|js)'],
   testPathIgnorePatterns: ['/node_modules/', '<rootDir>/e2e/'],

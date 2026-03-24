@@ -83,6 +83,7 @@ jest.mock('react-native', () => ({
     loop: jest.fn(() => ({ start: jest.fn(), stop: jest.fn() })),
     sequence: jest.fn(() => ({ start: jest.fn(), stop: jest.fn() })),
     delay: jest.fn(() => ({ start: jest.fn(), stop: jest.fn() })),
+    parallel: jest.fn(() => ({ start: jest.fn(), stop: jest.fn() })),
     View: 'Animated.View',
     Text: 'Animated.Text',
     Image: 'Animated.Image',

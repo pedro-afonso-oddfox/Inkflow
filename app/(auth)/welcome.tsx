@@ -3,24 +3,30 @@
  *
  * 📚 LESSON: The onboarding/landing screen shown to new users.
  * It introduces the app and gives users two paths:
- * - "I'm a Tattoo Artist" → artist registration
- * - "Find an Artist" → browse public explore (or register as client)
+ * - "I'm a Tattoo Artist" → artist registration/login
+ * - "Find an Artist" → browse or register as client
  *
- * We use a simple ScrollView with 3 "slides" to explain the app's value.
- * In a more polished version, you'd use a PagerView for swipeable onboarding.
+ * UX improvements:
+ * - Animated pagination dots (smooth width + opacity transition)
+ * - Slide counter announced to screen readers on change
+ * - All interactive elements have accessibilityRole + accessibilityLabel
+ * - Decorative elements are hidden from screen readers (accessible={false})
+ * - "Skip" button in top-right jumps straight to explore
  */
 
-import React, { useRef, useState } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import {
   View,
   Text,
   ScrollView,
   Dimensions,
   TouchableOpacity,
+  Animated,
 } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@components/ui";
+import { colors, spacing, radii, typography } from "@theme";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -45,6 +51,40 @@ const SLIDES = [
   },
 ];
 
+/** A single animated pagination dot that expands when active. */
+function PaginationDot({ active }: { active: boolean }) {
+  const widthAnim = useRef(new Animated.Value(active ? 24 : 8)).current;
+  const opacityAnim = useRef(new Animated.Value(active ? 1 : 0.4)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(widthAnim, {
+        toValue: active ? 24 : 8,
+        duration: 250,
+        useNativeDriver: false, // width is a layout prop
+      }),
+      Animated.timing(opacityAnim, {
+        toValue: active ? 1 : 0.4,
+        duration: 250,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [active]);
+
+  return (
+    <Animated.View
+      accessible={false}
+      style={{
+        width: widthAnim,
+        opacity: opacityAnim,
+        height: 8,
+        borderRadius: radii.full,
+        backgroundColor: colors.primary,
+      }}
+    />
+  );
+}
+
 export default function WelcomeScreen() {
   const scrollRef = useRef<ScrollView>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -54,9 +94,32 @@ export default function WelcomeScreen() {
     setActiveIndex(index);
   };
 
+  const currentSlide = SLIDES[activeIndex];
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bgBase }}>
+      {/* Skip button — top right */}
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "flex-end",
+          paddingHorizontal: spacing.xl,
+          paddingTop: spacing.sm,
+        }}
+      >
+        <TouchableOpacity
+          testID="skip-button"
+          onPress={() => router.replace("/(public)/explore")}
+          accessibilityRole="button"
+          accessibilityLabel="Skip onboarding and browse artists"
+          style={{ padding: spacing.sm }}
+        >
+          <Text style={{ color: colors.textTertiary, fontSize: typography.md }}>
+            Skip
+          </Text>
+        </TouchableOpacity>
+      </View>
+
       {/* Slides */}
       <ScrollView
         ref={scrollRef}
@@ -66,6 +129,8 @@ export default function WelcomeScreen() {
         showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={handleScroll}
         style={{ flex: 1 }}
+        // Announce slide changes to screen readers
+        accessibilityLabel={`Slide ${activeIndex + 1} of ${SLIDES.length}: ${currentSlide.title}`}
       >
         {SLIDES.map((slide, index) => (
           <View
@@ -75,108 +140,140 @@ export default function WelcomeScreen() {
               flex: 1,
               alignItems: "center",
               justifyContent: "center",
-              padding: 40,
+              padding: spacing.xxxl,
             }}
+            // Each slide is accessible as a unit; screen reader announces title + subtitle
+            accessible
+            accessibilityLabel={`${slide.title}. ${slide.subtitle}`}
           >
-            {/* Decorative background circle */}
+            {/* Decorative background circle — hidden from screen readers */}
             <View
+              accessible={false}
+              importantForAccessibility="no"
               style={{
                 position: "absolute",
                 width: 300,
                 height: 300,
                 borderRadius: 150,
-                backgroundColor: "#9333ea",
+                backgroundColor: colors.primary,
                 opacity: 0.05,
                 top: "20%",
               }}
             />
 
-            <Text style={{ fontSize: 80, marginBottom: 32 }}>{slide.emoji}</Text>
             <Text
+              accessible={false}
+              style={{ fontSize: 80, marginBottom: spacing.xxl }}
+            >
+              {slide.emoji}
+            </Text>
+            <Text
+              accessible={false}
               style={{
-                color: "#FAFAFA",
-                fontSize: 32,
-                fontWeight: "800",
+                color: colors.textPrimary,
+                fontSize: typography.h1,
+                fontWeight: typography.extrabold,
                 textAlign: "center",
                 lineHeight: 38,
-                marginBottom: 16,
+                marginBottom: spacing.lg,
               }}
             >
               {slide.title}
             </Text>
             <Text
+              accessible={false}
               style={{
-                color: "#A3A3A3",
-                fontSize: 16,
+                color: colors.textSecondary,
+                fontSize: typography.xl,
                 textAlign: "center",
                 lineHeight: 24,
               }}
             >
               {slide.subtitle}
             </Text>
+
+            {/* Swipe hint — visible on first slide only */}
+            {index === 0 && (
+              <Text
+                accessible={false}
+                style={{
+                  color: colors.textTertiary,
+                  fontSize: typography.sm,
+                  marginTop: spacing.xl,
+                  letterSpacing: 0.5,
+                }}
+              >
+                Swipe to explore →
+              </Text>
+            )}
           </View>
         ))}
       </ScrollView>
 
-      {/* Pagination dots */}
+      {/* Animated pagination dots */}
       <View
         style={{
           flexDirection: "row",
           justifyContent: "center",
-          gap: 8,
-          marginBottom: 32,
+          gap: spacing.sm,
+          marginBottom: spacing.xxl,
         }}
+        accessible
+        accessibilityLabel={`Step ${activeIndex + 1} of ${SLIDES.length}`}
+        accessibilityRole="progressbar"
       >
         {SLIDES.map((_, i) => (
-          <View
-            key={i}
-            style={{
-              width: i === activeIndex ? 24 : 8,
-              height: 8,
-              borderRadius: 4,
-              backgroundColor: i === activeIndex ? "#9333ea" : "#2E2E2E",
-            }}
-          />
+          <PaginationDot key={i} active={i === activeIndex} />
         ))}
       </View>
 
       {/* CTA Buttons */}
-      <View style={{ paddingHorizontal: 24, paddingBottom: 32, gap: 12 }}>
-        <>
-            <Button
-              variant="primary"
-              size="lg"
-              fullWidth
-              onPress={() => router.push("/(auth)/login?role=artist")}
-            >
-              I'm a Tattoo Artist
-            </Button>
-            <Button
-              variant="secondary"
-              size="lg"
-              fullWidth
-              onPress={() => router.push("/(auth)/login?role=client")}
-            >
-              I'm Looking for an Artist
-            </Button>
-            <TouchableOpacity
-              testID="login-link"
-              onPress={() => router.push("/(auth)/login")}
-              style={{ alignItems: "center", paddingVertical: 8 }}
-            >
-              <Text style={{ color: "#A3A3A3", fontSize: 14 }}>
-                Already have an account? <Text style={{ color: "#9333ea" }}>Log in</Text>
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => router.replace("/(public)/explore")}
-              style={{ alignItems: "center", paddingVertical: 4 }}
-            >
-              <Text style={{ color: "#525252", fontSize: 14 }}>
-                Just browsing →
-              </Text>
-            </TouchableOpacity>
-          </>
+      <View style={{ paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.md }}>
+        <Button
+          variant="primary"
+          size="lg"
+          fullWidth
+          onPress={() => router.push("/(auth)/login?role=artist")}
+          accessibilityLabel="I'm a Tattoo Artist — sign up or log in as an artist"
+          accessibilityHint="Takes you to the artist sign in page"
+        >
+          I'm a Tattoo Artist
+        </Button>
+
+        <Button
+          variant="secondary"
+          size="lg"
+          fullWidth
+          onPress={() => router.push("/(auth)/login?role=client")}
+          accessibilityLabel="I'm Looking for an Artist — sign up or log in as a client"
+          accessibilityHint="Takes you to the client sign in page"
+        >
+          I'm Looking for an Artist
+        </Button>
+
+        <TouchableOpacity
+          testID="login-link"
+          onPress={() => router.push("/(auth)/login")}
+          style={{ alignItems: "center", paddingVertical: spacing.sm }}
+          accessibilityRole="link"
+          accessibilityLabel="Already have an account? Log in"
+        >
+          <Text style={{ color: colors.textSecondary, fontSize: typography.md }}>
+            Already have an account?{" "}
+            <Text style={{ color: colors.primary }}>Log in</Text>
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={() => router.replace("/(public)/explore")}
+          style={{ alignItems: "center", paddingVertical: spacing.xs }}
+          accessibilityRole="button"
+          accessibilityLabel="Just browsing — explore artists without an account"
+        >
+          <Text style={{ color: colors.textTertiary, fontSize: typography.md }}>
+            Just browsing →
+          </Text>
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );

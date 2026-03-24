@@ -4,10 +4,14 @@
  * 📚 LESSON: Badges are small colored labels used to show status.
  * e.g. "Available", "Booked", "Pending" on appointment slots.
  * Different from the gamification Badge type — this is a UI chip/tag.
+ *
+ * Accessibility: the dot (color-only indicator) is hidden from screen
+ * readers; the full label text is announced instead.
  */
 
 import React from "react";
 import { View, Text } from "react-native";
+import { colors, radii, typography } from "@theme";
 
 type BadgeVariant =
   | "success"
@@ -23,21 +27,20 @@ interface BadgeProps {
   label: string;
   variant?: BadgeVariant;
   size?: "sm" | "md";
-  dot?: boolean; // show a colored dot before the label
+  dot?: boolean;
+  /** Override the text announced by screen readers (defaults to label). */
+  accessibilityLabel?: string;
 }
 
-const VARIANT_STYLES: Record<
-  BadgeVariant,
-  { bg: string; text: string; dot: string }
-> = {
-  success: { bg: "#052e16", text: "#10b981", dot: "#10b981" },
-  warning: { bg: "#422006", text: "#f59e0b", dot: "#f59e0b" },
-  error:   { bg: "#450a0a", text: "#ef4444", dot: "#ef4444" },
-  danger:  { bg: "#450a0a", text: "#ef4444", dot: "#ef4444" }, // alias for error
-  info:    { bg: "#0c1a2e", text: "#38bdf8", dot: "#38bdf8" },
-  purple:  { bg: "#2e1065", text: "#c084fc", dot: "#c084fc" },
-  neutral: { bg: "#1A1A1A", text: "#A3A3A3", dot: "#A3A3A3" },
-  default: { bg: "#1A1A1A", text: "#A3A3A3", dot: "#A3A3A3" }, // alias for neutral
+const VARIANT_STYLES: Record<BadgeVariant, { bg: string; text: string; dot: string }> = {
+  success: { bg: colors.successBg, text: colors.success, dot: colors.success },
+  warning: { bg: colors.warningBg, text: colors.warning, dot: colors.warning },
+  error:   { bg: colors.errorBg,   text: colors.error,   dot: colors.error },
+  danger:  { bg: colors.errorBg,   text: colors.error,   dot: colors.error },
+  info:    { bg: colors.infoBg,    text: colors.info,    dot: colors.info },
+  purple:  { bg: "#2e1065",        text: colors.primaryLight, dot: colors.primaryLight },
+  neutral: { bg: colors.bgCard,    text: colors.textSecondary, dot: colors.textSecondary },
+  default: { bg: colors.bgCard,    text: colors.textSecondary, dot: colors.textSecondary },
 };
 
 export function Badge({
@@ -45,6 +48,7 @@ export function Badge({
   variant = "neutral",
   size = "sm",
   dot = false,
+  accessibilityLabel,
 }: BadgeProps) {
   const styles = VARIANT_STYLES[variant];
   const isSmall = size === "sm";
@@ -55,11 +59,12 @@ export function Badge({
         flexDirection: "row",
         alignItems: "center",
         backgroundColor: styles.bg,
-        borderRadius: 6,
+        borderRadius: radii.sm,
         paddingHorizontal: isSmall ? 8 : 12,
         paddingVertical: isSmall ? 3 : 5,
         alignSelf: "flex-start",
       }}
+      accessibilityLabel={accessibilityLabel ?? label}
     >
       {dot && (
         <View
@@ -70,14 +75,16 @@ export function Badge({
             backgroundColor: styles.dot,
             marginRight: 5,
           }}
+          accessible={false}
         />
       )}
       <Text
         style={{
           color: styles.text,
-          fontSize: isSmall ? 11 : 13,
-          fontWeight: "600",
+          fontSize: isSmall ? typography.xs : typography.base,
+          fontWeight: typography.semibold,
         }}
+        accessible={false}
       >
         {label}
       </Text>

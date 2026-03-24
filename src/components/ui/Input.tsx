@@ -7,6 +7,9 @@
  *
  * This component also integrates with react-hook-form via the `Controller`
  * wrapper pattern — you'll see this used in form screens.
+ *
+ * Accessibility: label is used as accessibilityLabel; error message is
+ * announced via accessibilityHint on the TextInput.
  */
 
 import React, { useState } from "react";
@@ -17,6 +20,7 @@ import {
   TouchableOpacity,
   TextInputProps,
 } from "react-native";
+import { colors, spacing, radii, typography } from "@theme";
 
 interface InputProps extends TextInputProps {
   label?: string;
@@ -40,20 +44,21 @@ export function Input({
   const [isFocused, setIsFocused] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  const borderColor = error ? "#ef4444" : isFocused ? "#9333ea" : "#2E2E2E";
+  const borderColor = error ? colors.error : isFocused ? colors.primary : colors.bgBorder;
 
   return (
-    <View style={{ marginBottom: 16 }}>
+    <View style={{ marginBottom: spacing.lg }}>
       {label && (
         <Text
           style={{
-            color: "#A3A3A3",
-            fontSize: 13,
-            fontWeight: "600",
+            color: colors.textSecondary,
+            fontSize: typography.base,
+            fontWeight: typography.semibold,
             marginBottom: 6,
             textTransform: "uppercase",
             letterSpacing: 0.5,
           }}
+          accessible={false}
         >
           {label}
         </Text>
@@ -63,31 +68,35 @@ export function Input({
         style={{
           flexDirection: "row",
           alignItems: "center",
-          backgroundColor: "#1A1A1A",
+          backgroundColor: colors.bgCard,
           borderWidth: 1.5,
           borderColor,
-          borderRadius: 12,
+          borderRadius: radii.md,
           paddingHorizontal: 14,
         }}
       >
         {leftIcon && (
-          <View style={{ marginRight: 10 }}>{leftIcon}</View>
+          <View style={{ marginRight: 10 }} accessible={false}>{leftIcon}</View>
         )}
 
         <TextInput
           style={[
             {
               flex: 1,
-              color: "#FAFAFA",
-              fontSize: 15,
+              color: colors.textPrimary,
+              fontSize: typography.lg,
               paddingVertical: 14,
             },
             style,
           ]}
-          placeholderTextColor="#525252"
+          placeholderTextColor={colors.textTertiary}
           secureTextEntry={isPassword && !showPassword}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
+          // Accessibility
+          accessibilityLabel={label}
+          accessibilityHint={error ?? hint}
+          {...(error ? { accessibilityInvalid: true } : {})}
           {...props}
         />
 
@@ -95,23 +104,29 @@ export function Input({
           <TouchableOpacity
             onPress={() => setShowPassword((v) => !v)}
             style={{ padding: 4 }}
+            accessibilityRole="button"
+            accessibilityLabel={showPassword ? "Hide password" : "Show password"}
           >
-            <Text style={{ color: "#A3A3A3", fontSize: 13 }}>
+            <Text style={{ color: colors.textSecondary, fontSize: typography.base }}>
               {showPassword ? "Hide" : "Show"}
             </Text>
           </TouchableOpacity>
         ) : (
-          rightIcon && <View style={{ marginLeft: 10 }}>{rightIcon}</View>
+          rightIcon && <View style={{ marginLeft: 10 }} accessible={false}>{rightIcon}</View>
         )}
       </View>
 
       {error && (
-        <Text style={{ color: "#ef4444", fontSize: 12, marginTop: 4 }}>
+        <Text
+          style={{ color: colors.error, fontSize: typography.sm, marginTop: 4 }}
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+        >
           {error}
         </Text>
       )}
       {hint && !error && (
-        <Text style={{ color: "#525252", fontSize: 12, marginTop: 4 }}>
+        <Text style={{ color: colors.textTertiary, fontSize: typography.sm, marginTop: 4 }}>
           {hint}
         </Text>
       )}

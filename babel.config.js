@@ -31,6 +31,7 @@ module.exports = function (api) {
             "@/types": "./src/types",
             "@utils": "./src/utils",
             "@config": "./src/config",
+            "@theme": "./src/theme",
           },
         },
       ],
