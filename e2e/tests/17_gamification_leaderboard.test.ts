@@ -19,11 +19,18 @@ describe('17 — Gamification badges and leaderboard', () => {
 
   it('opens the Badges screen', async () => {
     await element(by.text('Badges')).tap();
-    // XP bar heading is unique to the badges screen
-    await waitFor(element(by.text('🏆 Badges (0)'))).toBeVisible().withTimeout(10_000);
+    // Streaks section is unique to the badges screen and visible near the top
+    await waitFor(element(by.text('🔥 Streaks'))).toBeVisible().withTimeout(10_000);
   });
 
   it('shows the XP Leaderboard entry', async () => {
+    // The card is below the fold — scroll down to reveal it
+    try {
+      await waitFor(element(by.text('XP Leaderboard')))
+        .toBeVisible()
+        .whileElement(by.id('badges-scroll'))
+        .scroll(400, 'down');
+    } catch {}
     await waitFor(element(by.text('XP Leaderboard'))).toBeVisible().withTimeout(8_000);
   });
 
@@ -40,6 +47,8 @@ describe('17 — Gamification badges and leaderboard', () => {
 
   it('navigates back to badges screen', async () => {
     await element(by.text('← Back')).tap();
-    await waitFor(element(by.text('🏆 Badges (0)'))).toBeVisible().withTimeout(8_000);
+    // "Fresh Ink" is the level title for Level 1 — visible at the top of the badges level card.
+    // It's unique to the badges screen and appears without needing to scroll.
+    await waitFor(element(by.text('Fresh Ink'))).toBeVisible().withTimeout(8_000);
   });
 });
