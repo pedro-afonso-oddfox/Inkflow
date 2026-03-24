@@ -26,6 +26,7 @@ config.resolver.alias = {
   "@/types": "./src/types",
   "@utils": "./src/utils",
   "@config": "./src/config",
+  "@theme": "./src/theme",
 };
 
 module.exports = withNativeWind(config, { input: "./global.css" });
