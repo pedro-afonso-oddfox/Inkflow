@@ -12,9 +12,10 @@
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { onDocumentUpdated } from "firebase-functions/v2/firestore";
+import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
+import { onDocumentUpdated, onDocumentCreated } from "firebase-functions/v2/firestore";
 import { defineSecret } from "firebase-functions/params";
+import Stripe from "stripe";
 
 initializeApp();
 
@@ -78,6 +79,8 @@ async function checkRateLimit(uid: string, fn: keyof typeof RATE_LIMITS): Promis
 const googlePlacesKey        = defineSecret("GOOGLE_PLACES_API_KEY");
 const googleCalendarClientId = defineSecret("GOOGLE_CALENDAR_CLIENT_ID");
 const googleCalendarSecret   = defineSecret("GOOGLE_CALENDAR_CLIENT_SECRET");
+const stripeSecretKey        = defineSecret("STRIPE_SECRET_KEY");
+const stripeWebhookSecret    = defineSecret("STRIPE_WEBHOOK_SECRET");
 
 // ─── setRoleClaim ─────────────────────────────────────────────────────────────
 
@@ -460,6 +463,343 @@ async function getValidAccessToken(
 
   return tokens.access_token;
 }
+
+// ─── Push notifications ────────────────────────────────────────────────────────
+
+/**
+ * Send an Expo push notification to one or more tokens.
+ * Batches into ≤100-token chunks as required by the Expo Push API.
+ * Silently drops invalid/expired tokens (error: "DeviceNotRegistered").
+ */
+async function sendExpoPush(
+  tokens: string[],
+  title: string,
+  body: string,
+  data?: Record<string, unknown>
+): Promise<void> {
+  const validTokens = tokens.filter((t) => t.startsWith("ExponentPushToken["));
+  if (validTokens.length === 0) return;
+
+  // Chunk into groups of 100
+  const chunks: string[][] = [];
+  for (let i = 0; i < validTokens.length; i += 100) {
+    chunks.push(validTokens.slice(i, i + 100));
+  }
+
+  for (const chunk of chunks) {
+    const messages = chunk.map((to) => ({ to, title, body, data, sound: "default" }));
+    try {
+      await fetch("https://exp.host/--/api/v2/push/send", {
+        method:  "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body:    JSON.stringify(messages),
+      });
+    } catch (err) {
+      // Non-blocking — a failed push should never break the main write flow
+      console.error("[sendExpoPush] Failed to call Expo Push API:", err);
+    }
+  }
+}
+
+/**
+ * Helper: fetch a user's fcmTokens and notificationPreferences from Firestore.
+ * Returns { tokens: [], prefs: {} } if the document doesn't exist.
+ */
+async function getUserPushData(uid: string): Promise<{
+  tokens: string[];
+  prefs: Record<string, boolean>;
+}> {
+  const snap = await getFirestore().collection("users").doc(uid).get();
+  const data = snap.data() ?? {};
+  return {
+    tokens: (data.fcmTokens as string[]) ?? [],
+    prefs:  (data.notificationPreferences as Record<string, boolean>) ?? {},
+  };
+}
+
+// ─── onNewMessage ─────────────────────────────────────────────────────────────
+
+/**
+ * Firestore trigger: fires when a new message document is created inside
+ * a conversation's messages sub-collection.
+ *
+ * Sends a push notification to the *recipient* (the other party in the
+ * conversation), provided they haven't muted the conversation.
+ *
+ * Notification payload:
+ *   title: sender's name
+ *   body:  message preview (first 80 chars, or "📷 Photo" for image-only)
+ *   data:  { type: "new_message", conversationId }
+ */
+export const onNewMessage = onDocumentCreated(
+  "conversations/{conversationId}/messages/{messageId}",
+  async (event) => {
+    const msg = event.data?.data();
+    if (!msg) return;
+
+    const { conversationId } = event.params;
+    const { senderRole, content, mediaUrls } = msg as {
+      senderRole: "artist" | "client";
+      content: string;
+      mediaUrls: string[];
+    };
+
+    // Fetch conversation to get participant IDs and names
+    const convSnap = await getFirestore()
+      .collection("conversations")
+      .doc(conversationId)
+      .get();
+    const conv = convSnap.data();
+    if (!conv) return;
+
+    // Determine recipient
+    const recipientId = senderRole === "artist" ? conv.clientId : conv.artistId;
+    const senderName  = senderRole === "artist" ? conv.artistName : conv.clientName;
+
+    const { tokens, prefs } = await getUserPushData(recipientId);
+    // Respect the recipient's newMessage preference (default on if not set)
+    if (tokens.length === 0 || prefs.newMessage === false) return;
+
+    const bodyText = content?.trim()
+      ? content.slice(0, 80)
+      : mediaUrls?.length
+      ? "📷 Photo"
+      : "New message";
+
+    await sendExpoPush(tokens, senderName, bodyText, {
+      type: "new_message",
+      conversationId,
+    });
+  }
+);
+
+// ─── onAppointmentStatusChanged ───────────────────────────────────────────────
+
+/**
+ * Firestore trigger: fires when an appointment document is updated.
+ * Sends push notifications on meaningful status transitions:
+ *
+ *  pending    → confirmed  : notify the client  ("Your booking is confirmed!")
+ *  *          → cancelled  : notify the other party
+ *  confirmed  → completed  : notify the client  ("Thanks for your session!")
+ *
+ * This is intentionally separate from the Google Calendar trigger so each
+ * concern (push vs calendar) can fail independently.
+ */
+export const onAppointmentStatusChanged = onDocumentUpdated(
+  "appointments/{appointmentId}",
+  async (event) => {
+    const before = event.data?.before.data();
+    const after  = event.data?.after.data();
+    if (!before || !after) return;
+
+    const prevStatus = before.status as string;
+    const nextStatus = after.status as string;
+    if (prevStatus === nextStatus) return;
+
+    const { artistId, clientId, artistName, clientName } = after as {
+      artistId: string;
+      clientId: string;
+      artistName: string;
+      clientName: string;
+    };
+
+    let recipientId: string | null = null;
+    let title = "";
+    let body  = "";
+
+    if (nextStatus === "confirmed" && prevStatus === "pending") {
+      recipientId = clientId;
+      title = "Booking Confirmed! 🎉";
+      body  = `${artistName} confirmed your tattoo appointment.`;
+    } else if (nextStatus === "cancelled") {
+      // Notify whichever party didn't cancel — fall back to clientId if unknown
+      const cancelledBy = after.cancelledBy as string | undefined;
+      recipientId = cancelledBy === clientId ? artistId : clientId;
+      const otherName = recipientId === clientId ? artistName : clientName;
+      title = "Appointment Cancelled";
+      body  = `Your appointment with ${otherName} was cancelled.`;
+    } else if (nextStatus === "completed" && prevStatus === "confirmed") {
+      recipientId = clientId;
+      title = "Session Complete ✓";
+      body  = `Thanks for your session with ${artistName}! Leave a review?`;
+    }
+
+    if (!recipientId) return;
+
+    const { tokens, prefs } = await getUserPushData(recipientId);
+    if (tokens.length === 0) return;
+    // Respect bookingConfirmed preference for confirm/complete, newBookingRequest for cancels to artist
+    if (nextStatus === "confirmed" && prefs.bookingConfirmed === false) return;
+    if (nextStatus === "completed" && prefs.bookingConfirmed === false) return;
+
+    await sendExpoPush(tokens, title, body, {
+      type: "appointment_status",
+      appointmentId: event.params.appointmentId,
+      status: nextStatus,
+    });
+  }
+);
+
+// ─── onNewBookingRequest ──────────────────────────────────────────────────────
+
+/**
+ * Firestore trigger: fires when a new appointment document is created.
+ * Notifies the artist that they have a new booking request.
+ */
+export const onNewBookingRequest = onDocumentCreated(
+  "appointments/{appointmentId}",
+  async (event) => {
+    const appt = event.data?.data();
+    if (!appt) return;
+
+    const { artistId, clientName } = appt as { artistId: string; clientName: string };
+
+    const { tokens, prefs } = await getUserPushData(artistId);
+    if (tokens.length === 0 || prefs.newBookingRequest === false) return;
+
+    await sendExpoPush(
+      tokens,
+      "New Booking Request 📅",
+      `${clientName} wants to book a session with you.`,
+      { type: "new_booking", appointmentId: event.params.appointmentId }
+    );
+  }
+);
+
+// ─── Payments (Stripe) ────────────────────────────────────────────────────────
+
+/**
+ * createDepositPaymentIntent — callable from the client.
+ *
+ * Creates a Stripe PaymentIntent for a booking deposit and returns the
+ * client secret so the app can complete the payment using the Stripe SDK.
+ *
+ * The amount is read from the appointment document server-side so the
+ * client cannot manipulate it. The PaymentIntent ID is stored on the
+ * appointment document so the webhook can later mark it as paid.
+ *
+ * Setup:
+ *   firebase functions:secrets:set STRIPE_SECRET_KEY
+ *   (set STRIPE_WEBHOOK_SECRET for the webhook handler below)
+ *
+ * Usage (client-side):
+ *   const { clientSecret } = await callFunction("createDepositPaymentIntent", { appointmentId });
+ *   await initPaymentSheet({ paymentIntentClientSecret: clientSecret, ... });
+ */
+export const createDepositPaymentIntent = onCall(
+  { secrets: [stripeSecretKey] },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Must be signed in.");
+    }
+
+    const { appointmentId } = request.data as { appointmentId: string };
+    if (!appointmentId) {
+      throw new HttpsError("invalid-argument", "appointmentId is required.");
+    }
+
+    const db = getFirestore();
+    const apptSnap = await db.collection("appointments").doc(appointmentId).get();
+    const appt = apptSnap.data();
+
+    if (!appt) {
+      throw new HttpsError("not-found", "Appointment not found.");
+    }
+    if (appt.clientId !== request.auth.uid) {
+      throw new HttpsError("permission-denied", "Not your appointment.");
+    }
+    if (appt.depositPaid) {
+      throw new HttpsError("failed-precondition", "Deposit already paid.");
+    }
+
+    const depositAmount: number = appt.depositAmount ?? 0;
+    if (depositAmount <= 0) {
+      throw new HttpsError("failed-precondition", "No deposit required for this appointment.");
+    }
+
+    const stripe = new Stripe(stripeSecretKey.value());
+
+    // Stripe amounts are in the smallest currency unit (cents for USD/EUR, etc.)
+    const paymentIntent = await stripe.paymentIntents.create({
+      amount:   Math.round(depositAmount * 100), // dollars → cents
+      currency: "usd",
+      metadata: {
+        appointmentId,
+        clientId: request.auth.uid,
+        artistId: appt.artistId,
+      },
+      // Automatic payment methods covers cards, Apple Pay, Google Pay, etc.
+      automatic_payment_methods: { enabled: true },
+    });
+
+    // Persist the PaymentIntent ID so the webhook can match it
+    await apptSnap.ref.update({ stripePaymentIntentId: paymentIntent.id });
+
+    return { clientSecret: paymentIntent.client_secret };
+  }
+);
+
+/**
+ * stripeWebhook — HTTP endpoint called by Stripe when payment events occur.
+ *
+ * Listens for `payment_intent.succeeded` to mark the deposit as paid on
+ * the appointment document. Stripe guarantees at-least-once delivery, so
+ * the update is idempotent (depositPaid: true is safe to write twice).
+ *
+ * Register this URL in your Stripe dashboard → Webhooks:
+ *   https://<region>-<project>.cloudfunctions.net/stripeWebhook
+ *
+ * Events to listen for (in Stripe dashboard):
+ *   payment_intent.succeeded
+ *   payment_intent.payment_failed
+ */
+export const stripeWebhook = onRequest(
+  { secrets: [stripeSecretKey, stripeWebhookSecret] },
+  async (req, res) => {
+    const sig = req.headers["stripe-signature"] as string | undefined;
+    if (!sig) {
+      res.status(400).send("Missing Stripe signature");
+      return;
+    }
+
+    let event: Stripe.Event;
+    try {
+      const stripe = new Stripe(stripeSecretKey.value());
+      // req.rawBody is populated by Cloud Functions HTTP triggers
+      event = stripe.webhooks.constructEvent(
+        (req as any).rawBody,
+        sig,
+        stripeWebhookSecret.value()
+      );
+    } catch (err) {
+      console.error("[stripeWebhook] Signature verification failed:", err);
+      res.status(400).send("Webhook signature invalid");
+      return;
+    }
+
+    if (event.type === "payment_intent.succeeded") {
+      const pi = event.data.object as Stripe.PaymentIntent;
+      const { appointmentId } = pi.metadata;
+
+      if (appointmentId) {
+        const db = getFirestore();
+        await db.collection("appointments").doc(appointmentId).update({
+          depositPaid:            true,
+          depositPaidAt:          new Date(),
+          stripePaymentIntentId:  pi.id,
+          status:                 "deposit_paid",
+        });
+        console.log(`[stripeWebhook] Deposit paid for appointment ${appointmentId}`);
+      }
+    } else if (event.type === "payment_intent.payment_failed") {
+      const pi = event.data.object as Stripe.PaymentIntent;
+      console.warn(`[stripeWebhook] Payment failed for PI ${pi.id}:`, pi.last_payment_error?.message);
+    }
+
+    res.status(200).send("ok");
+  }
+);
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

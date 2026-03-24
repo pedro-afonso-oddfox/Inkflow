@@ -261,12 +261,30 @@ export default function AppointmentDetailScreen() {
             <Text style={{ color: "#A3A3A3", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
               Deposit
             </Text>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: appt.depositPaid ? 0 : 12 }}>
               <Text style={{ color: "#FAFAFA", fontSize: 16, fontWeight: "700" }}>
                 ${appt.depositAmount}
               </Text>
               <Badge label={appt.depositPaid ? "Paid" : "Due"} variant={appt.depositPaid ? "success" : "warning"} size="sm" />
             </View>
+            {!appt.depositPaid && appt.status === "confirmed" && (
+              <TouchableOpacity
+                testID="pay-deposit-button"
+                onPress={() => router.push(`/(client)/appointments/${appointmentId}/payment` as any)}
+                accessibilityRole="button"
+                accessibilityLabel={`Pay $${appt.depositAmount} deposit`}
+                style={{
+                  backgroundColor: "#9333ea",
+                  borderRadius: 10,
+                  paddingVertical: 10,
+                  alignItems: "center",
+                }}
+              >
+                <Text style={{ color: "#FAFAFA", fontSize: 14, fontWeight: "700" }}>
+                  Pay ${appt.depositAmount} Deposit
+                </Text>
+              </TouchableOpacity>
+            )}
           </Card>
         )}
 

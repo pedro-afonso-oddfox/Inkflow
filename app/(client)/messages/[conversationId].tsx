@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, memo, useCallback } from "react";
+import { useUIStore } from "@stores/uiStore";
 import {
   View, Text, FlatList, TextInput, TouchableOpacity,
   KeyboardAvoidingView, Platform, Alert, ActivityIndicator,
@@ -91,6 +92,7 @@ export default function ClientConversationScreen() {
   const resetUnread = useResetUnreadCount();
   const { otherIsTyping, startTyping, stopTyping } = useTypingIndicator(conversationId, client?.id, "client");
   const { pickMedia, uploadToStorage, isUploading } = useMediaUpload();
+  const isOffline = useUIStore((s) => s.isOffline);
   const [text, setText] = useState("");
   const [optimistic, setOptimistic] = useState<Message[]>([]);
   const listRef = useRef<FlatList>(null);
@@ -287,12 +289,14 @@ export default function ClientConversationScreen() {
           <TouchableOpacity
             testID="send-button"
             onPress={handleSend}
-            disabled={!text.trim() || sendMutation.isPending}
+            disabled={!text.trim() || sendMutation.isPending || isOffline}
+            accessibilityLabel={isOffline ? "Cannot send — no internet connection" : "Send message"}
+            accessibilityRole="button"
             style={{
               width: 44,
               height: 44,
               borderRadius: 22,
-              backgroundColor: text.trim() ? "#9333ea" : "#2E2E2E",
+              backgroundColor: text.trim() && !isOffline ? "#9333ea" : "#2E2E2E",
               alignItems: "center",
               justifyContent: "center",
             }}

@@ -1,0 +1,141 @@
+{
+  "common": {
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "delete": "Excluir",
+    "confirm": "Confirmar",
+    "back": "Voltar",
+    "loading": "Carregando…",
+    "error": "Algo deu errado",
+    "retry": "Tentar novamente",
+    "done": "Pronto",
+    "edit": "Editar",
+    "close": "Fechar",
+    "search": "Buscar",
+    "noResults": "Nenhum resultado encontrado",
+    "offline": "Sem conexão à internet — alguns recursos podem estar indisponíveis"
+  },
+
+  "auth": {
+    "welcomeTitle": "Seu Estúdio de Tatuagem,\nEm Qualquer Lugar",
+    "welcomeSubtitle": "Conecte-se com tatuadores incríveis\nou gerencie seu negócio de onde estiver",
+    "artistCta": "Sou Tatuador",
+    "clientCta": "Estou Procurando um Artista",
+    "justBrowsing": "Só estou explorando →",
+    "alreadyHaveAccount": "Já tem uma conta?",
+    "login": "Entrar",
+    "register": "Criar conta",
+    "logout": "Sair",
+    "email": "E-mail",
+    "password": "Senha",
+    "name": "Nome",
+    "forgotPassword": "Esqueceu a senha?",
+    "skip": "Pular"
+  },
+
+  "navigation": {
+    "explore": "Explorar",
+    "messages": "Mensagens",
+    "appointments": "Agendamentos",
+    "profile": "Perfil",
+    "dashboard": "Painel",
+    "slots": "Horários",
+    "trips": "Viagens",
+    "inbox": "Caixa de Entrada",
+    "settings": "Configurações",
+    "more": "Mais"
+  },
+
+  "artist": {
+    "dashboard": "Painel",
+    "earnings": "Ganhos",
+    "clients": "Clientes",
+    "portfolio": "Portfólio",
+    "availability": "Disponibilidade",
+    "addSlot": "Adicionar horário",
+    "newTrip": "Nova viagem",
+    "bio": "Bio",
+    "styles": "Estilos",
+    "hourlyRate": "Valor por hora",
+    "depositAmount": "Valor do sinal"
+  },
+
+  "client": {
+    "bookSession": "Agendar sessão",
+    "bookingRequest": "Solicitação de agendamento",
+    "myAppointments": "Meus agendamentos",
+    "findArtist": "Encontrar artista",
+    "nearbyArtists": "Artistas próximos",
+    "depositRequired": "Sinal necessário"
+  },
+
+  "appointments": {
+    "status": {
+      "pending": "Pendente",
+      "confirmed": "Confirmado",
+      "cancelled": "Cancelado",
+      "completed": "Concluído"
+    },
+    "confirm": "Confirmar agendamento",
+    "cancel": "Cancelar agendamento",
+    "details": "Detalhes do agendamento",
+    "tattooDescription": "Descrição da tatuagem",
+    "placement": "Local no corpo",
+    "size": "Tamanho",
+    "style": "Estilo"
+  },
+
+  "messaging": {
+    "newMessage": "Nova mensagem",
+    "send": "Enviar",
+    "typeMessage": "Digite uma mensagem…",
+    "seen": "Visto",
+    "photo": "📷 Foto",
+    "noConversations": "Nenhuma conversa ainda",
+    "startConversation": "Iniciar conversa"
+  },
+
+  "notifications": {
+    "title": "Notificações",
+    "newBookingRequest": "Nova Solicitação de Agendamento",
+    "newBookingRequestSubtitle": "Quando um cliente solicitar um horário",
+    "bookingConfirmed": "Agendamento Confirmado",
+    "bookingConfirmedSubtitle": "Quando você confirmar uma solicitação",
+    "newMessage": "Nova Mensagem",
+    "newMessageSubtitle": "Quando um cliente enviar uma mensagem",
+    "sessionReminder": "Lembrete de Sessão",
+    "sessionReminderSubtitle": "1 hora antes de uma sessão",
+    "tripLikes": "Engajamento em Viagens",
+    "tripLikesSubtitle": "Quando clientes interagirem com suas viagens",
+    "marketingUpdates": "Atualizações InkFlow",
+    "marketingUpdatesSubtitle": "Novos recursos e anúncios",
+    "savePreferences": "Salvar Preferências",
+    "saved": "Salvo"
+  },
+
+  "settings": {
+    "title": "Configurações",
+    "editProfile": "Editar perfil",
+    "notifications": "Notificações",
+    "language": "Idioma",
+    "darkMode": "Modo escuro",
+    "privacy": "Privacidade",
+    "support": "Suporte",
+    "signOut": "Sair"
+  },
+
+  "language": {
+    "title": "Idioma",
+    "english": "Inglês",
+    "portuguese": "Português",
+    "systemDefault": "Padrão do sistema"
+  },
+
+  "errors": {
+    "networkError": "Erro de rede — verifique sua conexão",
+    "authError": "Erro de autenticação — faça login novamente",
+    "permissionDenied": "Você não tem permissão para fazer isso",
+    "notFound": "Não encontrado",
+    "uploadFailed": "Falha no envio — tente novamente"
+  }
+}

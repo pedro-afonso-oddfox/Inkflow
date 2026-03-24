@@ -333,6 +333,11 @@ export default function ArtistSettingsScreen() {
             label="Notifications"
             onPress={() => router.push("/(artist)/settings/notifications" as any)}
           />
+          <SettingRow
+            emoji="🌐"
+            label="Language"
+            onPress={() => router.push("/(artist)/settings/language" as any)}
+          />
         </Card>
 
         {/* Sign out */}

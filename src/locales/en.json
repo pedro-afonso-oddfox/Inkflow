@@ -1,0 +1,141 @@
+{
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "confirm": "Confirm",
+    "back": "Back",
+    "loading": "Loading…",
+    "error": "Something went wrong",
+    "retry": "Try again",
+    "done": "Done",
+    "edit": "Edit",
+    "close": "Close",
+    "search": "Search",
+    "noResults": "No results found",
+    "offline": "No internet connection — some features may be unavailable"
+  },
+
+  "auth": {
+    "welcomeTitle": "Your Tattoo Studio,\nEverywhere",
+    "welcomeSubtitle": "Connect with top tattoo artists\nor manage your business on the go",
+    "artistCta": "I'm a Tattoo Artist",
+    "clientCta": "I'm Looking for an Artist",
+    "justBrowsing": "Just browsing →",
+    "alreadyHaveAccount": "Already have an account?",
+    "login": "Log in",
+    "register": "Create account",
+    "logout": "Log out",
+    "email": "Email",
+    "password": "Password",
+    "name": "Name",
+    "forgotPassword": "Forgot password?",
+    "skip": "Skip"
+  },
+
+  "navigation": {
+    "explore": "Explore",
+    "messages": "Messages",
+    "appointments": "Appointments",
+    "profile": "Profile",
+    "dashboard": "Dashboard",
+    "slots": "Slots",
+    "trips": "Trips",
+    "inbox": "Inbox",
+    "settings": "Settings",
+    "more": "More"
+  },
+
+  "artist": {
+    "dashboard": "Dashboard",
+    "earnings": "Earnings",
+    "clients": "Clients",
+    "portfolio": "Portfolio",
+    "availability": "Availability",
+    "addSlot": "Add slot",
+    "newTrip": "New trip",
+    "bio": "Bio",
+    "styles": "Styles",
+    "hourlyRate": "Hourly rate",
+    "depositAmount": "Deposit amount"
+  },
+
+  "client": {
+    "bookSession": "Book a session",
+    "bookingRequest": "Booking request",
+    "myAppointments": "My appointments",
+    "findArtist": "Find an artist",
+    "nearbyArtists": "Nearby artists",
+    "depositRequired": "Deposit required"
+  },
+
+  "appointments": {
+    "status": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "cancelled": "Cancelled",
+      "completed": "Completed"
+    },
+    "confirm": "Confirm appointment",
+    "cancel": "Cancel appointment",
+    "details": "Appointment details",
+    "tattooDescription": "Tattoo description",
+    "placement": "Placement",
+    "size": "Size",
+    "style": "Style"
+  },
+
+  "messaging": {
+    "newMessage": "New message",
+    "send": "Send",
+    "typeMessage": "Type a message…",
+    "seen": "Seen",
+    "photo": "📷 Photo",
+    "noConversations": "No conversations yet",
+    "startConversation": "Start a conversation"
+  },
+
+  "notifications": {
+    "title": "Notifications",
+    "newBookingRequest": "New Booking Request",
+    "newBookingRequestSubtitle": "When a client requests to book a slot",
+    "bookingConfirmed": "Booking Confirmed",
+    "bookingConfirmedSubtitle": "When you confirm a client request",
+    "newMessage": "New Message",
+    "newMessageSubtitle": "When a client sends you a message",
+    "sessionReminder": "Session Reminder",
+    "sessionReminderSubtitle": "1 hour before an upcoming session",
+    "tripLikes": "Trip Engagement",
+    "tripLikesSubtitle": "When clients interact with your trips",
+    "marketingUpdates": "InkFlow Updates",
+    "marketingUpdatesSubtitle": "New features and announcements",
+    "savePreferences": "Save Preferences",
+    "saved": "Saved"
+  },
+
+  "settings": {
+    "title": "Settings",
+    "editProfile": "Edit profile",
+    "notifications": "Notifications",
+    "language": "Language",
+    "darkMode": "Dark mode",
+    "privacy": "Privacy",
+    "support": "Support",
+    "signOut": "Sign out"
+  },
+
+  "language": {
+    "title": "Language",
+    "english": "English",
+    "portuguese": "Portuguese",
+    "systemDefault": "System default"
+  },
+
+  "errors": {
+    "networkError": "Network error — check your connection",
+    "authError": "Authentication error — please log in again",
+    "permissionDenied": "You don't have permission to do that",
+    "notFound": "Not found",
+    "uploadFailed": "Upload failed — please try again"
+  }
+}

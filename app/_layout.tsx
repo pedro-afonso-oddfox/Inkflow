@@ -26,11 +26,12 @@ import { Stack, router, useSegments } from "expo-router";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { getNetworkStateAsync } from "expo-network";
+import { getNetworkStateAsync, addNetworkStateListener } from "expo-network";
 
 import * as Sentry from "@sentry/react-native";
 import { queryClient } from "@config/queryClient";
 import { initSentry } from "@config/sentry";
+import "@config/i18n"; // Initialize i18n before any component renders
 import { useAuthStore } from "@stores/authStore";
 import { useUIStore } from "@stores/uiStore";
 import { subscribeToAuthChanges, fetchUserProfile, getUserRoles } from "@services/firebase/auth";
@@ -92,7 +93,13 @@ function OfflineBanner() {
   const isOffline = useUIStore((s) => s.isOffline);
   if (!isOffline) return null;
   return (
-    <View style={{ backgroundColor: "#7f1d1d", paddingVertical: 8, alignItems: "center" }}>
+    <View
+      testID="offline-banner"
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+      accessibilityLabel="No internet connection — some features may be unavailable"
+      style={{ backgroundColor: "#7f1d1d", paddingVertical: 8, alignItems: "center" }}
+    >
       <Text style={{ color: "#fca5a5", fontSize: 12, fontWeight: "600" }}>
         No internet connection — some features may be unavailable
       </Text>
@@ -103,7 +110,10 @@ function OfflineBanner() {
 // ─── Network Monitor ───────────────────────────────────────────────────────────
 
 /**
- * Checks network reachability on mount and every time the app comes to foreground.
+ * Monitors network reachability in real-time using expo-network's native listener.
+ * Also performs an immediate check on mount and re-checks when the app comes to
+ * foreground (covers cases where the listener fires before the system settles).
+ *
  * Updates the uiStore so any screen can react to connectivity changes.
  */
 function useNetworkMonitor() {
@@ -121,13 +131,24 @@ function useNetworkMonitor() {
       }
     }
 
+    // Immediate check on mount
     check();
-    const sub = AppState.addEventListener("change", (nextState) => {
+
+    // Real-time listener — fires whenever connectivity changes without needing
+    // to poll or wait for AppState transitions
+    const netSub = addNetworkStateListener((event) => {
+      if (mounted) setOffline(event.isInternetReachable === false);
+    });
+
+    // Foreground check as a safety net (handles race between app resume and listener)
+    const appSub = AppState.addEventListener("change", (nextState) => {
       if (nextState === "active") check();
     });
+
     return () => {
       mounted = false;
-      sub.remove();
+      netSub.remove();
+      appSub.remove();
     };
   }, [setOffline]);
 }
