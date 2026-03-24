@@ -66,7 +66,7 @@ function PaginationDot({ active }: { active: boolean }) {
       Animated.timing(opacityAnim, {
         toValue: active ? 1 : 0.4,
         duration: 250,
-        useNativeDriver: true,
+        useNativeDriver: false, // must match widthAnim — same Animated.View
       }),
     ]).start();
   }, [active]);
