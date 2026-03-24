@@ -48,7 +48,8 @@ if (Constants.expoConfig?.extra?.eas?.projectId) {
   console.warn("[Notifications] Expo Go detected — push notifications disabled. Use a development build for full support.");
 }
 
-import { SchedulableTriggerInputTypes } from "expo-notifications";
+// SchedulableTriggerInputTypes is read from the conditionally-loaded module
+// so this file has zero top-level imports from expo-notifications.
 
 // Configure how notifications appear when the app is in the foreground
 if (Notifications) {
@@ -149,7 +150,7 @@ export async function scheduleSessionReminder(
       body: `Your session with ${artistName} starts in ${reminderMinutesBefore} minutes`,
       data: { type: "session_reminder" },
     },
-    trigger: { type: SchedulableTriggerInputTypes.DATE, date: triggerDate },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: triggerDate },
   });
 
   return id;
