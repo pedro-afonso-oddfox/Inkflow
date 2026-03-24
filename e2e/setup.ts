@@ -9,6 +9,8 @@
  * Blacklisting the emulator host URLs tells Detox to ignore those connections
  * when deciding whether the app is idle, which unblocks all interactions.
  */
+import { device } from 'detox';
+
 beforeAll(async () => {
   await device.setURLBlacklist([
     '.*10\\.0\\.2\\.2:8080.*',  // Firestore emulator
