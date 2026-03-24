@@ -1,19 +1,35 @@
 ---
 # Reusable subflow: log in as a test client
+appId: com.inkflow.app
+---
 
-- tapOn: "Already have an account"
+# Tap the "I'm Looking for an Artist" button (navigates to login screen with role=client)
 - tapOn:
-    text: "Log in"
+    text: "I'm Looking for an Artist"
+
+# Wait for the login screen to fully load
+- extendedWaitUntil:
+    visible:
+      text: "Welcome back"
+    timeout: 15000
+
+# Fill login form
 - tapOn:
-    text: "Email"
-    optional: true
+    id: "email-input"
 - inputText: "${CLIENT_EMAIL}"
 - tapOn:
-    text: "Password"
-    optional: true
+    id: "password-input"
 - inputText: "${CLIENT_PASSWORD}"
+- pressKey: BACK
+- tapOn: "Sign In"
+
+# If dual-role dialog appears, select Client
 - tapOn:
-    text: "Log In"
-- assertVisible:
-    text: "Bookings"
-    timeout: 8000
+    text: "Enter as Client"
+    optional: true
+
+# Wait for client home
+- extendedWaitUntil:
+    visible:
+      text: "Bookings"
+    timeout: 60000

@@ -3,8 +3,9 @@
 #
 # Covers:
 #   - Welcome → I'm a Tattoo Artist
-#   - Login screen → Register tab
-#   - Multi-step registration (personal info, location, styles, pricing)
+#   - Login screen → Sign up
+#   - Step 1: name, email, password
+#   - Step 2: city, country, styles
 #   - Lands on artist dashboard after completion
 
 appId: com.inkflow.app
@@ -16,92 +17,73 @@ env:
 
 ---
 
+- pressKey: HOME
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible:
+      text: "I'm a Tattoo Artist"
+    timeout: 60000
 
 - tapOn: "I'm a Tattoo Artist"
 
+# Wait for login screen to load
+- extendedWaitUntil:
+    visible:
+      text: "Welcome back"
+    timeout: 15000
+
 # Login screen — switch to register
 - assertVisible:
-    text: "Log In"
-    timeout: 5000
-- tapOn: "Create account"
-
-# Step 1: Basic info
-- assertVisible: "Create Artist Account"
-- tapOn:
-    text: "Display Name"
+    text: "Sign In"
     optional: true
+- tapOn: "Sign up"
+
+# Step 1: Account details
+- assertVisible: "Create your artist profile"
+- tapOn:
+    id: "reg-display-name"
 - inputText: "${NEW_ARTIST_NAME}"
 
 - tapOn:
-    text: "Email"
-    optional: true
+    id: "reg-email"
 - inputText: "${NEW_ARTIST_EMAIL}"
 
 - tapOn:
-    text: "Password"
-    optional: true
+    id: "reg-password"
+- inputText: "${NEW_ARTIST_PASSWORD}"
+- pressKey: BACK
+
+- tapOn:
+    id: "reg-confirm-password"
 - inputText: "${NEW_ARTIST_PASSWORD}"
 
-- tapOn:
-    text: "Confirm Password"
-    optional: true
-- inputText: "${NEW_ARTIST_PASSWORD}"
+# Dismiss keyboard before tapping Continue
+- pressKey: BACK
+- tapOn: "Continue"
 
-- tapOn: "Next"
-
-# Step 2: Location
-- assertVisible:
-    text: "Location"
-    timeout: 3000
+# Step 2: Location & styles
+- assertVisible: "Tell us about your work"
 - tapOn:
-    text: "City"
-    optional: true
-- inputText: "São Paulo"
+    id: "reg-city"
+- inputText: "Tokyo"
 
 - tapOn:
-    text: "Country"
-    optional: true
-- inputText: "Brazil"
+    id: "reg-country"
+- inputText: "Japan"
+- pressKey: BACK
 
-- tapOn: "Next"
-
-# Step 3: Styles — select at least one
-- assertVisible:
-    text: "Styles"
-    timeout: 3000
+# Select a style (chip tap — no keyboard, so no BACK needed)
 - tapOn:
     text: "Traditional"
     optional: true
-- tapOn:
-    text: "Realism"
-    optional: true
 
-- tapOn: "Next"
-
-# Step 4: Pricing
+# Create account
 - tapOn:
-    text: "Min"
-    optional: true
-- inputText: "150"
-
-- tapOn:
-    text: "Max"
-    optional: true
-- inputText: "500"
-
-- tapOn:
-    text: "Finish"
-    optional: true
-- tapOn:
-    text: "Create Account"
-    optional: true
+    id: "reg-submit"
 
 # Lands on artist dashboard
-- assertVisible:
-    text: "Home"
-    timeout: 10000
-- assertVisible:
-    text: "Level"
-    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      text: "Home"
+    timeout: 60000

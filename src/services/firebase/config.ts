@@ -21,10 +21,10 @@
  */
 
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
+import { getFirestore, initializeFirestore, memoryLocalCache, connectFirestoreEmulator } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 import { getFunctions } from "firebase/functions";
-import { initializeAuth, getAuth, getReactNativePersistence } from "@firebase/auth";
+import { initializeAuth, getAuth, getReactNativePersistence, connectAuthEmulator } from "@firebase/auth";
 import { initializeAppCheck, CustomProvider } from "firebase/app-check";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import rnfbAppCheck from "@react-native-firebase/app-check";
@@ -55,21 +55,43 @@ export const auth =
         persistence: getReactNativePersistence(AsyncStorage),
       })
     : getAuth(app);
-// Firestore with offline persistence.
-// On first init, use initializeFirestore with a persistent local cache so the
-// app works on poor/no connectivity — cached reads are free and instant.
+// Firestore with explicit memory cache for React Native.
+// The Firebase JS SDK's persistentLocalCache (both single- and multi-tab)
+// requires IndexedDB + LocalStorage, which are browser-only APIs not available
+// in React Native. The SDK detects this and falls back to memory cache anyway,
+// but only after a 15–40s delay. Using memoryLocalCache() skips that delay:
+// Firestore reads go straight to the network without attempting IndexedDB.
+// The correct long-term fix is to migrate to @react-native-firebase/firestore
+// which provides native SQLite-backed persistence, but that's a larger migration.
 // On hot reload existingApps.length > 0, so we fall back to getFirestore()
 // (initializeFirestore can only be called once per app instance).
 export const db =
   existingApps.length === 0
     ? initializeFirestore(app, {
-        localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager(),
-        }),
+        localCache: memoryLocalCache(),
       })
     : getFirestore(app);
 export const storage = getStorage(app);
 export const functions = getFunctions(app);
+
+// ─── Firebase Emulator ────────────────────────────────────────────────────────
+//
+// When EXPO_PUBLIC_USE_EMULATOR=true the app connects to the local Firebase
+// Emulator Suite instead of the cloud backend.  This eliminates network
+// latency (35-50 s → <5 ms per Firestore read) making E2E Maestro tests
+// deterministic.
+//
+// Android caveat: the Android emulator reaches the host machine via 10.0.2.2,
+// not localhost.  The host machine itself uses 127.0.0.1 to reach the emulator
+// ports — the asymmetry only matters here in the React Native bundle.
+//
+// Guard: only call connect* on the very first initialization (existingApps.length
+// === 0) to avoid "already connected" errors on Metro hot reloads.
+//
+if (existingApps.length === 0 && process.env.EXPO_PUBLIC_USE_EMULATOR === "true") {
+  connectAuthEmulator(auth, "http://10.0.2.2:9099", { disableWarnings: true });
+  connectFirestoreEmulator(db, "10.0.2.2", 8080);
+}
 
 // ─── Firebase App Check ───────────────────────────────────────────────────────
 //
@@ -96,7 +118,9 @@ export const functions = getFunctions(app);
 //   Set EXPO_PUBLIC_FIREBASE_APPCHECK_DEBUG_TOKEN in .env.local and register
 //   the debug token in Firebase console → App Check → Apps → Debug tokens.
 //
-if (existingApps.length === 0) {
+// Skip App Check entirely when running against the local emulator — it is not
+// supported in emulator mode and the emulator does not enforce it.
+if (existingApps.length === 0 && process.env.EXPO_PUBLIC_USE_EMULATOR !== "true") {
   if (__DEV__) {
     const debugToken = process.env.EXPO_PUBLIC_FIREBASE_APPCHECK_DEBUG_TOKEN;
     if (debugToken) {

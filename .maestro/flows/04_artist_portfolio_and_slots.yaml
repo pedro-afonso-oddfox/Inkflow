@@ -17,8 +17,13 @@ env:
 
 ---
 
+- pressKey: HOME
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible:
+      text: "I'm a Tattoo Artist"
+    timeout: 60000
 
 - runFlow: ../subflows/login_artist.yaml
 
@@ -26,63 +31,65 @@ env:
 - tapOn: "More"
 - assertVisible:
     text: "Portfolio"
-    timeout: 3000
 - tapOn: "Portfolio"
 
 - assertVisible:
     text: "Portfolio"
-    timeout: 5000
 - assertVisible: "+ Upload"
 
-# Navigate to Slots via More tab
+# Navigate to Slots via More tab (More menu has Slots directly — no Availability submenu)
 - tapOn: "More"
-- tapOn:
-    text: "Availability"
-    optional: true
+- extendedWaitUntil:
+    visible:
+      text: "Slots"
+    timeout: 30000
 - tapOn:
     text: "Slots"
     optional: true
+- extendedWaitUntil:
+    visible:
+      text: "My Slots"
+    timeout: 8000
 
 - assertVisible:
     text: "Slots"
-    timeout: 5000
+    optional: true
 
 # Create a new slot
 - tapOn:
     text: "+ New Slot"
     optional: true
+- extendedWaitUntil:
+    visible:
+      text: "New Availability Slot"
+    timeout: 8000
+
+# Fill date field
 - tapOn:
-    text: "Add Slot"
-    optional: true
+    id: "slot-date"
+- inputText: "2026-12-01"
 
-- assertVisible:
-    text: "Date"
-    timeout: 3000
-    optional: true
-
-# Fill date (tomorrow)
+# Submit
+- scrollUntilVisible:
+    element:
+      id: "slot-submit"
+    direction: DOWN
 - tapOn:
-    text: "Date"
-    optional: true
-- inputText: "2025-12-01"
-    optional: true
+    id: "slot-submit"
 
+# Success dialog
+- extendedWaitUntil:
+    visible:
+      text: "Slot created"
+    timeout: 90000
 - tapOn:
-    text: "Duration"
-    optional: true
-- inputText: "120"
+    text: "OK"
     optional: true
 
-- tapOn:
-    text: "Save"
-    optional: true
-- tapOn:
-    text: "Create"
-    optional: true
+# Back on My Slots
+- extendedWaitUntil:
+    visible:
+      text: "My Slots"
+    timeout: 8000
 
-# Verify slot appears or empty state is shown
-- assertVisible:
-    text: "Slots"
-    timeout: 5000
-
-- runFlow: ../subflows/logout.yaml
+- runFlow: ../subflows/logout_artist.yaml

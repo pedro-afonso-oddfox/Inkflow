@@ -18,39 +18,54 @@ env:
 
 ---
 
+- pressKey: HOME
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible:
+      text: "I'm Looking for an Artist"
+    timeout: 60000
 
 - runFlow: ../subflows/login_client.yaml
 
 # Navigate to Artists tab
 - tapOn: "Artists"
-- assertVisible:
-    text: "Explore"
-    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      text: "Find Artists"
+    timeout: 15000
 
-# Open the first artist
+# Clear style filter to show ALL artists (client may have preferred style pre-selected)
 - tapOn:
-    index: 0
-    text: "Book"
+    text: "All"
     optional: true
 
-# Artist profile
-- assertVisible:
-    text: "Slots"
-    timeout: 5000
+# Wait for artists to load, then open the first accepting artist
+- extendedWaitUntil:
+    visible:
+      text: "Accepting bookings"
+    timeout: 60000
+- tapOn:
+    text: "Accepting bookings"
+    optional: true
+
+# Artist profile — wait for profile to load and Slots tab to appear (Firestore cold read ~20s)
+- extendedWaitUntil:
+    visible:
+      text: "Slots"
+    timeout: 90000
 - tapOn: "Slots"
 
-# Tap the first available slot
+# Tap the first available slot's Book button
 - tapOn:
     text: "Book"
-    timeout: 5000
     index: 0
+    optional: true
 
 # Booking request form
 - assertVisible:
-    text: "Booking Request"
-    timeout: 5000
+    text: "Request Appointment"
+    optional: true
 
 - tapOn:
     text: "Describe your tattoo"
@@ -84,7 +99,6 @@ env:
 # Confirm success
 - assertVisible:
     text: "Request sent"
-    timeout: 8000
     optional: true
 - tapOn:
     text: "OK"
@@ -94,11 +108,9 @@ env:
 - tapOn: "Bookings"
 - assertVisible:
     text: "Pending"
-    timeout: 8000
     optional: true
 - assertVisible:
     text: "Requested"
-    timeout: 5000
     optional: true
 
-- runFlow: ../subflows/logout.yaml
+- runFlow: ../subflows/logout_client.yaml

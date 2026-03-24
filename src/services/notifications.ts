@@ -79,6 +79,12 @@ export async function registerForPushNotifications(): Promise<string | null> {
     return null;
   }
 
+  // Skip push notification registration during E2E tests (emulator mode)
+  // Requesting permissions shows a system dialog that steals window focus from Detox.
+  if (process.env.EXPO_PUBLIC_USE_EMULATOR === "true") {
+    return null;
+  }
+
   const { status: existingStatus } = await Notifications.getPermissionsAsync();
   let finalStatus = existingStatus;
 

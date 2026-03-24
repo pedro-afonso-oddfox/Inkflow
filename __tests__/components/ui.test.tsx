@@ -95,10 +95,10 @@ describe("Badge", () => {
 
   it("renders all variants without crashing", () => {
     expect(() => render(<Badge label="Test" variant="purple" />)).not.toThrow();
-    expect(() => render(<Badge label="Test" variant="green" />)).not.toThrow();
-    expect(() => render(<Badge label="Test" variant="red" />)).not.toThrow();
-    expect(() => render(<Badge label="Test" variant="yellow" />)).not.toThrow();
-    expect(() => render(<Badge label="Test" variant="gray" />)).not.toThrow();
+    expect(() => render(<Badge label="Test" variant="success" />)).not.toThrow();
+    expect(() => render(<Badge label="Test" variant="error" />)).not.toThrow();
+    expect(() => render(<Badge label="Test" variant="warning" />)).not.toThrow();
+    expect(() => render(<Badge label="Test" variant="neutral" />)).not.toThrow();
   });
 
   it("renders sm and lg sizes without crashing", () => {

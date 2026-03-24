@@ -73,6 +73,7 @@ export default function ClientsScreen() {
   function renderClient({ item: client }: { item: ClientRecord }) {
     return (
       <TouchableOpacity
+        testID="client-row"
         onPress={() => router.push(`/(artist)/clients/${client.clientId}/index`)}
         style={{
           flexDirection: "row",

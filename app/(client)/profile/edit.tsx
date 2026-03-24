@@ -90,6 +90,7 @@ export default function ClientEditProfileScreen() {
             name="displayName"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
+                testID="edit-display-name"
                 label="Display Name"
                 placeholder="Your name"
                 value={value}

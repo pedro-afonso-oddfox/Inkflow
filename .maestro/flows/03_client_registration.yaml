@@ -15,45 +15,51 @@ env:
 
 ---
 
+- pressKey: HOME
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible:
+      text: "I'm Looking for an Artist"
+    timeout: 60000
 
 - tapOn: "I'm Looking for an Artist"
 
-- assertVisible:
-    text: "Log In"
-    timeout: 5000
-- tapOn: "Create account"
+# Wait for login screen to load
+- extendedWaitUntil:
+    visible:
+      text: "Welcome back"
+    timeout: 15000
 
-- assertVisible: "Create Account"
-- tapOn:
-    text: "Display Name"
+- assertVisible:
+    text: "Sign In"
     optional: true
+- tapOn: "Sign up"
+
+- assertVisible: "Create your account"
+- tapOn:
+    id: "reg-name"
 - inputText: "${NEW_CLIENT_NAME}"
 
 - tapOn:
-    text: "Email"
-    optional: true
+    id: "reg-email"
 - inputText: "${NEW_CLIENT_EMAIL}"
 
 - tapOn:
-    text: "Password"
-    optional: true
+    id: "reg-password"
 - inputText: "${NEW_CLIENT_PASSWORD}"
+- pressKey: BACK
 
 - tapOn:
-    text: "Confirm Password"
-    optional: true
+    id: "reg-confirm-password"
 - inputText: "${NEW_CLIENT_PASSWORD}"
 
-- tapOn:
-    text: "Create Account"
-    optional: true
-- tapOn:
-    text: "Sign Up"
-    optional: true
+# Dismiss keyboard before tapping Create Account
+- pressKey: BACK
+- tapOn: "Create Account"
 
 # Lands on client tab bar
-- assertVisible:
-    text: "Bookings"
-    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      text: "Bookings"
+    timeout: 60000

@@ -12,9 +12,11 @@ import { format, isToday } from "date-fns";
 // ─── Memoized row ─────────────────────────────────────────────────────────────
 
 const ConversationRow = memo(function ConversationRow({ convo }: { convo: Conversation }) {
-  const timeStr = isToday(convo.lastMessageAt)
-    ? format(convo.lastMessageAt, "h:mm a")
-    : format(convo.lastMessageAt, "MMM d");
+  const timeStr = convo.lastMessageAt
+    ? isToday(convo.lastMessageAt)
+      ? format(convo.lastMessageAt, "h:mm a")
+      : format(convo.lastMessageAt, "MMM d")
+    : "";
 
   return (
     <TouchableOpacity

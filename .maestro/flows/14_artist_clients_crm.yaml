@@ -14,8 +14,13 @@ env:
 
 ---
 
+- pressKey: HOME
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible:
+      text: "I'm a Tattoo Artist"
+    timeout: 60000
 
 - runFlow: ../subflows/login_artist.yaml
 
@@ -23,7 +28,6 @@ env:
 - tapOn: "Clients"
 - assertVisible:
     text: "Clients"
-    timeout: 5000
 
 # If there are clients, open the first one
 - tapOn:
@@ -34,11 +38,9 @@ env:
 # Client detail
 - assertVisible:
     text: "Sessions"
-    timeout: 5000
     optional: true
 - assertVisible:
     text: "Notes"
-    timeout: 3000
     optional: true
 
 - tapOn:
@@ -48,4 +50,4 @@ env:
     text: "← Back"
     optional: true
 
-- runFlow: ../subflows/logout.yaml
+- runFlow: ../subflows/logout_artist.yaml

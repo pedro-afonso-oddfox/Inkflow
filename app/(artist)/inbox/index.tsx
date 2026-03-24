@@ -21,13 +21,16 @@ import { format, isToday } from "date-fns";
 // ─── Memoized conversation row ────────────────────────────────────────────────
 
 const ConversationRow = memo(function ConversationRow({ convo }: { convo: Conversation }) {
-  const timeStr = isToday(convo.lastMessageAt)
-    ? format(convo.lastMessageAt, "h:mm a")
-    : format(convo.lastMessageAt, "MMM d");
+  const timeStr = convo.lastMessageAt
+    ? isToday(convo.lastMessageAt)
+      ? format(convo.lastMessageAt, "h:mm a")
+      : format(convo.lastMessageAt, "MMM d")
+    : "";
   const channelColor = CHANNEL_COLORS[convo.channel] ?? "#9333ea";
 
   return (
     <TouchableOpacity
+      testID="conversation-row"
       onPress={() => router.push(`/(artist)/inbox/${convo.id}`)}
       style={{
         flexDirection: "row",

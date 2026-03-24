@@ -83,7 +83,8 @@ function normalizeDoc<T>(
   // Convert all Timestamp fields to Date objects recursively
   const normalized: Record<string, any> = { ...data, id };
   for (const key of Object.keys(normalized)) {
-    if (normalized[key] instanceof Timestamp) {
+    // Check if it's a Timestamp-like object (has toDate and seconds properties)
+    if (normalized[key] && typeof normalized[key] === 'object' && 'toDate' in normalized[key] && 'seconds' in normalized[key]) {
       normalized[key] = normalized[key].toDate();
     }
   }

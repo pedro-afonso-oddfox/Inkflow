@@ -7,6 +7,10 @@
 #   - Base Location
 #   - Notifications toggles
 #   - Accept Bookings toggle
+#
+# NOTE: All settings sub-screens call router.back() after saving,
+# which navigates to the Home screen (Tabs layout behavior).
+# Each section re-navigates via More → Settings.
 
 appId: com.inkflow.app
 
@@ -16,82 +20,104 @@ env:
 
 ---
 
+- pressKey: HOME
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible:
+      text: "I'm a Tattoo Artist"
+    timeout: 60000
 
 - runFlow: ../subflows/login_artist.yaml
 
-# Go to Settings via More
+# ── Edit Profile ─────────────────────────────────────────────────────────────
 - tapOn: "More"
 - tapOn: "Settings"
-
 - assertVisible:
     text: "Settings"
-    timeout: 5000
 
-# Edit Profile
 - tapOn: "Edit Profile"
 - assertVisible:
     text: "Edit Profile"
-    timeout: 3000
-- clearInputs
 - tapOn:
-    text: "Bio"
-    optional: true
+    id: "edit-bio"
+- eraseText: 100
 - inputText: "Professional tattoo artist specializing in realism."
-- tapOn: "Save"
-- assertVisible:
-    text: "Settings"
-    timeout: 5000
+- scrollUntilVisible:
+    element:
+      text: "Save Changes"
+    direction: DOWN
+- tapOn: "Save Changes"
+# router.back() from Edit Profile goes to Home (Tabs layout)
+- extendedWaitUntil:
+    visible:
+      text: "Home"
+    timeout: 15000
 
-# Pricing
+# ── Pricing ───────────────────────────────────────────────────────────────────
+- tapOn: "More"
+- tapOn: "Settings"
 - tapOn: "Pricing"
 - assertVisible:
     text: "Pricing"
-    timeout: 3000
 - tapOn:
     text: "Minimum price"
     optional: true
-- clearInputs
+- eraseText: 100
 - inputText: "200"
 - tapOn:
     text: "Maximum price"
     optional: true
-- clearInputs
+- eraseText: 100
 - inputText: "800"
 - tapOn: "Save Pricing"
-- assertVisible:
-    text: "Settings"
-    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      text: "Home"
+    timeout: 15000
 
-# Base Location
+# ── Base Location ─────────────────────────────────────────────────────────────
+- tapOn: "More"
+- tapOn: "Settings"
 - tapOn: "Base Location"
 - assertVisible:
     text: "Base Location"
-    timeout: 3000
 - tapOn:
     text: "City"
     optional: true
-- clearInputs
+- eraseText: 100
 - inputText: "Rio de Janeiro"
 - tapOn: "Save Location"
-- assertVisible:
-    text: "Settings"
-    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      text: "Home"
+    timeout: 15000
 
-# Notifications
+# ── Notifications ─────────────────────────────────────────────────────────────
+- tapOn: "More"
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element:
+      text: "Notifications"
+    direction: DOWN
 - tapOn: "Notifications"
 - assertVisible:
     text: "Notifications"
-    timeout: 3000
 - assertVisible: "New Booking Request"
 - assertVisible: "New Message"
 - tapOn: "Save Preferences"
-- assertVisible:
-    text: "Settings"
-    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      text: "Home"
+    timeout: 15000
 
-# Accept Bookings toggle
+# ── Accept Bookings toggle ────────────────────────────────────────────────────
+- tapOn: "More"
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element:
+      text: "Accept Bookings"
+    direction: DOWN
 - assertVisible: "Accept Bookings"
 
-- runFlow: ../subflows/logout.yaml
+- runFlow: ../subflows/logout_artist.yaml

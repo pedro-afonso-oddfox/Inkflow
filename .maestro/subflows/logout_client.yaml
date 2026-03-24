@@ -1,0 +1,25 @@
+---
+# Reusable subflow: sign out as a client
+# Client layout: Explore, Artists, Messages, Bookings, Profile
+# Profile → Sign Out → confirm dialog
+appId: com.inkflow.app
+---
+
+- tapOn:
+    text: "Profile"
+    optional: true
+- scrollUntilVisible:
+    element:
+      text: "Sign Out"
+    direction: DOWN
+- tapOn:
+    text: "Sign Out"
+    optional: true
+- tapOn:
+    text: "Sign Out"
+    optional: true
+
+- extendedWaitUntil:
+    visible:
+      text: "I'm a Tattoo Artist"
+    timeout: 20000

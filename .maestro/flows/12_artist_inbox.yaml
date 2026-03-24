@@ -17,8 +17,13 @@ env:
 
 ---
 
+- pressKey: HOME
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible:
+      text: "I'm a Tattoo Artist"
+    timeout: 60000
 
 - runFlow: ../subflows/login_artist.yaml
 
@@ -26,11 +31,11 @@ env:
 - tapOn: "More"
 - tapOn:
     text: "Inbox"
-    timeout: 3000
 
-- assertVisible:
-    text: "Inbox"
-    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      text: "No messages yet"
+    timeout: 10000
 
 # Open the first conversation if any exist
 - tapOn:
@@ -41,7 +46,6 @@ env:
 # Conversation opened — check for message input
 - assertVisible:
     text: "Type a message"
-    timeout: 5000
     optional: true
 
 # Send a reply
@@ -55,7 +59,6 @@ env:
 
 - assertVisible:
     text: "Thanks for your message"
-    timeout: 5000
     optional: true
 
-- runFlow: ../subflows/logout.yaml
+- runFlow: ../subflows/logout_artist.yaml

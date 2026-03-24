@@ -7,6 +7,10 @@
 #   - Toggles preferred tattoo styles
 #   - Updates notification preferences
 #   - Navigates to Loyalty & Rewards
+#
+# NOTE: Sub-screens (Edit Profile, Notifications, Loyalty) call router.back()
+# after saving, which goes to Bookings tab (Tabs layout behavior).
+# Each section re-navigates via Profile tab.
 
 appId: com.inkflow.app
 
@@ -16,60 +20,96 @@ env:
 
 ---
 
+- pressKey: HOME
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible:
+      text: "I'm Looking for an Artist"
+    timeout: 60000
 
 - runFlow: ../subflows/login_client.yaml
 
-# Go to Profile tab
+# ── Edit display name ────────────────────────────────────────────────────────
 - tapOn: "Profile"
-- assertVisible:
-    text: "My Profile"
-    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      text: "My Profile"
+    timeout: 10000
 
-# Edit display name and phone
-- tapOn: "Edit Display Name & Phone"
-- assertVisible:
-    text: "Edit Profile"
-    timeout: 3000
-- clearInputs
 - tapOn:
-    text: "Display Name"
-    optional: true
+    id: "edit-profile-row"
+- extendedWaitUntil:
+    visible:
+      text: "Edit Profile"
+    timeout: 8000
+- tapOn:
+    id: "edit-display-name"
+- eraseText: 100
 - inputText: "Updated Client Name"
+- scrollUntilVisible:
+    element:
+      text: "Save Changes"
+    direction: DOWN
 - tapOn: "Save Changes"
-- assertVisible:
-    text: "My Profile"
-    timeout: 5000
+# router.back() from profile/edit goes to Bookings tab
+- extendedWaitUntil:
+    visible:
+      text: "My Appointments"
+    timeout: 15000
 
-# Toggle a preferred style
+# ── Toggle a preferred style (inline on Profile screen — no nav needed) ──────
+- tapOn: "Profile"
+- extendedWaitUntil:
+    visible:
+      text: "My Profile"
+    timeout: 8000
 - tapOn:
     text: "Traditional"
     optional: true
 - tapOn:
     text: "Save"
     optional: true
-    timeout: 3000
 
-# Notification preferences
-- tapOn: "Notifications"
+# ── Notification preferences ──────────────────────────────────────────────────
+- tapOn: "Profile"
+- extendedWaitUntil:
+    visible:
+      text: "My Profile"
+    timeout: 8000
+- scrollUntilVisible:
+    element:
+      id: "notifications-row"
+    direction: DOWN
+- tapOn:
+    id: "notifications-row"
 - assertVisible:
     text: "Notifications"
-    timeout: 3000
 - assertVisible: "Booking Confirmed"
 - assertVisible: "New Message"
 - tapOn: "Save Preferences"
-- assertVisible:
-    text: "My Profile"
-    timeout: 5000
+# router.back() goes to Bookings tab
+- extendedWaitUntil:
+    visible:
+      text: "My Appointments"
+    timeout: 15000
 
-# Loyalty & Rewards
-- tapOn: "Loyalty & Rewards"
+# ── Loyalty & Rewards ─────────────────────────────────────────────────────────
+- tapOn: "Profile"
+- extendedWaitUntil:
+    visible:
+      text: "My Profile"
+    timeout: 8000
+- scrollUntilVisible:
+    element:
+      id: "loyalty-row"
+    direction: DOWN
+- tapOn:
+    id: "loyalty-row"
 - assertVisible:
-    text: "Loyalty"
-    timeout: 5000
+    text: "My Rewards"
 - tapOn:
     text: "Back"
     optional: true
 
-- runFlow: ../subflows/logout.yaml
+- runFlow: ../subflows/logout_client.yaml

@@ -23,6 +23,8 @@ const mockDoc = jest.fn((db, col, id) => ({ _col: col, _id: id }));
 const mockCollection = jest.fn((db, col) => ({ _col: col }));
 
 const mockTimestamp = {
+  seconds: 1735725600,
+  nanoseconds: 0,
   toDate: () => new Date("2025-01-01T10:00:00Z"),
 };
 
@@ -39,11 +41,21 @@ jest.mock("firebase/firestore", () => ({
   where: (...args: any[]) => mockWhere(...args),
   orderBy: (...args: any[]) => mockOrderBy(...args),
   limit: (n: any) => mockLimit(n),
+  startAfter: jest.fn((...args: any[]) => ({ _startAfter: args })),
   onSnapshot: (...args: any[]) => mockOnSnapshot(...args),
   serverTimestamp: jest.fn(() => ({ _type: "serverTimestamp" })),
+  increment: jest.fn((n: number) => ({ _type: "increment", amount: n })),
+  runTransaction: jest.fn(async (_db: any, fn: any) => {
+    const tx = {
+      get: (...args: any[]) => mockGetDoc(...args),
+      set: (...args: any[]) => mockSetDoc(...args),
+      update: (...args: any[]) => mockUpdateDoc(...args),
+    };
+    return fn(tx);
+  }),
   Timestamp: {
-    fromDate: (d: Date) => ({ toDate: () => d, _type: "timestamp" }),
-    now: () => ({ toDate: () => new Date(), _type: "timestamp" }),
+    fromDate: (d: Date) => ({ seconds: Math.floor(d.getTime() / 1000), nanoseconds: 0, toDate: () => d }),
+    now: () => ({ seconds: 1735725600, nanoseconds: 0, toDate: () => new Date() }),
     prototype: {},
   },
 }));
@@ -53,14 +65,18 @@ import {
   updateArtistProfile,
   getArtistSlots,
   createSlot,
-  updateSlotStatus,
+  updateSlot,
   getClientAppointments,
-  getArtistAppointments,
+  getArtistAppointmentRequests,
   updateAppointmentStatus,
   createReview,
   getArtistReviews,
   hasClientReviewedAppointment,
 } from "../../src/services/firebase/firestore";
+
+beforeEach(() => {
+  jest.clearAllMocks();
+});
 
 // ─── Artist profile tests ─────────────────────────────────────────────────────
 
@@ -140,7 +156,7 @@ describe("createSlot", () => {
   it("calls addDoc and returns a slot with an id", async () => {
     mockAddDoc.mockResolvedValue({ id: "new-slot-id" });
 
-    const newSlot = await createSlot({
+    const newSlotId = await createSlot({
       artistId: "artist-1",
       tripId: null,
       startTime: new Date("2025-06-01T10:00:00Z"),
@@ -155,14 +171,14 @@ describe("createSlot", () => {
     });
 
     expect(mockAddDoc).toHaveBeenCalledTimes(1);
-    expect(newSlot.id).toBe("new-slot-id");
+    expect(newSlotId).toBe("new-slot-id");
   });
 });
 
-describe("updateSlotStatus", () => {
+describe("updateSlot", () => {
   it("calls updateDoc with the new status", async () => {
     mockUpdateDoc.mockResolvedValue(undefined);
-    await updateSlotStatus("slot-1", SlotStatus.BOOKED);
+    await updateSlot("slot-1", { status: SlotStatus.BOOKED });
     expect(mockUpdateDoc).toHaveBeenCalledWith(expect.anything(), { status: SlotStatus.BOOKED });
   });
 });
@@ -211,7 +227,7 @@ describe("getClientAppointments", () => {
   });
 });
 
-describe("getArtistAppointments", () => {
+describe("getArtistAppointmentRequests", () => {
   it("returns appointments for the given artist", async () => {
     mockGetDocs.mockResolvedValue({
       docs: [
@@ -219,7 +235,7 @@ describe("getArtistAppointments", () => {
         { id: "appt-2", data: () => ({ ...MOCK_APPOINTMENT, status: AppointmentStatus.CONFIRMED }) },
       ],
     });
-    const appointments = await getArtistAppointments("artist-1");
+    const appointments = await getArtistAppointmentRequests("artist-1");
     expect(appointments).toHaveLength(2);
   });
 });
@@ -255,11 +271,11 @@ describe("updateAppointmentStatus", () => {
 
 describe("createReview", () => {
   it("writes the review to Firestore and updates artist stats", async () => {
-    mockAddDoc.mockResolvedValue({ id: "review-1" });
     mockGetDoc.mockResolvedValue({
       exists: () => true,
       data: () => ({ stats: { averageRating: 4.8, reviewCount: 10 } }),
     });
+    mockSetDoc.mockResolvedValue(undefined);
     mockUpdateDoc.mockResolvedValue(undefined);
 
     await createReview({
@@ -276,7 +292,8 @@ describe("createReview", () => {
       createdAt: new Date(),
     });
 
-    expect(mockAddDoc).toHaveBeenCalledTimes(1);
+    // createReview uses runTransaction with tx.set (review) and tx.update (artist stats)
+    expect(mockSetDoc).toHaveBeenCalledTimes(1);
     expect(mockUpdateDoc).toHaveBeenCalledTimes(1);
 
     const updateCall = mockUpdateDoc.mock.calls[0][1];
@@ -301,13 +318,13 @@ describe("getArtistReviews", () => {
 
 describe("hasClientReviewedAppointment", () => {
   it("returns false when no matching review exists", async () => {
-    mockGetDocs.mockResolvedValue({ docs: [] });
+    mockGetDocs.mockResolvedValue({ docs: [], empty: true });
     const result = await hasClientReviewedAppointment("client-1", "appt-1");
     expect(result).toBe(false);
   });
 
   it("returns true when a matching review exists", async () => {
-    mockGetDocs.mockResolvedValue({ docs: [{ id: "review-1" }] });
+    mockGetDocs.mockResolvedValue({ docs: [{ id: "review-1" }], empty: false });
     const result = await hasClientReviewedAppointment("client-1", "appt-1");
     expect(result).toBe(true);
   });

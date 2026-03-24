@@ -42,6 +42,7 @@ export default function SearchScreen() {
         <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: "#1A1A1A", borderRadius: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: "#2E2E2E", marginBottom: 20 }}>
           <Text style={{ marginRight: 8 }}>🔍</Text>
           <TextInput
+            testID="search-input"
             placeholder="Artist name or city..."
             placeholderTextColor="#525252"
             value={query}

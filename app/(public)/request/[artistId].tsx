@@ -180,7 +180,7 @@ export default function AppointmentRequestScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ padding: 24 }} keyboardShouldPersistTaps="handled">
+        <ScrollView testID="booking-scroll" contentContainerStyle={{ padding: 24 }} keyboardShouldPersistTaps="handled">
           <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 24 }}>
             <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>
           </TouchableOpacity>
@@ -233,6 +233,7 @@ export default function AppointmentRequestScreen() {
             name="tattooDescription"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
+                testID="booking-description"
                 label="Describe your tattoo idea"
                 placeholder="I'd love a geometric wolf on my forearm, about 15cm, blackwork style..."
                 multiline
@@ -252,6 +253,7 @@ export default function AppointmentRequestScreen() {
             name="bodyPlacement"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
+                testID="booking-placement"
                 label="Body placement"
                 placeholder="e.g. Left forearm, right shoulder blade"
                 value={value}
@@ -382,6 +384,7 @@ export default function AppointmentRequestScreen() {
           </View>
 
           <Button
+            testID="booking-submit"
             variant="primary"
             size="lg"
             fullWidth

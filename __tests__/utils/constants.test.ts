@@ -1,4 +1,4 @@
-import { CHANNEL_LABELS, STYLE_LABELS, STORAGE_PATHS } from "../../src/utils/constants";
+import { CHANNEL_LABELS, TATTOO_STYLE_LABELS, STORAGE_PATHS } from "../../src/utils/constants";
 import { MessagingChannel, TattooStyle } from "../../src/types/models";
 
 describe("CHANNEL_LABELS", () => {
@@ -10,17 +10,17 @@ describe("CHANNEL_LABELS", () => {
   });
 
   it("returns human-readable strings", () => {
-    expect(CHANNEL_LABELS[MessagingChannel.IN_APP]).toBe("In-App Chat");
+    expect(CHANNEL_LABELS[MessagingChannel.IN_APP]).toBe("InkFlow Chat");
     expect(CHANNEL_LABELS[MessagingChannel.WHATSAPP]).toBe("WhatsApp");
     expect(CHANNEL_LABELS[MessagingChannel.EMAIL]).toBe("Email");
   });
 });
 
-describe("STYLE_LABELS", () => {
+describe("TATTOO_STYLE_LABELS", () => {
   it("has a label for every TattooStyle enum value", () => {
     Object.values(TattooStyle).forEach((style) => {
-      expect(STYLE_LABELS[style]).toBeDefined();
-      expect(typeof STYLE_LABELS[style]).toBe("string");
+      expect(TATTOO_STYLE_LABELS[style]).toBeDefined();
+      expect(typeof TATTOO_STYLE_LABELS[style]).toBe("string");
     });
   });
 });

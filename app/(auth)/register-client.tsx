@@ -83,6 +83,7 @@ export default function RegisterClientScreen() {
         style={{ flex: 1 }}
       >
         <ScrollView
+          testID="registration-scroll"
           contentContainerStyle={{ padding: 24, paddingBottom: 40 }}
           keyboardShouldPersistTaps="handled"
         >
@@ -106,6 +107,7 @@ export default function RegisterClientScreen() {
             name="displayName"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
+                testID="reg-name"
                 label="Your Name"
                 placeholder="Alex Johnson"
                 value={value}
@@ -122,6 +124,7 @@ export default function RegisterClientScreen() {
             name="email"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
+                testID="reg-email"
                 label="Email"
                 placeholder="you@example.com"
                 value={value}
@@ -139,6 +142,7 @@ export default function RegisterClientScreen() {
             name="password"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
+                testID="reg-password"
                 label="Password"
                 placeholder="At least 8 characters"
                 value={value}
@@ -155,6 +159,7 @@ export default function RegisterClientScreen() {
             name="confirmPassword"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
+                testID="reg-confirm-password"
                 label="Confirm Password"
                 placeholder="Repeat your password"
                 value={value}
@@ -167,6 +172,7 @@ export default function RegisterClientScreen() {
           />
 
           <Button
+            testID="reg-submit"
             variant="primary"
             size="lg"
             fullWidth

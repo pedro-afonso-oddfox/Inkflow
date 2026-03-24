@@ -4,13 +4,18 @@
   "main": "index.ts",
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "web": "expo start --web",
     "test": "jest --watchAll=false",
     "test:watch": "jest --watchAll",
     "test:coverage": "jest --coverage --watchAll=false",
-    "seed": "ts-node --project tsconfig.json -e \"require('dotenv').config({path:'.env.local'})\" scripts/seed.ts"
+    "commit": "node scripts/commit.js",
+    "seed": "ts-node --project tsconfig.json -e \"require('dotenv').config({path:'.env.local'})\" scripts/seed.ts",
+    "e2e:build": "EXPO_PUBLIC_USE_EMULATOR=true npx detox build --configuration android.emu.debug",
+    "e2e:test": "node scripts/run-e2e.js",
+    "e2e:test:manual": "node scripts/run-e2e.js",
+    "e2e:prebuild": "EXPO_PUBLIC_USE_EMULATOR=true npx expo prebuild --clean"
   },
   "dependencies": {
     "@gorhom/bottom-sheet": "^5.2.8",
@@ -21,7 +26,7 @@
     "@sentry/react-native": "^8.4.0",
     "@tanstack/react-query": "^5.90.21",
     "date-fns": "^3.6.0",
-    "expo": "54.0.6",
+    "expo": "~54.0.33",
     "expo-auth-session": "~7.0.8",
     "expo-build-properties": "~1.0.8",
     "expo-constants": "~18.0.8",
@@ -54,9 +59,12 @@
     "@types/jest": "^30.0.0",
     "@types/react": "~19.1.0",
     "babel-plugin-module-resolver": "^5.0.3",
+    "detox": "^20.47.0",
     "dotenv": "^17.3.1",
+    "firebase-admin": "^13.7.0",
     "jest": "^30.3.0",
     "jest-expo": "^55.0.9",
+    "react-test-renderer": "^19.1.0",
     "ts-node": "^10.9.2",
     "typescript": "~5.8.3"
   },

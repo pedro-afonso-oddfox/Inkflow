@@ -18,7 +18,10 @@
  */
 
 import React, { useEffect, Component, ReactNode } from "react";
-import { View, ActivityIndicator, StatusBar, Text, TouchableOpacity, AppState } from "react-native";
+import { View, ActivityIndicator, StatusBar, Text, TouchableOpacity, AppState, LogBox } from "react-native";
+
+// Suppress all LogBox warnings so the "Open debugger" toast doesn't cover the UI during E2E tests
+LogBox.ignoreAllLogs();
 import { Stack, router, useSegments } from "expo-router";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -176,7 +179,7 @@ function useAuthGuard() {
     if (!isAuthenticated) {
       // Not logged in → send to welcome screen (unless already in auth or public)
       if (!inAuthGroup && !inPublicGroup) {
-        router.replace("/(public)/explore");
+        router.replace("/(auth)/welcome");
       }
     } else if (isAuthenticated && inAuthGroup) {
       // Logged in but on an auth screen → redirect to correct home

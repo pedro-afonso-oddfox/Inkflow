@@ -107,7 +107,7 @@ export default function NewSlotScreen() {
         calendarConnected
           ? "Your availability is visible to clients and synced to Google Calendar."
           : "Your availability is now visible to clients.",
-        [{ text: "OK", onPress: () => router.back() }]
+        [{ text: "OK", onPress: () => router.replace("/(artist)/slots") }]
       );
     } catch {
       Alert.alert("Error", "Could not create slot. Please try again.");
@@ -117,8 +117,8 @@ export default function NewSlotScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ padding: 24 }} keyboardShouldPersistTaps="handled">
-          <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 24 }}>
+        <ScrollView testID="slot-scroll-view" contentContainerStyle={{ padding: 24 }} keyboardShouldPersistTaps="handled">
+          <TouchableOpacity onPress={() => router.replace("/(artist)/slots")} style={{ marginBottom: 24 }}>
             <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>
           </TouchableOpacity>
 
@@ -162,6 +162,7 @@ export default function NewSlotScreen() {
             name="date"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
+                testID="slot-date"
                 label="Date"
                 placeholder="2025-06-15"
                 hint="Format: YYYY-MM-DD"
@@ -247,6 +248,7 @@ export default function NewSlotScreen() {
           />
 
           <Button
+            testID="slot-submit"
             variant="primary"
             size="lg"
             fullWidth

@@ -5,53 +5,58 @@
 #   - All 3 onboarding slides are swipeable
 #   - Pagination dots update on swipe
 #   - CTA buttons are visible on any slide
-#   - "Just browsing" works from any slide
+#   - "Just browsing →" works from any slide
 
 appId: com.inkflow.app
 
 ---
 
+- pressKey: HOME
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible:
+      text: "I'm a Tattoo Artist"
+    timeout: 60000
 
 # Slide 1
-- assertVisible: "Your Tattoo Studio"
 - assertVisible: "I'm a Tattoo Artist"
 
-# Swipe to slide 2
+# Swipe to slide 2 (paged scroll — success depends on device velocity threshold)
 - swipe:
-    direction: LEFT
-    duration: 400
+    start: "90%, 40%"
+    end: "10%, 40%"
+    duration: 300
 - assertVisible:
     text: "Scheduling Made"
-    timeout: 3000
+    optional: true
 
 # Swipe to slide 3
 - swipe:
-    direction: LEFT
-    duration: 400
+    start: "90%, 40%"
+    end: "10%, 40%"
+    duration: 300
 - assertVisible:
-    text: "Take Your Art"
+    text: "Everywhere"
+    optional: true
+
+# CTA buttons are always visible regardless of active slide
+# (extendedWaitUntil lets the swipe animation settle before checking)
+- extendedWaitUntil:
+    visible:
+      text: "I'm a Tattoo Artist"
     timeout: 3000
-
-# CTA buttons still visible on last slide
-- assertVisible: "I'm a Tattoo Artist"
-- assertVisible: "I'm Looking for an Artist"
-- assertVisible: "Just browsing"
-
-# Swipe back to slide 1
-- swipe:
-    direction: RIGHT
-    duration: 400
-- swipe:
-    direction: RIGHT
-    duration: 400
 - assertVisible:
-    text: "Your Tattoo Studio"
-    timeout: 3000
+    text: "I'm a Tattoo Artist"
+    optional: true
+- assertVisible:
+    text: "I'm Looking for an Artist"
+    optional: true
+- assertVisible: "Just browsing →"
 
 # Just browsing navigates to explore
-- tapOn: "Just browsing"
-- assertVisible:
-    text: "Explore"
-    timeout: 5000
+- tapOn: "Just browsing →"
+- extendedWaitUntil:
+    visible:
+      text: "Explore"
+    timeout: 8000

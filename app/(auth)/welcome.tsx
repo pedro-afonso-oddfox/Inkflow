@@ -60,6 +60,7 @@ export default function WelcomeScreen() {
       {/* Slides */}
       <ScrollView
         ref={scrollRef}
+        testID="onboarding-carousel"
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
@@ -159,6 +160,7 @@ export default function WelcomeScreen() {
               I'm Looking for an Artist
             </Button>
             <TouchableOpacity
+              testID="login-link"
               onPress={() => router.push("/(auth)/login")}
               style={{ alignItems: "center", paddingVertical: 8 }}
             >

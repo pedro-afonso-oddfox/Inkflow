@@ -13,7 +13,7 @@ const mockRequestAppointment = jest.fn();
 
 jest.mock("../../src/services/firebase/firestore", () => ({
   getArtistSlots: (...args: any[]) => mockGetArtistSlots(...args),
-  requestAppointment: (...args: any[]) => mockRequestAppointment(...args),
+  createAppointmentRequest: (...args: any[]) => mockRequestAppointment(...args),
 }));
 
 import { useArtistSlots, useRequestAppointment } from "../../src/hooks/useSlots";

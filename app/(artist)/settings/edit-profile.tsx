@@ -133,6 +133,7 @@ export default function EditProfileScreen() {
         style={{ flex: 1 }}
       >
         <ScrollView
+          testID="edit-profile-scroll"
           contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
           keyboardShouldPersistTaps="handled"
         >
@@ -169,6 +170,7 @@ export default function EditProfileScreen() {
             render={({ field: { onChange, onBlur, value } }) => (
               <>
                 <Input
+                  testID="edit-bio"
                   label="Bio"
                   placeholder="Tell clients about your style and background..."
                   multiline

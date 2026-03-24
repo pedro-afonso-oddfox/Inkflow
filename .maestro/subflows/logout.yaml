@@ -1,7 +1,9 @@
 ---
 # Reusable subflow: sign out from either role
+appId: com.inkflow.app
+---
 
-# Artist: go to More → Settings → Sign Out
+# Artist path: More → Settings → Sign Out
 - tapOn:
     text: "More"
     optional: true
@@ -12,15 +14,12 @@
     text: "Sign Out"
     optional: true
 - tapOn:
-    text: "Sign Out"   # confirmation button
+    text: "Sign Out"
     optional: true
 
-# Client: go to Profile → Sign Out
+# Client path: Profile → Sign Out
 - tapOn:
     text: "Profile"
-    optional: true
-- scrollUntilVisible:
-    text: "Sign Out"
     optional: true
 - tapOn:
     text: "Sign Out"
@@ -30,5 +29,4 @@
     optional: true
 
 - assertVisible:
-    text: "Just browsing"
-    timeout: 5000
+    text: "Explore"

@@ -43,6 +43,7 @@ export function Button({
   rightIcon,
   fullWidth = false,
   disabled,
+  onPress,
   style,
   ...props
 }: ButtonProps) {
@@ -96,6 +97,7 @@ export function Button({
     <TouchableOpacity
       activeOpacity={0.75}
       disabled={isDisabled}
+      onPress={isDisabled ? undefined : onPress}
       style={[
         {
           flexDirection: "row",

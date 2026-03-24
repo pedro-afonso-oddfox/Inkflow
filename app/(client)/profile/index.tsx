@@ -136,7 +136,7 @@ export default function ClientProfileScreen() {
         onPress: async () => {
           await signOut();
           clearUser();
-          router.replace("/(public)/explore");
+          router.replace("/(auth)/welcome");
         },
       },
     ]);
@@ -146,7 +146,7 @@ export default function ClientProfileScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["top"]}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+      <ScrollView testID="profile-scroll-view" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800", marginBottom: 24 }}>
           My Profile
         </Text>
@@ -239,6 +239,7 @@ export default function ClientProfileScreen() {
         {/* Settings rows */}
         <Card style={{ marginBottom: 20 }}>
           <TouchableOpacity
+            testID="edit-profile-row"
             style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#252525", flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => router.push("/(client)/profile/edit" as any)}
           >
@@ -246,6 +247,7 @@ export default function ClientProfileScreen() {
             <Text style={{ color: "#525252", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            testID="notifications-row"
             style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#252525", flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => router.push("/(client)/profile/notifications" as any)}
           >
@@ -253,6 +255,7 @@ export default function ClientProfileScreen() {
             <Text style={{ color: "#525252", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            testID="loyalty-row"
             style={{ paddingVertical: 14, flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => router.push("/(client)/loyalty")}
           >

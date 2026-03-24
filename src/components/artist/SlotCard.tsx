@@ -20,6 +20,7 @@ interface SlotCardProps {
   slot: AvailabilitySlot;
   onPress?: () => void;
   showLocation?: boolean;
+  testID?: string;
 }
 
 const STATUS_BADGE: Record<SlotStatus, { label: string; variant: "success" | "warning" | "error" | "neutral" }> = {
@@ -36,7 +37,7 @@ const SESSION_EMOJI: Record<string, string> = {
   consultation: "💬",
 };
 
-export function SlotCard({ slot, onPress, showLocation = false }: SlotCardProps) {
+export function SlotCard({ slot, onPress, showLocation = false, testID }: SlotCardProps) {
   const statusInfo = STATUS_BADGE[slot.status];
   const sessionInfo = SESSION_TYPES[slot.sessionType];
   const emoji = SESSION_EMOJI[slot.sessionType] ?? "📅";
@@ -102,7 +103,7 @@ export function SlotCard({ slot, onPress, showLocation = false }: SlotCardProps)
 
   if (onPress) {
     return (
-      <TouchableOpacity activeOpacity={0.8} onPress={onPress} style={{ marginBottom: 10 }}>
+      <TouchableOpacity testID={testID} activeOpacity={0.8} onPress={onPress} style={{ marginBottom: 10 }}>
         {content}
       </TouchableOpacity>
     );

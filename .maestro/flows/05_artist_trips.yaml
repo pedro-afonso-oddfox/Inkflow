@@ -15,8 +15,13 @@ env:
 
 ---
 
+- pressKey: HOME
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible:
+      text: "I'm a Tattoo Artist"
+    timeout: 60000
 
 - runFlow: ../subflows/login_artist.yaml
 
@@ -24,51 +29,62 @@ env:
 - tapOn: "More"
 - tapOn:
     text: "Trips"
-    timeout: 3000
 
 - assertVisible:
     text: "My Trips"
-    timeout: 5000
 
 # Open create trip modal
 - tapOn: "+ New Trip"
 
 - assertVisible:
     text: "New Trip"
-    timeout: 3000
 
-# Fill in trip details
+# Fill in trip details (use ASCII-only text to avoid Maestro encoding issues)
+# NOTE: Do NOT use pressKey: BACK inside the modal — on Android it triggers
+#       onRequestClose which closes the modal. Tap directly between fields.
 - tapOn:
-    text: "Trip Title"
-- inputText: "São Paulo Guest Spot"
-
-- tapOn:
-    text: "City"
-- inputText: "São Paulo"
+    id: "trip-title"
+- inputText: "Tokyo Guest Spot"
 
 - tapOn:
-    text: "Country"
-- inputText: "Brazil"
+    id: "trip-city"
+- inputText: "Tokyo"
 
 - tapOn:
-    text: "Start Date"
-- inputText: "2025-12-01"
+    id: "trip-country"
+- inputText: "Japan"
 
 - tapOn:
-    text: "End Date"
-- inputText: "2025-12-07"
+    id: "trip-start-date"
+- inputText: "2026-06-01"
 
-- tapOn: "Add Trip"
+- tapOn:
+    id: "trip-end-date"
+- inputText: "2026-06-07"
 
-# Confirm success alert
-- assertVisible:
-    text: "Trip added"
+- scrollUntilVisible:
+    element:
+      id: "trip-submit"
+    direction: DOWN
+- tapOn:
+    id: "trip-submit"
+
+# Confirm success alert (button may be "OK" or auto-dismiss)
+- extendedWaitUntil:
+    visible:
+      text: "Trip added"
+    timeout: 90000
+- tapOn:
+    text: "OK"
+    optional: true
+
+# Trip should now be visible in the list (give Firestore time to update)
+- extendedWaitUntil:
+    visible:
+      text: "Tokyo Guest Spot"
     timeout: 8000
-- tapOn: "OK"
-
-# Trip should now be visible in the list
 - assertVisible:
-    text: "São Paulo Guest Spot"
-    timeout: 5000
+    text: "Tokyo Guest Spot"
+    optional: true
 
-- runFlow: ../subflows/logout.yaml
+- runFlow: ../subflows/logout_artist.yaml

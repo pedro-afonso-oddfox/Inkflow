@@ -236,7 +236,7 @@ export default function TripsScreen() {
           </View>
 
           <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
-            <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
+            <ScrollView testID="trip-scroll-view" contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
 
               {/* Banner image picker */}
               <TouchableOpacity
@@ -270,6 +270,7 @@ export default function TripsScreen() {
                 name="title"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
+                    testID="trip-title"
                     label="Trip Title"
                     placeholder="São Paulo Guest Spot"
                     value={value}
@@ -288,6 +289,7 @@ export default function TripsScreen() {
                     name="destinationCity"
                     render={({ field: { onChange, onBlur, value } }) => (
                       <Input
+                        testID="trip-city"
                         label="City"
                         placeholder="São Paulo"
                         value={value}
@@ -304,6 +306,7 @@ export default function TripsScreen() {
                     name="destinationCountry"
                     render={({ field: { onChange, onBlur, value } }) => (
                       <Input
+                        testID="trip-country"
                         label="Country"
                         placeholder="Brazil"
                         value={value}
@@ -324,6 +327,7 @@ export default function TripsScreen() {
                     name="startDate"
                     render={({ field: { onChange, onBlur, value } }) => (
                       <Input
+                        testID="trip-start-date"
                         label="Start Date"
                         placeholder="2025-07-01"
                         hint="YYYY-MM-DD"
@@ -341,6 +345,7 @@ export default function TripsScreen() {
                     name="endDate"
                     render={({ field: { onChange, onBlur, value } }) => (
                       <Input
+                        testID="trip-end-date"
                         label="End Date"
                         placeholder="2025-07-07"
                         hint="YYYY-MM-DD"
@@ -459,6 +464,7 @@ export default function TripsScreen() {
               </View>
 
               <Button
+                testID="trip-submit"
                 variant="primary"
                 size="lg"
                 fullWidth

@@ -135,6 +135,7 @@ export default function RegisterArtistScreen() {
         style={{ flex: 1 }}
       >
         <ScrollView
+          testID="registration-scroll"
           contentContainerStyle={{ flexGrow: 1, padding: 24 }}
           keyboardShouldPersistTaps="handled"
         >
@@ -259,6 +260,7 @@ export default function RegisterArtistScreen() {
                 name="displayName"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
+                    testID="reg-display-name"
                     label="Artist Name / Studio Name"
                     placeholder="e.g. Ink by Mario"
                     value={value}
@@ -274,6 +276,7 @@ export default function RegisterArtistScreen() {
                 name="email"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
+                    testID="reg-email"
                     label="Email"
                     placeholder="you@studio.com"
                     keyboardType="email-address"
@@ -291,6 +294,7 @@ export default function RegisterArtistScreen() {
                 name="password"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
+                    testID="reg-password"
                     label="Password"
                     placeholder="At least 8 characters"
                     isPassword
@@ -307,6 +311,7 @@ export default function RegisterArtistScreen() {
                 name="confirmPassword"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
+                    testID="reg-confirm-password"
                     label="Confirm Password"
                     placeholder="Repeat your password"
                     isPassword
@@ -324,6 +329,7 @@ export default function RegisterArtistScreen() {
                 fullWidth
                 onPress={handleNextStep}
                 style={{ marginTop: 8 }}
+                testID="reg-continue"
               >
                 Continue
               </Button>
@@ -351,6 +357,7 @@ export default function RegisterArtistScreen() {
                 name="baseCity"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
+                    testID="reg-city"
                     label="Your City"
                     placeholder="e.g. São Paulo"
                     value={value}
@@ -366,6 +373,7 @@ export default function RegisterArtistScreen() {
                 name="baseCountry"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
+                    testID="reg-country"
                     label="Your Country"
                     placeholder="e.g. Brazil"
                     value={value}
@@ -427,6 +435,7 @@ export default function RegisterArtistScreen() {
               </View>
 
               <TouchableOpacity
+                testID="reg-submit"
                 onPress={() => handleSubmit(onSubmit)()}
                 style={{
                   backgroundColor: "#9333ea",

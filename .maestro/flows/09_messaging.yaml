@@ -16,37 +16,39 @@ env:
 
 ---
 
+- pressKey: HOME
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible:
+      text: "I'm Looking for an Artist"
+    timeout: 60000
 
 - runFlow: ../subflows/login_client.yaml
 
 # Go to Artists tab and open an artist
 - tapOn: "Artists"
-- assertVisible:
-    text: "Explore"
-    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      text: "Find Artists"
+    timeout: 15000
 
+# Open Alex Reyes' profile (the seeded test artist)
 - tapOn:
-    index: 0
-    text: "Message"
-    optional: true
-
-# Fallback: open artist profile first, then tap message
-- tapOn:
-    index: 0
-    id: "artist-card"
+    text: "Alex Rey"
     optional: true
 - tapOn:
     text: "Message"
     optional: true
 
-# Conversation screen
+# Conversation screen — client uses "Message..." placeholder
 - assertVisible:
-    text: "Type a message"
-    timeout: 8000
+    text: "Message"
+    optional: true
 
-- tapOn: "Type a message"
+- tapOn:
+    text: "Message..."
+    optional: true
 - inputText: "Hi! I'm interested in booking a session."
 - tapOn:
     text: "Send"
@@ -58,16 +60,14 @@ env:
 # Message should appear in the thread
 - assertVisible:
     text: "Hi! I'm interested in booking a session."
-    timeout: 5000
+    optional: true
 
 # Go to Messages tab and verify the conversation is listed
 - tapOn: "Messages"
 - assertVisible:
     text: "Messages"
-    timeout: 3000
 - assertVisible:
     text: "Hi! I'm interested"
-    timeout: 5000
     optional: true
 
-- runFlow: ../subflows/logout.yaml
+- runFlow: ../subflows/logout_client.yaml

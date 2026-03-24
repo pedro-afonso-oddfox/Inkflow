@@ -234,6 +234,7 @@ export default function LoginScreen() {
             name="email"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
+                testID="email-input"
                 label="Email"
                 placeholder="artist@studio.com"
                 keyboardType="email-address"
@@ -252,6 +253,7 @@ export default function LoginScreen() {
             name="password"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
+                testID="password-input"
                 label="Password"
                 placeholder="••••••••"
                 isPassword

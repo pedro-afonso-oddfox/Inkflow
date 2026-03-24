@@ -330,6 +330,7 @@ export default function ArtistProfileScreen() {
           {TABS.map((tab) => (
             <TouchableOpacity
               key={tab.key}
+              testID={`tab-${tab.key}`}
               onPress={() => setActiveTab(tab.key)}
               style={{
                 paddingVertical: 14,
@@ -387,6 +388,7 @@ export default function ArtistProfileScreen() {
                 slots?.map((slot) => (
                   <SlotCard
                     key={slot.id}
+                    testID={slot.status === "available" ? "slot-book-card" : undefined}
                     slot={slot}
                     showLocation
                     onPress={() => router.push({

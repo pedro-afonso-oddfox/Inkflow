@@ -56,6 +56,7 @@ describe("registerArtist", () => {
     mockCreateUserWithEmailAndPassword.mockResolvedValue({ user: mockUser });
     mockUpdateProfile.mockResolvedValue(undefined);
     mockSetDoc.mockResolvedValue(undefined);
+    mockGetDoc.mockResolvedValue({ exists: () => false, data: () => null });
   });
 
   it("creates a Firebase Auth user and Firestore profile", async () => {
@@ -110,13 +111,13 @@ describe("registerArtist", () => {
 
   it("propagates Firebase auth errors", async () => {
     mockCreateUserWithEmailAndPassword.mockRejectedValue({
-      code: "auth/email-already-in-use",
-      message: "Email already in use",
+      code: "auth/too-many-requests",
+      message: "Too many requests.",
     });
 
     await expect(
-      registerArtist("taken@inkflow.test", "password123", "Test", "SP", "Brazil")
-    ).rejects.toMatchObject({ code: "auth/email-already-in-use" });
+      registerArtist("test@inkflow.test", "password123", "Test", "SP", "Brazil")
+    ).rejects.toMatchObject({ code: "auth/too-many-requests" });
   });
 });
 
@@ -126,6 +127,7 @@ describe("registerClient", () => {
     mockCreateUserWithEmailAndPassword.mockResolvedValue({ user: mockUser });
     mockUpdateProfile.mockResolvedValue(undefined);
     mockSetDoc.mockResolvedValue(undefined);
+    mockGetDoc.mockResolvedValue({ exists: () => false, data: () => null });
   });
 
   it("returns a ClientProfile with the correct role", async () => {

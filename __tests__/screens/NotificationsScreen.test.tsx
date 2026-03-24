@@ -74,12 +74,14 @@ const MOCK_ARTIST: ArtistProfile = {
 
 jest.mock("../../src/stores/authStore", () => {
   const mockSetUser = jest.fn();
-  const store = (selector: (state: any) => any) =>
-    selector({ user: MOCK_ARTIST, isAuthenticated: true, isLoading: false, setUser: mockSetUser, clearUser: jest.fn(), setLoading: jest.fn() });
-  store.getState = () => ({ user: MOCK_ARTIST, setUser: mockSetUser });
+  const state = { user: MOCK_ARTIST, isAuthenticated: true, isLoading: false, isArtist: true, isClient: false, setUser: mockSetUser, clearUser: jest.fn(), setLoading: jest.fn() };
+  const store = (selector?: (s: any) => any) => selector ? selector(state) : state;
+  store.getState = () => state;
+  store.setState = jest.fn();
+  store.subscribe = jest.fn();
   return {
     useAuthStore: store,
-    selectArtistProfile: (state: any) => (state.user?.role === "artist" ? state.user : null),
+    selectArtistProfile: (s: any) => (s.user?.role === "artist" ? s.user : null),
   };
 });
 

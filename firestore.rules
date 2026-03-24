@@ -47,7 +47,11 @@ service cloud.firestore {
     function isClient() {
       return isSignedIn() && (
         request.auth.token.isClient == true ||
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'client'
+        // Client profiles live in "clientProfiles" collection — check there first
+        exists(/databases/$(database)/documents/clientProfiles/$(request.auth.uid)) ||
+        // Legacy: some seed data stored clients in "users" with role == 'client'
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'client')
       );
     }
 
@@ -129,8 +133,8 @@ service cloud.firestore {
                        request.resource.data.tattooDescription is string &&
                        request.resource.data.tattooDescription.size() <= 2000;
       allow update: if (isOwner(resource.data.artistId) &&
-                        // Artist may only change status and timestamp — not clientId, artistId, etc.
-                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'notes'])) ||
+                        // Artist may only change status, timestamps, and notes — not clientId, artistId, etc.
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'confirmedAt', 'completedAt', 'artistNotes', 'depositPaid', 'depositAmount'])) ||
                        (isOwner(resource.data.clientId) &&
                         request.resource.data.status in ['cancelled_by_client'] &&
                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']));

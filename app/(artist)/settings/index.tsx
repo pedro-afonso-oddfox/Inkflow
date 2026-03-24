@@ -169,7 +169,7 @@ export default function ArtistSettingsScreen() {
         onPress: async () => {
           await signOut();
           clearUser();
-          router.replace("/(public)/explore");
+          router.replace("/(auth)/welcome");
         },
       },
     ]);
@@ -195,7 +195,7 @@ export default function ArtistSettingsScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+      <ScrollView testID="settings-scroll-view" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800", marginBottom: 24 }}>
           Settings
         </Text>
@@ -337,6 +337,7 @@ export default function ArtistSettingsScreen() {
 
         {/* Sign out */}
         <TouchableOpacity
+          testID="sign-out-button"
           onPress={handleSignOut}
           style={{ backgroundColor: "#450a0a", borderRadius: 14, padding: 16, alignItems: "center", marginBottom: 12 }}
         >

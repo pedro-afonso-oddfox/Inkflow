@@ -148,7 +148,7 @@ export default function AppointmentDetailScreen() {
         <Badge label={meta.label} variant={meta.variant} size="sm" />
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 0, paddingBottom: 40 }}>
+      <ScrollView testID="appointment-detail-scroll" contentContainerStyle={{ padding: 16, paddingTop: 0, paddingBottom: 40 }}>
         {/* Client */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 24 }}>
           <Avatar uri={req.clientAvatarUrl} name={req.clientName} size="lg" />
@@ -210,6 +210,7 @@ export default function AppointmentDetailScreen() {
           {isPending && (
             <>
               <Button
+                testID="confirm-appointment-btn"
                 variant="primary"
                 size="lg"
                 fullWidth

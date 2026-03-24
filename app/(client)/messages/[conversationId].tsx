@@ -45,7 +45,7 @@ const MessageBubble = memo(function MessageBubble({
             textAlign: isMe ? "right" : "left",
           }}
         >
-          {format(msg.sentAt, "h:mm a")}
+          {msg.sentAt ? format(msg.sentAt, "h:mm a") : ""}
         </Text>
       </View>
     </View>
@@ -168,6 +168,7 @@ export default function ClientConversationScreen() {
         <View style={{ flexDirection: "row", alignItems: "flex-end", padding: 12, gap: 10, borderTopWidth: 1, borderTopColor: "#1A1A1A" }}>
           <View style={{ flex: 1, backgroundColor: "#1A1A1A", borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderColor: "#2E2E2E", minHeight: 44 }}>
             <TextInput
+              testID="message-input"
               placeholder="Message..."
               placeholderTextColor="#525252"
               value={text}
@@ -177,6 +178,7 @@ export default function ClientConversationScreen() {
             />
           </View>
           <TouchableOpacity
+            testID="send-button"
             onPress={handleSend}
             disabled={!text.trim() || sendMutation.isPending}
             style={{

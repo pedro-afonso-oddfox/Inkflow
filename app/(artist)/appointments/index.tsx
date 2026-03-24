@@ -131,6 +131,7 @@ export default function AppointmentsScreen() {
             return (
               <TouchableOpacity
                 key={req.id}
+                testID="appointment-row"
                 onPress={() =>
                   router.push(`/(artist)/appointments/${req.id}`)
                 }
