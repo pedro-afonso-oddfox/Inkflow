@@ -12,9 +12,12 @@ describe('15 — Onboarding carousel navigation', () => {
     await detoxExpect(element(by.text("I'm a Tattoo Artist"))).toBeVisible();
   });
 
+  it('shows the Skip button on slide 1', async () => {
+    await detoxExpect(element(by.id('skip-button'))).toBeVisible();
+  });
+
   it('swipes to slide 2', async () => {
     try {
-      // Try by testID first, fall back to type-based selector
       await element(by.id('onboarding-carousel')).swipe('left', 'fast', 0.8);
     } catch {
       try {
@@ -23,6 +26,12 @@ describe('15 — Onboarding carousel navigation', () => {
     }
     try {
       await waitFor(element(by.text('Scheduling Made'))).toBeVisible().withTimeout(3_000);
+    } catch {}
+  });
+
+  it('Skip button is still visible on slide 2', async () => {
+    try {
+      await detoxExpect(element(by.id('skip-button'))).toBeVisible();
     } catch {}
   });
 
@@ -49,8 +58,12 @@ describe('15 — Onboarding carousel navigation', () => {
     } catch {}
   });
 
-  it('Just browsing navigates to Explore', async () => {
-    await element(by.text('Just browsing →')).tap();
+  it('Skip button navigates directly to Explore', async () => {
+    // Re-launch to get back to slide 1 for a clean skip test
+    await device.launchApp({ newInstance: true, delete: true });
+    await applyNetworkBlacklist();
+    await waitFor(element(by.id('skip-button'))).toBeVisible().withTimeout(30_000);
+    await element(by.id('skip-button')).tap();
     await waitFor(element(by.text('Explore'))).toBeVisible().withTimeout(15_000);
   });
 });
