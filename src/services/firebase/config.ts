@@ -33,7 +33,9 @@ const { getReactNativePersistence } = require("@firebase/auth") as {
 };
 import { initializeAppCheck, CustomProvider } from "firebase/app-check";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import rnfbAppCheck from "@react-native-firebase/app-check";
+// @react-native-firebase/app-check is a native module — not available in Expo Go.
+// Loaded lazily inside the App Check guard so Expo Go doesn't crash on import.
+let rnfbAppCheck: typeof import("@react-native-firebase/app-check").default | null = null;
 
 // 📖 These values come from your Firebase console
 // We'll load them from environment variables for security
@@ -134,17 +136,26 @@ if (existingApps.length === 0 && process.env.EXPO_PUBLIC_USE_EMULATOR !== "true"
     }
   }
 
+  // Lazily load the native App Check module — unavailable in Expo Go.
+  // In Expo Go __DEV__ is always true so getToken() returns early before
+  // the module is needed, but we guard with try/require anyway.
+  try {
+    rnfbAppCheck = require("@react-native-firebase/app-check").default;
+  } catch {
+    console.warn("[AppCheck] @react-native-firebase/app-check unavailable (Expo Go). App Check disabled.");
+  }
+
   initializeAppCheck(app, {
     provider: new CustomProvider({
       getToken: async () => {
         if (__DEV__) {
-          // In development, use the debug token configured above.
+          // In development / Expo Go, return a no-op token.
           return { token: "", expireTimeMillis: Date.now() + 3_600_000 };
         }
         // Production: obtain a native attestation token via @react-native-firebase/app-check.
         // This uses DeviceCheck/AppAttest (iOS) or Play Integrity (Android) natively,
         // which cannot be spoofed from outside the real app binary.
-        const result = await rnfbAppCheck().getToken(false) as { token: string; expireTimeMillis: number };
+        const result = await rnfbAppCheck!().getToken(false) as { token: string; expireTimeMillis: number };
         return { token: result.token, expireTimeMillis: result.expireTimeMillis };
       },
     }),
