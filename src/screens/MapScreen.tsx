@@ -8,9 +8,15 @@
  *
  * Shops load automatically as you zoom into city level (latitudeDelta < 0.4),
  * with an 800ms debounce after the map stops moving.
+ *
+ * Filters:
+ *  • Style chips (multi-select) — filters artist + trip pins by tattoo style
+ *  • City chips (single-select) — derived from loaded artists, tap to focus
+ *
+ * Dark map theme: reads isDarkMode from uiStore, applies Google Maps dark style.
  */
 
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import {
   View,
   Text,
@@ -19,6 +25,7 @@ import {
   Animated,
   Linking,
   Alert,
+  ScrollView,
 } from "react-native";
 import MapView, { Marker, Region, PROVIDER_DEFAULT } from "react-native-maps";
 import * as Location from "expo-location";
@@ -31,15 +38,58 @@ import {
 } from "@services/firebase/firestore";
 import { queryKeys } from "@config/queryClient";
 import { Avatar, Badge } from "@components/ui";
-import { ArtistProfile, Trip } from "@/types/models";
+import { ArtistProfile, Trip, TattooStyle } from "@/types/models";
 import { format } from "date-fns";
 import { useAuthStore, selectClientProfile } from "@stores/authStore";
+import { useUIStore } from "@stores/uiStore";
 import {
   searchNearbyTattooShops,
   getPlaceDetails,
   PlaceResult,
   PlaceDetails,
 } from "@services/googlePlaces";
+
+// ─── Dark map style ────────────────────────────────────────────────────────────
+// Standard Google Maps dark theme tuned for the app's #0D0D0D palette.
+// customMapStyle is supported on Android (Google Maps) and silently ignored
+// on iOS (Apple Maps, which respects the system dark mode setting).
+
+const DARK_MAP_STYLE = [
+  { elementType: "geometry",                  stylers: [{ color: "#1a1a1a" }] },
+  { elementType: "labels.text.fill",          stylers: [{ color: "#757575" }] },
+  { elementType: "labels.text.stroke",        stylers: [{ color: "#0D0D0D" }] },
+  { featureType: "administrative",            elementType: "geometry",            stylers: [{ color: "#525252" }] },
+  { featureType: "administrative.country",    elementType: "labels.text.fill",    stylers: [{ color: "#9e9e9e" }] },
+  { featureType: "administrative.locality",   elementType: "labels.text.fill",    stylers: [{ color: "#bdbdbd" }] },
+  { featureType: "poi",                       stylers: [{ visibility: "off" }] },
+  { featureType: "road",                      elementType: "geometry",            stylers: [{ color: "#262626" }] },
+  { featureType: "road",                      elementType: "geometry.stroke",     stylers: [{ color: "#0D0D0D" }] },
+  { featureType: "road",                      elementType: "labels.text.fill",    stylers: [{ color: "#8a8a8a" }] },
+  { featureType: "road.highway",              elementType: "geometry",            stylers: [{ color: "#3c3c3c" }] },
+  { featureType: "road.highway",              elementType: "geometry.stroke",     stylers: [{ color: "#0D0D0D" }] },
+  { featureType: "road.local",                elementType: "labels.text.fill",    stylers: [{ color: "#525252" }] },
+  { featureType: "transit.line",              elementType: "geometry",            stylers: [{ color: "#2e2e2e" }] },
+  { featureType: "transit.station",           elementType: "geometry",            stylers: [{ color: "#1a1a1a" }] },
+  { featureType: "water",                     elementType: "geometry",            stylers: [{ color: "#000000" }] },
+  { featureType: "water",                     elementType: "labels.text.fill",    stylers: [{ color: "#3d3d3d" }] },
+];
+
+// ─── Style filter labels ───────────────────────────────────────────────────────
+
+const STYLE_LABELS: Record<TattooStyle, string> = {
+  [TattooStyle.BLACKWORK]:      "Blackwork",
+  [TattooStyle.REALISM]:        "Realism",
+  [TattooStyle.TRADITIONAL]:    "Traditional",
+  [TattooStyle.NEO_TRADITIONAL]:"Neo-Trad",
+  [TattooStyle.JAPANESE]:       "Japanese",
+  [TattooStyle.WATERCOLOR]:     "Watercolor",
+  [TattooStyle.GEOMETRIC]:      "Geometric",
+  [TattooStyle.MINIMALIST]:     "Minimalist",
+  [TattooStyle.TRIBAL]:         "Tribal",
+  [TattooStyle.DOTWORK]:        "Dotwork",
+  [TattooStyle.NEW_SCHOOL]:     "New School",
+  [TattooStyle.ORNAMENTAL]:     "Ornamental",
+};
 
 // ─── Pin shape ─────────────────────────────────────────────────────────────────
 
@@ -48,45 +98,27 @@ function PinShape({ emoji, color }: { emoji: string; color: string }) {
     <View style={{ alignItems: "center" }}>
       <View
         style={{
-          width: 40,
-          height: 40,
-          borderRadius: 20,
+          width: 40, height: 40, borderRadius: 20,
           backgroundColor: color,
-          borderWidth: 2.5,
-          borderColor: "#FAFAFA",
-          alignItems: "center",
-          justifyContent: "center",
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 0.4,
-          shadowRadius: 4,
-          elevation: 6,
+          borderWidth: 2.5, borderColor: "#FAFAFA",
+          alignItems: "center", justifyContent: "center",
+          shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: 0.4, shadowRadius: 4, elevation: 6,
         }}
       >
         <Text style={{ fontSize: 18 }}>{emoji}</Text>
       </View>
-      <View
-        style={{
-          width: 0,
-          height: 0,
-          borderLeftWidth: 6,
-          borderRightWidth: 6,
-          borderTopWidth: 10,
-          borderLeftColor: "transparent",
-          borderRightColor: "transparent",
-          borderTopColor: color,
-          marginTop: -1,
-        }}
-      />
+      <View style={{
+        width: 0, height: 0,
+        borderLeftWidth: 6, borderRightWidth: 6, borderTopWidth: 10,
+        borderLeftColor: "transparent", borderRightColor: "transparent",
+        borderTopColor: color, marginTop: -1,
+      }} />
     </View>
   );
 }
 
 // ─── Self-contained marker ─────────────────────────────────────────────────────
-// Each marker owns its tracksViewChanges state. When onLayout fires the view
-// has painted — we flip tracksViewChanges to false locally. This means only
-// that one marker re-renders; the parent MapScreen is never touched, so other
-// markers never blink.
 
 interface MarkerPinProps {
   coordinate: { latitude: number; longitude: number };
@@ -98,16 +130,33 @@ interface MarkerPinProps {
 function MarkerPin({ coordinate, emoji, color, onPress }: MarkerPinProps) {
   const [tracks, setTracks] = useState(true);
   return (
-    <Marker
-      coordinate={coordinate}
-      anchor={{ x: 0.5, y: 1 }}
-      tracksViewChanges={tracks}
-      onPress={onPress}
-    >
+    <Marker coordinate={coordinate} anchor={{ x: 0.5, y: 1 }} tracksViewChanges={tracks} onPress={onPress}>
       <View onLayout={() => setTracks(false)}>
         <PinShape emoji={emoji} color={color} />
       </View>
     </Marker>
+  );
+}
+
+// ─── Filter chip ──────────────────────────────────────────────────────────────
+
+function FilterChip({
+  label, active, onPress, accentColor = "#9333ea",
+}: { label: string; active: boolean; onPress: () => void; accentColor?: string }) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      style={{
+        paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20,
+        backgroundColor: active ? accentColor : "rgba(13,13,13,0.88)",
+        borderWidth: 1.5, borderColor: active ? accentColor : "#3a3a3a",
+        marginRight: 6,
+      }}
+    >
+      <Text style={{ color: active ? "#FAFAFA" : "#A3A3A3", fontSize: 12, fontWeight: "600" }}>
+        {label}
+      </Text>
+    </TouchableOpacity>
   );
 }
 
@@ -117,50 +166,101 @@ const SEARCH_ZOOM_THRESHOLD = 0.4;
 const SEARCH_DEBOUNCE_MS = 800;
 
 const DEFAULT_REGION: Region = {
-  latitude: 20,
-  longitude: 0,
-  latitudeDelta: 60,
-  longitudeDelta: 60,
+  latitude: 20, longitude: 0, latitudeDelta: 60, longitudeDelta: 60,
 };
 
 type SelectedPin =
   | { kind: "artist"; artist: ArtistProfile }
-  | { kind: "trip"; trip: Trip; artistName: string }
-  | { kind: "shop"; place: PlaceDetails };
+  | { kind: "trip";   trip: Trip; artistName: string }
+  | { kind: "shop";   place: PlaceDetails };
 
 // ─── Component ─────────────────────────────────────────────────────────────────
 
 export default function MapScreen() {
-  const mapRef = useRef<MapView>(null);
-  const cardAnim = useRef(new Animated.Value(0)).current;
+  const mapRef       = useRef<MapView>(null);
+  const cardAnim     = useRef(new Animated.Value(0)).current;
   const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [locationGranted, setLocationGranted] = useState(false);
-  const [selected, setSelected] = useState<SelectedPin | null>(null);
+  const [selected,        setSelected]        = useState<SelectedPin | null>(null);
   const [messagingArtistId, setMessagingArtistId] = useState<string | null>(null);
-  const [isZoomedIn, setIsZoomedIn] = useState(false);
+  const [isZoomedIn,      setIsZoomedIn]      = useState(false);
+  const [shops,           setShops]           = useState<PlaceResult[]>([]);
+  const [shopsLoading,    setShopsLoading]    = useState(false);
+  const [loadingShopId,   setLoadingShopId]   = useState<string | null>(null);
 
-  const [shops, setShops] = useState<PlaceResult[]>([]);
-  const [shopsLoading, setShopsLoading] = useState(false);
-  const [loadingShopId, setLoadingShopId] = useState<string | null>(null);
+  // ── Filter state ─────────────────────────────────────────────────────────
+  const [activeStyles,     setActiveStyles]     = useState<Set<TattooStyle>>(new Set());
+  const [activeCity,       setActiveCity]       = useState<string | null>(null);
+  const [showCityFilters,  setShowCityFilters]  = useState(false);
 
-  const client = useAuthStore(selectClientProfile);
+  const client           = useAuthStore(selectClientProfile);
   const { isAuthenticated } = useAuthStore();
+  const { isDarkMode }   = useUIStore();
 
   // ── InkFlow data ──────────────────────────────────────────────────────────
 
   const { data: artistsResult, isLoading: artistsLoading } = useQuery({
     queryKey: queryKeys.exploreArtists({}),
-    queryFn: () => getExploreArtists(),
+    queryFn:  () => getExploreArtists(),
   });
   const artists = artistsResult?.data ?? [];
 
   const { data: trips = [], isLoading: tripsLoading } = useQuery({
     queryKey: ["publicTrips"],
-    queryFn: getPublicTrips,
+    queryFn:  getPublicTrips,
   });
 
   const artistNames = Object.fromEntries(artists.map((a) => [a.id, a.displayName]));
+
+  // ── Derived city list (unique, sorted) ───────────────────────────────────
+
+  const availableCities = useMemo(() => {
+    const cities = new Set(artists.map((a) => a.baseCity).filter(Boolean));
+    return [...cities].sort();
+  }, [artists]);
+
+  // ── Filtered pins ────────────────────────────────────────────────────────
+
+  const filteredArtists = useMemo(() => {
+    return artists.filter((a) => {
+      if (!a.baseCoordinates) return false;
+      if (activeCity && a.baseCity !== activeCity) return false;
+      if (activeStyles.size > 0 && !a.styles?.some((s) => activeStyles.has(s as TattooStyle))) return false;
+      return true;
+    });
+  }, [artists, activeStyles, activeCity]);
+
+  const filteredTrips = useMemo(() => {
+    return trips.filter((t) => {
+      if (!t.coordinates) return false;
+      if (activeStyles.size === 0) return true;
+      const artist = artists.find((a) => a.id === t.artistId);
+      return artist?.styles?.some((s) => activeStyles.has(s as TattooStyle)) ?? false;
+    });
+  }, [trips, artists, activeStyles]);
+
+  // ── Filter helpers ────────────────────────────────────────────────────────
+
+  const toggleStyle = (style: TattooStyle) => {
+    setActiveStyles((prev) => {
+      const next = new Set(prev);
+      next.has(style) ? next.delete(style) : next.add(style);
+      return next;
+    });
+  };
+
+  const toggleCity = (city: string) => {
+    setActiveCity((prev) => (prev === city ? null : city));
+    setShowCityFilters(false);
+  };
+
+  const clearFilters = () => {
+    setActiveStyles(new Set());
+    setActiveCity(null);
+  };
+
+  const activeFilterCount = activeStyles.size + (activeCity ? 1 : 0);
 
   // ── Shop search ───────────────────────────────────────────────────────────
 
@@ -247,6 +347,14 @@ export default function MapScreen() {
     setSelected(null);
   };
 
+  const handleBook = () => {
+    if (!selected || selected.kind !== "artist") return;
+    requireAuth(() => {
+      router.push(`/(public)/request/${selected.artist.id}` as any);
+      setSelected(null);
+    });
+  };
+
   const handleMessage = async () => {
     if (!selected || !client || selected.kind !== "artist") return;
     const { artist } = selected;
@@ -275,10 +383,11 @@ export default function MapScreen() {
         initialRegion={DEFAULT_REGION}
         showsUserLocation={locationGranted}
         showsMyLocationButton={false}
-        onPress={() => setSelected(null)}
+        customMapStyle={isDarkMode ? DARK_MAP_STYLE : []}
+        onPress={() => { setSelected(null); setShowCityFilters(false); }}
         onRegionChangeComplete={handleRegionChangeComplete}
       >
-        {artists.filter((a) => a.baseCoordinates).map((artist) => (
+        {filteredArtists.map((artist) => (
           <MarkerPin
             key={`home-${artist.id}`}
             coordinate={{ latitude: artist.baseCoordinates!.latitude, longitude: artist.baseCoordinates!.longitude }}
@@ -288,7 +397,7 @@ export default function MapScreen() {
           />
         ))}
 
-        {trips.filter((t) => t.coordinates).map((trip) => (
+        {filteredTrips.map((trip) => (
           <MarkerPin
             key={`trip-${trip.id}`}
             coordinate={{ latitude: trip.coordinates!.latitude, longitude: trip.coordinates!.longitude }}
@@ -309,10 +418,90 @@ export default function MapScreen() {
         ))}
       </MapView>
 
-      {/* Loading overlay */}
+      {/* ── Style filter chips ── */}
+      <View style={{ position: "absolute", top: 60, left: 0, right: 70, paddingLeft: 10 }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingRight: 8 }}
+          keyboardShouldPersistTaps="always"
+        >
+          {/* City filter pill */}
+          {availableCities.length > 0 && (
+            <FilterChip
+              label={activeCity ? `📍 ${activeCity}` : "📍 City"}
+              active={!!activeCity}
+              onPress={() => setShowCityFilters((v) => !v)}
+              accentColor="#0d9488"
+            />
+          )}
+
+          {/* Clear pill — shown when any filter is active */}
+          {activeFilterCount > 0 && (
+            <FilterChip label={`✕ Clear (${activeFilterCount})`} active onPress={clearFilters} accentColor="#525252" />
+          )}
+
+          {/* Style chips */}
+          {Object.values(TattooStyle).map((style) => (
+            <FilterChip
+              key={style}
+              label={STYLE_LABELS[style as TattooStyle]}
+              active={activeStyles.has(style as TattooStyle)}
+              onPress={() => toggleStyle(style as TattooStyle)}
+            />
+          ))}
+        </ScrollView>
+
+        {/* City dropdown — shown below the chip row when city pill is tapped */}
+        {showCityFilters && availableCities.length > 0 && (
+          <View style={{
+            marginTop: 6, backgroundColor: "rgba(13,13,13,0.95)",
+            borderRadius: 12, borderWidth: 1, borderColor: "#2E2E2E",
+            paddingVertical: 6, paddingHorizontal: 8, maxHeight: 180,
+          }}>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {availableCities.map((city) => (
+                <TouchableOpacity
+                  key={city}
+                  onPress={() => toggleCity(city)}
+                  style={{
+                    paddingVertical: 9, paddingHorizontal: 6,
+                    borderBottomWidth: 1, borderBottomColor: "#1a1a1a",
+                    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+                  }}
+                >
+                  <Text style={{ color: activeCity === city ? "#0d9488" : "#FAFAFA", fontSize: 14 }}>
+                    {city}
+                  </Text>
+                  {activeCity === city && <Text style={{ color: "#0d9488", fontSize: 12 }}>✓</Text>}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+      </View>
+
+      {/* ── Legend ── */}
+      <View style={{
+        position: "absolute", top: 60, right: 16,
+        backgroundColor: "rgba(13,13,13,0.85)", borderRadius: 12, padding: 10, gap: 6,
+      }}>
+        {[
+          { color: "#9333ea", label: "Studio" },
+          { color: "#d97706", label: "Travel" },
+          { color: "#0d9488", label: "Shop" },
+        ].map(({ color, label }) => (
+          <View key={label} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color }} />
+            <Text style={{ color: "#FAFAFA", fontSize: 10 }}>{label}</Text>
+          </View>
+        ))}
+      </View>
+
+      {/* ── Loading overlay ── */}
       {(artistsLoading || tripsLoading || shopsLoading) && (
         <View style={{
-          position: "absolute", top: 60, alignSelf: "center",
+          position: "absolute", top: 108, alignSelf: "center",
           backgroundColor: "rgba(13,13,13,0.85)", borderRadius: 20,
           paddingHorizontal: 16, paddingVertical: 8,
           flexDirection: "row", alignItems: "center", gap: 8,
@@ -324,10 +513,10 @@ export default function MapScreen() {
         </View>
       )}
 
-      {/* Zoom-in hint */}
-      {!artistsLoading && !tripsLoading && !shopsLoading && !isZoomedIn && !selected && (
+      {/* ── Zoom-in hint ── */}
+      {!artistsLoading && !tripsLoading && !shopsLoading && !isZoomedIn && !selected && activeFilterCount === 0 && (
         <View style={{
-          position: "absolute", top: 60, alignSelf: "center",
+          position: "absolute", top: 108, alignSelf: "center",
           backgroundColor: "rgba(13,13,13,0.85)", borderRadius: 12,
           paddingHorizontal: 14, paddingVertical: 8,
         }}>
@@ -337,24 +526,7 @@ export default function MapScreen() {
         </View>
       )}
 
-      {/* Legend */}
-      <View style={{
-        position: "absolute", top: 60, right: 16,
-        backgroundColor: "rgba(13,13,13,0.85)", borderRadius: 12, padding: 10, gap: 6,
-      }}>
-        {[
-          { color: "#9333ea", label: "InkFlow Studio" },
-          { color: "#d97706", label: "Travel" },
-          { color: "#0d9488", label: "Nearby Shop" },
-        ].map(({ color, label }) => (
-          <View key={label} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color }} />
-            <Text style={{ color: "#FAFAFA", fontSize: 10 }}>{label}</Text>
-          </View>
-        ))}
-      </View>
-
-      {/* My location button */}
+      {/* ── My location button ── */}
       {locationGranted && (
         <TouchableOpacity
           onPress={async () => {
@@ -373,13 +545,14 @@ export default function MapScreen() {
         </TouchableOpacity>
       )}
 
-      {/* Bottom info card */}
+      {/* ── Bottom info card ── */}
       <Animated.View style={{ position: "absolute", bottom: 0, left: 0, right: 0, transform: [{ translateY: cardTranslate }] }}>
         {selected && (
           <View style={{
             backgroundColor: "#0D0D0D", borderTopLeftRadius: 20, borderTopRightRadius: 20,
             borderTopWidth: 1, borderColor: "#1A1A1A", padding: 20, paddingBottom: 36,
           }}>
+            {/* Artist card */}
             {selected.kind === "artist" && (
               <>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
@@ -390,6 +563,11 @@ export default function MapScreen() {
                       {selected.artist.isVerified && <Text style={{ fontSize: 14 }}>✓</Text>}
                     </View>
                     <Text style={{ color: "#A3A3A3", fontSize: 13 }}>📍 {selected.artist.baseCity}, {selected.artist.baseCountry}</Text>
+                    {selected.artist.styles && selected.artist.styles.length > 0 && (
+                      <Text style={{ color: "#525252", fontSize: 12, marginTop: 2 }} numberOfLines={1}>
+                        {selected.artist.styles.map((s) => STYLE_LABELS[s as TattooStyle] ?? s).join(" · ")}
+                      </Text>
+                    )}
                     {selected.artist.isAcceptingRequests && (
                       <View style={{ marginTop: 4 }}>
                         <Badge label="Accepting requests" variant="success" size="sm" />
@@ -397,25 +575,56 @@ export default function MapScreen() {
                     )}
                   </View>
                 </View>
-                <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
+
+                <View style={{ flexDirection: "row", gap: 8, marginTop: 16 }}>
+                  {/* Message — authenticated clients only */}
                   {client && (
                     <TouchableOpacity
                       onPress={handleMessage}
                       disabled={messagingArtistId === selected.artist.id}
-                      style={{ flex: 1, borderRadius: 12, paddingVertical: 13, alignItems: "center", borderWidth: 1.5, borderColor: "#9333ea", opacity: messagingArtistId === selected.artist.id ? 0.5 : 1 }}
+                      style={{
+                        flex: 1, borderRadius: 12, paddingVertical: 13, alignItems: "center",
+                        borderWidth: 1.5, borderColor: "#9333ea",
+                        opacity: messagingArtistId === selected.artist.id ? 0.5 : 1,
+                      }}
                     >
-                      <Text style={{ color: "#9333ea", fontSize: 15, fontWeight: "700" }}>
+                      <Text style={{ color: "#9333ea", fontSize: 14, fontWeight: "700" }}>
                         {messagingArtistId === selected.artist.id ? "…" : "Message"}
                       </Text>
                     </TouchableOpacity>
                   )}
-                  <TouchableOpacity onPress={handleViewProfile} style={{ flex: 1, backgroundColor: "#9333ea", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}>
-                    <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700" }}>View Profile</Text>
-                  </TouchableOpacity>
+
+                  {/* Book — shown when artist is accepting requests */}
+                  {selected.artist.isAcceptingRequests && (
+                    <TouchableOpacity
+                      onPress={handleBook}
+                      style={{ flex: 1, backgroundColor: "#9333ea", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
+                    >
+                      <Text style={{ color: "#FAFAFA", fontSize: 14, fontWeight: "700" }}>Book Now</Text>
+                    </TouchableOpacity>
+                  )}
+
+                  {/* View Profile — always available */}
+                  {!selected.artist.isAcceptingRequests && (
+                    <TouchableOpacity
+                      onPress={handleViewProfile}
+                      style={{ flex: 1, backgroundColor: "#9333ea", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
+                    >
+                      <Text style={{ color: "#FAFAFA", fontSize: 14, fontWeight: "700" }}>View Profile</Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
+
+                {/* View Profile link when Book Now is the primary CTA */}
+                {selected.artist.isAcceptingRequests && (
+                  <TouchableOpacity onPress={handleViewProfile} style={{ alignItems: "center", marginTop: 10 }}>
+                    <Text style={{ color: "#525252", fontSize: 13 }}>View full profile →</Text>
+                  </TouchableOpacity>
+                )}
               </>
             )}
 
+            {/* Trip card */}
             {selected.kind === "trip" && (
               <>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 6 }}>
@@ -429,12 +638,16 @@ export default function MapScreen() {
                   {format(selected.trip.startDate, "MMM d")} – {format(selected.trip.endDate, "MMM d, yyyy")}
                   {selected.trip.slotIds.length > 0 ? `  ·  ${selected.trip.slotIds.length} slots available` : ""}
                 </Text>
-                <TouchableOpacity onPress={handleViewProfile} style={{ backgroundColor: "#9333ea", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}>
+                <TouchableOpacity
+                  onPress={handleViewProfile}
+                  style={{ backgroundColor: "#9333ea", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
+                >
                   <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700" }}>View Profile</Text>
                 </TouchableOpacity>
               </>
             )}
 
+            {/* Shop card */}
             {selected.kind === "shop" && (
               <>
                 <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, marginBottom: 12 }}>

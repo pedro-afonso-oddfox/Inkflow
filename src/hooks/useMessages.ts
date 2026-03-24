@@ -104,7 +104,9 @@ export function useSendMessage() {
 export function useTypingIndicator(
   conversationId: string | undefined,
   userId: string | undefined,
-  role: "artist" | "client"
+  role: "artist" | "client",
+  /** Inactivity timeout before auto-clearing typing. Override in tests (e.g. 0). */
+  debounceMs = 4_000
 ) {
   const [otherIsTyping, setOtherIsTyping] = useState(false);
   const stopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -141,7 +143,7 @@ export function useTypingIndicator(
     stopTimerRef.current = setTimeout(() => {
       isTypingRef.current = false;
       setTyping(conversationId, userId, role, false).catch(() => {});
-    }, 4_000);
+    }, debounceMs);
   }, [conversationId, userId, role]);
 
   const stopTyping = useCallback(() => {

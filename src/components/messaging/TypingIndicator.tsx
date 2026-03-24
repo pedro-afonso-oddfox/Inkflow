@@ -35,7 +35,7 @@ export function TypingIndicator({ visible }: Props) {
   if (!visible) return null;
 
   return (
-    <View style={styles.container}>
+    <View testID="typing-indicator" style={styles.container}>
       <View style={styles.bubble}>
         <Dot delay={0} />
         <Dot delay={200} />
