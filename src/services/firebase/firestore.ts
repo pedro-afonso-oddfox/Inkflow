@@ -543,8 +543,12 @@ export async function resetUnreadCount(
   conversationId: string,
   role: "artist" | "client"
 ): Promise<void> {
-  const field = role === "artist" ? "unreadCountArtist" : "unreadCountClient";
-  await updateDoc(doc(db, "conversations", conversationId), { [field]: 0 });
+  const countField = role === "artist" ? "unreadCountArtist" : "unreadCountClient";
+  const readAtField = role === "artist" ? "lastReadAtArtist" : "lastReadAtClient";
+  await updateDoc(doc(db, "conversations", conversationId), {
+    [countField]: 0,
+    [readAtField]: serverTimestamp(),
+  });
 }
 
 export async function sendMessage(
@@ -560,7 +564,7 @@ export async function sendMessage(
 
   // Update conversation's lastMessage for the inbox preview
   await updateDoc(doc(db, "conversations", conversationId), {
-    lastMessage: message.content || "📎 Media",
+    lastMessage: message.content || "📷 Photo",
     lastMessageAt: serverTimestamp(),
     // Increment unread count for the OTHER party
     ...(message.senderRole === "artist"

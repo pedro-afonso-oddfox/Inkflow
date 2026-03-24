@@ -1,14 +1,17 @@
 import React, { useState, useRef, useEffect, memo, useCallback } from "react";
 import {
   View, Text, FlatList, TextInput, TouchableOpacity,
-  KeyboardAvoidingView, Platform, Alert,
+  KeyboardAvoidingView, Platform, Alert, ActivityIndicator,
 } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useMessages, useSendMessage, useConversation, useResetUnreadCount, useTypingIndicator } from "@hooks/useMessages";
 import { useAuthStore, selectClientProfile } from "@stores/authStore";
+import { useMediaUpload } from "@hooks/useMediaUpload";
 import { Message, MessagingChannel, UserRole } from "@/types/models";
 import { TypingIndicator } from "@components/messaging/TypingIndicator";
+import { ImageMessage } from "@components/messaging/ImageMessage";
+import { STORAGE_PATHS } from "@utils/constants";
 import { format } from "date-fns";
 
 // ─── Memoized message bubble ──────────────────────────────────────────────────
@@ -16,9 +19,11 @@ import { format } from "date-fns";
 const MessageBubble = memo(function MessageBubble({
   msg,
   senderId,
+  isSeen,
 }: {
   msg: Message;
   senderId: string;
+  isSeen: boolean;
 }) {
   const isMe = msg.senderId === senderId;
   return (
@@ -26,18 +31,33 @@ const MessageBubble = memo(function MessageBubble({
       <View
         style={{
           maxWidth: "75%",
-          backgroundColor: isMe ? "#9333ea" : "#1A1A1A",
+          backgroundColor: msg.mediaUrls.length > 0 && !msg.content ? "transparent" : (isMe ? "#9333ea" : "#1A1A1A"),
           borderRadius: 16,
           borderBottomRightRadius: isMe ? 4 : 16,
           borderBottomLeftRadius: isMe ? 16 : 4,
-          padding: 12,
-          borderWidth: isMe ? 0 : 1,
+          padding: msg.mediaUrls.length > 0 && !msg.content ? 0 : 12,
+          borderWidth: isMe || (msg.mediaUrls.length > 0 && !msg.content) ? 0 : 1,
           borderColor: "#2E2E2E",
+          overflow: "hidden",
         }}
       >
-        <Text style={{ color: "#FAFAFA", fontSize: 14, lineHeight: 20 }}>
-          {msg.content}
-        </Text>
+        {/* Image attachment */}
+        {msg.mediaUrls.length > 0 && (
+          <ImageMessage uri={msg.mediaUrls[0]} />
+        )}
+
+        {/* Text content */}
+        {msg.content ? (
+          <Text style={{
+            color: "#FAFAFA",
+            fontSize: 14,
+            lineHeight: 20,
+            marginTop: msg.mediaUrls.length > 0 ? 4 : 0,
+          }}>
+            {msg.content}
+          </Text>
+        ) : null}
+
         <Text
           style={{
             color: isMe ? "#c084fc" : "#525252",
@@ -49,6 +69,13 @@ const MessageBubble = memo(function MessageBubble({
           {msg.sentAt ? format(msg.sentAt, "h:mm a") : ""}
         </Text>
       </View>
+
+      {/* Read receipt — only on the client's last seen message */}
+      {isMe && isSeen && (
+        <Text style={{ color: "#9333ea", fontSize: 10, marginTop: 2, marginRight: 4 }}>
+          Seen
+        </Text>
+      )}
     </View>
   );
 });
@@ -63,6 +90,7 @@ export default function ClientConversationScreen() {
   const sendMutation = useSendMessage();
   const resetUnread = useResetUnreadCount();
   const { otherIsTyping, startTyping, stopTyping } = useTypingIndicator(conversationId, client?.id, "client");
+  const { pickMedia, uploadToStorage, isUploading } = useMediaUpload();
   const [text, setText] = useState("");
   const [optimistic, setOptimistic] = useState<Message[]>([]);
   const listRef = useRef<FlatList>(null);
@@ -85,6 +113,23 @@ export default function ClientConversationScreen() {
       listRef.current?.scrollToEnd({ animated: true });
     }
   }, [displayMessages.length]);
+
+  // Determine which message shows "Seen" for client's outgoing messages.
+  // Show "Seen" on the last client message that the artist has already read.
+  const lastReadAtArtist = conversation?.lastReadAtArtist ?? null;
+  const lastSeenMsgId = (() => {
+    if (!lastReadAtArtist || !client) return null;
+    const myMsgs = displayMessages.filter(
+      (m) => m.senderId === client.id && m.sentAt
+    );
+    for (let i = myMsgs.length - 1; i >= 0; i--) {
+      const msg = myMsgs[i];
+      if (msg.sentAt && new Date(msg.sentAt) <= new Date(lastReadAtArtist)) {
+        return msg.id;
+      }
+    }
+    return null;
+  })();
 
   const handleSend = useCallback(() => {
     if (!text.trim() || !client || !conversationId) return;
@@ -130,6 +175,35 @@ export default function ClientConversationScreen() {
     );
   }, [text, client, conversationId, sendMutation]);
 
+  const handlePickImage = useCallback(async () => {
+    if (!client || !conversationId) return;
+    const asset = await pickMedia("images");
+    if (!asset) return;
+
+    const ext = asset.uri.split(".").pop() ?? "jpg";
+    const fileName = `${Date.now()}.${ext}`;
+    const storagePath = STORAGE_PATHS.messages(conversationId, fileName);
+
+    try {
+      const url = await uploadToStorage(asset.uri, storagePath, "image/jpeg");
+      sendMutation.mutate({
+        conversationId,
+        message: {
+          conversationId,
+          senderId: client.id,
+          senderRole: UserRole.CLIENT,
+          content: "",
+          mediaUrls: [url],
+          channel: MessagingChannel.IN_APP,
+          externalMessageId: null,
+          isRead: false,
+        },
+      });
+    } catch {
+      Alert.alert("Upload failed", "Could not upload the image. Please try again.");
+    }
+  }, [client, conversationId, pickMedia, uploadToStorage, sendMutation]);
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
       {/* Header */}
@@ -155,7 +229,11 @@ export default function ClientConversationScreen() {
           maxToRenderPerBatch={10}
           windowSize={7}
           renderItem={({ item }) => (
-            <MessageBubble msg={item} senderId={client?.id ?? ""} />
+            <MessageBubble
+              msg={item}
+              senderId={client?.id ?? ""}
+              isSeen={item.id === lastSeenMsgId}
+            />
           )}
           ListEmptyComponent={
             <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 80 }}>
@@ -172,6 +250,29 @@ export default function ClientConversationScreen() {
 
         {/* Message input */}
         <View style={{ flexDirection: "row", alignItems: "flex-end", padding: 12, gap: 10, borderTopWidth: 1, borderTopColor: "#1A1A1A" }}>
+          {/* Image picker button */}
+          <TouchableOpacity
+            testID="client-image-picker-button"
+            onPress={handlePickImage}
+            disabled={isUploading}
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 22,
+              backgroundColor: "#1A1A1A",
+              borderWidth: 1,
+              borderColor: "#2E2E2E",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            {isUploading ? (
+              <ActivityIndicator size="small" color="#9333ea" />
+            ) : (
+              <Text style={{ fontSize: 20 }}>📷</Text>
+            )}
+          </TouchableOpacity>
+
           <View style={{ flex: 1, backgroundColor: "#1A1A1A", borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderColor: "#2E2E2E", minHeight: 44 }}>
             <TextInput
               testID="message-input"

@@ -275,6 +275,10 @@ export interface Conversation {
   unreadCountClient: number;
   externalThreadId: string | null; // IG thread ID, WhatsApp conversation ID, etc.
   isArchived: boolean;
+  /** Timestamp of the last time the artist read this conversation (for read receipts). */
+  lastReadAtArtist: Date | null;
+  /** Timestamp of the last time the client read this conversation (for read receipts). */
+  lastReadAtClient: Date | null;
 }
 
 export interface Message {

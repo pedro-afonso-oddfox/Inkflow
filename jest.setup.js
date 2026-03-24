@@ -21,8 +21,11 @@ jest.mock('react-native', () => ({
     removeEventListener: jest.fn(),
   },
   StyleSheet: {
-    create: jest.fn(() => ({})),
-    flatten: jest.fn(() => ({})),
+    create: jest.fn((styles) => styles),
+    flatten: jest.fn((style) => style || {}),
+    absoluteFillObject: { position: 'absolute', top: 0, left: 0, bottom: 0, right: 0 },
+    absoluteFill: { position: 'absolute', top: 0, left: 0, bottom: 0, right: 0 },
+    hairlineWidth: 1,
   },
   Appearance: {
     getColorScheme: jest.fn(() => 'light'),
@@ -70,6 +73,7 @@ jest.mock('react-native', () => ({
     return React.createElement('Switch', { ...props, accessibilityRole: 'switch', accessible: true });
   },
   ActivityIndicator: 'ActivityIndicator',
+  StatusBar: 'StatusBar',
   Alert: {
     alert: jest.fn(),
   },
