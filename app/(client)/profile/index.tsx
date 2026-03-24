@@ -103,7 +103,7 @@ export default function ClientProfileScreen() {
                 {
                   text: "Delete Forever",
                   style: "destructive",
-                  onPress: async (input) => {
+                  onPress: async (input?: string) => {
                     if (!input) return;
                     try {
                       await deleteAccount(input);

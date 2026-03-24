@@ -16,10 +16,10 @@ const mockCollection = jest.fn((db, col) => ({ _col: col }));
 const mockStartAfter = jest.fn((doc) => ({ _startAfter: doc }));
 
 jest.mock("firebase/firestore", () => ({
-  doc: jest.fn((db, col, id) => ({ _col: col, _id: id })),
-  collection: (...args: any[]) => mockCollection(...args),
+  doc: jest.fn((db: any, col: any, id?: any) => ({ _col: col, _id: id })),
+  collection: (db: any, col: any) => mockCollection(db, col),
   getDoc: jest.fn(),
-  getDocs: (...args: any[]) => mockGetDocs(...args),
+  getDocs: (q: any) => mockGetDocs(q),
   setDoc: jest.fn(),
   updateDoc: jest.fn(),
   deleteDoc: jest.fn(),
@@ -28,7 +28,7 @@ jest.mock("firebase/firestore", () => ({
   where: (...args: any[]) => mockWhere(...args),
   orderBy: (...args: any[]) => mockOrderBy(...args),
   limit: (n: any) => mockLimit(n),
-  startAfter: (...args: any[]) => mockStartAfter(...args),
+  startAfter: (doc: any) => mockStartAfter(doc),
   onSnapshot: jest.fn(),
   serverTimestamp: jest.fn(() => ({ _type: "serverTimestamp" })),
   Timestamp: {

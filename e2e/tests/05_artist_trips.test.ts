@@ -44,7 +44,7 @@ describe('05 — Artist creates a trip', () => {
   });
 
   it('trip appears in list', async () => {
-    await waitFor(element(by.text('Tokyo Guest Spot'))).toBeVisible().withTimeout(10_000);
-    await detoxExpect(element(by.text('Tokyo Guest Spot'))).toBeVisible();
+    await waitFor(element(by.text('Tokyo Guest Spot')).atIndex(0)).toBeVisible().withTimeout(10_000);
+    await detoxExpect(element(by.text('Tokyo Guest Spot')).atIndex(0)).toBeVisible();
   });
 });

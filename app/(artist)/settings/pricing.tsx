@@ -68,7 +68,10 @@ const schema = z
     path: ["priceRangeMax"],
   });
 
-type FormData = z.infer<typeof schema>;
+// z.input gives the pre-transform shape (strings from TextInput)
+// z.output / z.infer gives the post-transform shape (numbers after .transform(Number))
+type FormInput = z.input<typeof schema>;
+type FormData = z.output<typeof schema>;
 
 // ─── Screen ──────────────────────────────────────────────────────────────────
 
@@ -86,7 +89,7 @@ export default function ArtistPricingScreen() {
     control,
     handleSubmit,
     formState: { errors },
-  } = useForm<FormData>({
+  } = useForm<FormInput>({
     resolver: zodResolver(schema),
     defaultValues: {
       priceRangeMin: String(artist?.priceRangeMin ?? 0),
@@ -94,13 +97,13 @@ export default function ArtistPricingScreen() {
     },
   });
 
-  const onSubmit = async (data: FormData) => {
+  const onSubmit = async (data: FormData | FormInput) => {
     if (!artist) return;
     setIsSaving(true);
     try {
       const updates = {
-        priceRangeMin: data.priceRangeMin,
-        priceRangeMax: data.priceRangeMax,
+        priceRangeMin: Number(data.priceRangeMin),
+        priceRangeMax: Number(data.priceRangeMax),
         currency,
       };
       await updateArtistProfile(artist.id, updates);

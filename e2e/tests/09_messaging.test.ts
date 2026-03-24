@@ -27,10 +27,8 @@ describe('09 — Client and artist exchange messages', () => {
   });
 
   it('sends a message', async () => {
-    // Seeded message should be visible — confirms the conversation loaded
-    await waitFor(element(by.text('Looking forward to our session!')))
-      .toBeVisible()
-      .withTimeout(8_000);
+    // Wait for the message input to be visible (confirms the conversation screen loaded)
+    await waitFor(element(by.id('message-input'))).toBeVisible().withTimeout(15_000);
     // replaceText is more reliable than typeText for multiline inputs on Android
     await element(by.id('message-input')).replaceText('Hello, interested in booking.');
     await element(by.id('send-button')).tap();

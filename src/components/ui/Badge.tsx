@@ -13,9 +13,11 @@ type BadgeVariant =
   | "success"
   | "warning"
   | "error"
+  | "danger"   // alias for error
   | "info"
   | "purple"
-  | "neutral";
+  | "neutral"
+  | "default"; // alias for neutral
 
 interface BadgeProps {
   label: string;
@@ -30,10 +32,12 @@ const VARIANT_STYLES: Record<
 > = {
   success: { bg: "#052e16", text: "#10b981", dot: "#10b981" },
   warning: { bg: "#422006", text: "#f59e0b", dot: "#f59e0b" },
-  error: { bg: "#450a0a", text: "#ef4444", dot: "#ef4444" },
-  info: { bg: "#0c1a2e", text: "#38bdf8", dot: "#38bdf8" },
-  purple: { bg: "#2e1065", text: "#c084fc", dot: "#c084fc" },
+  error:   { bg: "#450a0a", text: "#ef4444", dot: "#ef4444" },
+  danger:  { bg: "#450a0a", text: "#ef4444", dot: "#ef4444" }, // alias for error
+  info:    { bg: "#0c1a2e", text: "#38bdf8", dot: "#38bdf8" },
+  purple:  { bg: "#2e1065", text: "#c084fc", dot: "#c084fc" },
   neutral: { bg: "#1A1A1A", text: "#A3A3A3", dot: "#A3A3A3" },
+  default: { bg: "#1A1A1A", text: "#A3A3A3", dot: "#A3A3A3" }, // alias for neutral
 };
 
 export function Badge({

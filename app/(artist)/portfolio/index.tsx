@@ -11,7 +11,7 @@
  * makes it easier to reason about transitions.
  */
 
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -38,8 +38,9 @@ import { queryKeys } from "@config/queryClient";
 import { useMediaUpload } from "@hooks/useMediaUpload";
 import { useGamification } from "@hooks/useGamification";
 import { TATTOO_STYLE_LABELS, STORAGE_PATHS } from "@utils/constants";
-import { TattooStyle } from "@/types/models";
+import { TattooStyle, PortfolioPost } from "@/types/models";
 import { nanoid } from "@/utils/nanoid";
+import { PortfolioPostModal } from "@components/portfolio/PortfolioPostModal";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const THUMB = (SCREEN_WIDTH - 4) / 3;
@@ -70,6 +71,9 @@ export default function PortfolioScreen() {
 
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [uploadState, setUploadState] = useState<UploadState>({ phase: "idle", progress: 0 });
+  const [selectedPost, setSelectedPost] = useState<PortfolioPost | null>(null);
+  const openPost = useCallback((post: PortfolioPost) => setSelectedPost(post), []);
+  const closePost = useCallback(() => setSelectedPost(null), []);
   const [selectedStyles, setSelectedStyles] = useState<TattooStyle[]>([]);
   const [isPublic, setIsPublic] = useState(true);
 
@@ -187,7 +191,7 @@ export default function PortfolioScreen() {
           onEndReachedThreshold={0.4}
           ListFooterComponent={isFetchingNextPage ? <ActivityIndicator color="#9333ea" style={{ marginVertical: 12 }} /> : null}
           renderItem={({ item: post }) => (
-            <TouchableOpacity style={{ width: THUMB, height: THUMB, padding: 1 }}>
+            <TouchableOpacity testID="portfolio-grid-item" style={{ width: THUMB, height: THUMB, padding: 1 }} onPress={() => openPost(post)}>
               <Image
                 source={{ uri: post.thumbnailUrl }}
                 style={{ width: "100%", height: "100%", backgroundColor: "#252525" }}
@@ -201,6 +205,11 @@ export default function PortfolioScreen() {
               {!post.isPublic && (
                 <View style={{ position: "absolute", bottom: 6, left: 6 }}>
                   <Badge label="Draft" variant="neutral" size="sm" />
+                </View>
+              )}
+              {post.likeCount > 0 && (
+                <View style={{ position: "absolute", bottom: 6, right: 6, flexDirection: "row", alignItems: "center", backgroundColor: "rgba(0,0,0,0.6)", borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 }}>
+                  <Text style={{ color: "#FAFAFA", fontSize: 10 }}>❤️ {post.likeCount}</Text>
                 </View>
               )}
             </TouchableOpacity>
@@ -399,6 +408,14 @@ export default function PortfolioScreen() {
           </ScrollView>
         </View>
       </Modal>
+
+      {/* Post viewer modal */}
+      <PortfolioPostModal
+        post={selectedPost}
+        artistId={artist?.id}
+        visible={!!selectedPost}
+        onClose={closePost}
+      />
     </SafeAreaView>
   );
 }

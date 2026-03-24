@@ -24,7 +24,13 @@ import { initializeApp, getApps, getApp } from "firebase/app";
 import { getFirestore, initializeFirestore, memoryLocalCache, connectFirestoreEmulator } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 import { getFunctions } from "firebase/functions";
-import { initializeAuth, getAuth, getReactNativePersistence, connectAuthEmulator } from "@firebase/auth";
+import { initializeAuth, getAuth, connectAuthEmulator } from "@firebase/auth";
+// getReactNativePersistence is only available via the react-native export condition
+// (Metro resolves this correctly at runtime; tsc resolves the browser types instead).
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { getReactNativePersistence } = require("@firebase/auth") as {
+  getReactNativePersistence: (storage: typeof AsyncStorage) => any;
+};
 import { initializeAppCheck, CustomProvider } from "firebase/app-check";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import rnfbAppCheck from "@react-native-firebase/app-check";
@@ -138,8 +144,8 @@ if (existingApps.length === 0 && process.env.EXPO_PUBLIC_USE_EMULATOR !== "true"
         // Production: obtain a native attestation token via @react-native-firebase/app-check.
         // This uses DeviceCheck/AppAttest (iOS) or Play Integrity (Android) natively,
         // which cannot be spoofed from outside the real app binary.
-        const { token, expireTimeMillis } = await rnfbAppCheck().getToken(false);
-        return { token, expireTimeMillis };
+        const result = await rnfbAppCheck().getToken(false) as { token: string; expireTimeMillis: number };
+        return { token: result.token, expireTimeMillis: result.expireTimeMillis };
       },
     }),
     isTokenAutoRefreshEnabled: true,

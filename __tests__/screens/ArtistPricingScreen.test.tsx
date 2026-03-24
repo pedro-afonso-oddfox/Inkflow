@@ -94,7 +94,7 @@ describe("ArtistPricingScreen", () => {
     jest.clearAllMocks();
 
     // Mock the auth store
-    mockUseAuthStore.mockImplementation((selector) => {
+    mockUseAuthStore.mockImplementation((selector: any) => {
       const state = {
         user: MOCK_ARTIST,
         isAuthenticated: true,

@@ -40,8 +40,9 @@ if (Constants.expoConfig?.extra?.eas?.projectId) {
   }
 }
 
-type NotificationListener = ReturnType<typeof Notifications.addNotificationReceivedListener> | null;
-type ResponseListener = ReturnType<typeof Notifications.addNotificationResponseReceivedListener> | null;
+type _Notifs = NonNullable<typeof Notifications>;
+type NotificationListener = ReturnType<_Notifs["addNotificationReceivedListener"]> | null;
+type ResponseListener = ReturnType<_Notifs["addNotificationResponseReceivedListener"]> | null;
 
 function handleNotificationNavigation(data: Record<string, string>, role?: string) {
   switch (data?.type) {

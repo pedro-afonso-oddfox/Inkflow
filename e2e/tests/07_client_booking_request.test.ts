@@ -21,7 +21,10 @@ describe('07 — Client submits a booking request', () => {
     try {
       await element(by.text('All')).tap();
     } catch {}
-    await waitFor(element(by.text('Accepting bookings'))).toBeVisible().withTimeout(30_000);
+    // Wait up to 45s — first load after login may need to fetch from Firestore
+    await waitFor(element(by.text('Accepting bookings')).atIndex(0))
+      .toBeVisible()
+      .withTimeout(45_000);
     await element(by.text('Accepting bookings')).atIndex(0).tap();
   });
 

@@ -60,7 +60,7 @@ export default function ClientNotificationsScreen() {
     setIsSaving(true);
     try {
       await updateClientProfile(client.id, { notificationPreferences: prefs } as any);
-      if (user) setUser({ ...user, notificationPreferences: prefs } as typeof user);
+      if (user) setUser({ ...user, notificationPreferences: prefs } as unknown as typeof user);
       router.back();
     } catch (err: any) {
       Alert.alert("Save failed", err.message ?? "Could not save preferences.");

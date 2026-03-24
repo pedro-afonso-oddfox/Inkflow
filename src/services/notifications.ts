@@ -48,7 +48,7 @@ if (Constants.expoConfig?.extra?.eas?.projectId) {
   console.warn("[Notifications] Expo Go detected — push notifications disabled. Use a development build for full support.");
 }
 
-import type { SchedulableTriggerInputTypes } from "expo-notifications";
+import { SchedulableTriggerInputTypes } from "expo-notifications";
 
 // Configure how notifications appear when the app is in the foreground
 if (Notifications) {

@@ -192,14 +192,14 @@ describe("resetPassword", () => {
 describe("fetchUserProfile", () => {
   it("returns null when document does not exist", async () => {
     mockGetDoc.mockResolvedValue({ exists: () => false });
-    const profile = await fetchUserProfile("non-existent-uid");
+    const profile = await fetchUserProfile("non-existent-uid", UserRole.ARTIST);
     expect(profile).toBeNull();
   });
 
   it("returns profile data when document exists", async () => {
     const mockData = { id: "uid-1", role: "artist", displayName: "Mario" };
     mockGetDoc.mockResolvedValue({ exists: () => true, data: () => mockData });
-    const profile = await fetchUserProfile("uid-1");
+    const profile = await fetchUserProfile("uid-1", UserRole.ARTIST);
     expect(profile).toEqual(mockData);
   });
 });

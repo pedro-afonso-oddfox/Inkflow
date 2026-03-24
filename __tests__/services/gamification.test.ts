@@ -16,11 +16,11 @@ const mockQuery    = jest.fn((...args: any[]) => ({ _query: args }));
 const mockWhere    = jest.fn((...args: any[]) => ({ _where: args }));
 
 jest.mock("firebase/firestore", () => ({
-  doc:        (...args: any[]) => mockDoc(...args),
-  collection: (...args: any[]) => mockCollection(...args),
-  getDoc:     (...args: any[]) => mockGetDoc(...args),
-  getDocs:    (...args: any[]) => mockGetDocs(...args),
-  updateDoc:  (...args: any[]) => mockUpdateDoc(...args),
+  doc:        (db: any, col: any, id?: any) => mockDoc(db, col, id),
+  collection: (db: any, col: any) => mockCollection(db, col),
+  getDoc:     (ref: any) => mockGetDoc(ref),
+  getDocs:    (q: any) => mockGetDocs(q),
+  updateDoc:  (ref: any, data: any) => mockUpdateDoc(ref, data),
   query:      (...args: any[]) => mockQuery(...args),
   where:      (...args: any[]) => mockWhere(...args),
   orderBy:    jest.fn((...args: any[]) => ({ _orderBy: args })),

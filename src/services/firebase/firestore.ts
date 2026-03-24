@@ -190,6 +190,36 @@ export async function createPortfolioPost(
   return docRef.id;
 }
 
+/** Document ID format: `{postId}__{userId}` — one doc per user per post. */
+function likeDocId(postId: string, userId: string) {
+  return `${postId}__${userId}`;
+}
+
+export async function hasLikedPost(postId: string, userId: string): Promise<boolean> {
+  const snap = await getDoc(doc(db, "portfolioLikes", likeDocId(postId, userId)));
+  return snap.exists();
+}
+
+export async function likePost(postId: string, userId: string): Promise<void> {
+  await runTransaction(db, async (tx) => {
+    const likeRef = doc(db, "portfolioLikes", likeDocId(postId, userId));
+    const likeSnap = await tx.get(likeRef);
+    if (likeSnap.exists()) return; // already liked — idempotent
+    tx.set(likeRef, { postId, userId, createdAt: serverTimestamp() });
+    tx.update(doc(db, "portfolioPosts", postId), { likeCount: increment(1) });
+  });
+}
+
+export async function unlikePost(postId: string, userId: string): Promise<void> {
+  await runTransaction(db, async (tx) => {
+    const likeRef = doc(db, "portfolioLikes", likeDocId(postId, userId));
+    const likeSnap = await tx.get(likeRef);
+    if (!likeSnap.exists()) return; // not liked — idempotent
+    tx.delete(likeRef);
+    tx.update(doc(db, "portfolioPosts", postId), { likeCount: increment(-1) });
+  });
+}
+
 // ─── Availability Slots ───────────────────────────────────────────────────────
 
 export async function getArtistSlots(

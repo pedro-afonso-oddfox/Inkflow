@@ -101,9 +101,9 @@ describe("Badge", () => {
     expect(() => render(<Badge label="Test" variant="neutral" />)).not.toThrow();
   });
 
-  it("renders sm and lg sizes without crashing", () => {
+  it("renders sm and md sizes without crashing", () => {
     expect(() => render(<Badge label="Test" variant="purple" size="sm" />)).not.toThrow();
-    expect(() => render(<Badge label="Test" variant="purple" size="lg" />)).not.toThrow();
+    expect(() => render(<Badge label="Test" variant="purple" size="md" />)).not.toThrow();
   });
 });
 

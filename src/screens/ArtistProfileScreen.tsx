@@ -11,7 +11,7 @@
  * switch, not nested navigation, to keep the parallax header effect.
  */
 
-import React, { useState, memo } from "react";
+import React, { useState, memo, useCallback } from "react";
 import {
   View,
   Text,
@@ -40,6 +40,8 @@ import { SlotStatus } from "@/types/models";
 import { TATTOO_STYLE_LABELS, LEVEL_TITLES } from "@utils/constants";
 import { useAuthStore, selectClientProfile } from "@stores/authStore";
 import { format } from "date-fns";
+import { PortfolioPost } from "@/types/models";
+import { PortfolioPostModal } from "@components/portfolio/PortfolioPostModal";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const THUMB_SIZE = (SCREEN_WIDTH - 4) / 3;
@@ -51,9 +53,11 @@ type TabKey = "portfolio" | "slots" | "trips" | "reviews";
 const PortfolioThumb = memo(function PortfolioThumb({
   uri,
   isVideo,
+  likeCount = 0,
 }: {
   uri: string;
   isVideo: boolean;
+  likeCount?: number;
 }) {
   const [loaded, setLoaded] = useState(false);
   return (
@@ -73,6 +77,11 @@ const PortfolioThumb = memo(function PortfolioThumb({
       {isVideo && (
         <View style={{ position: "absolute", top: 6, right: 6 }}>
           <Text style={{ fontSize: 14 }}>▶️</Text>
+        </View>
+      )}
+      {likeCount > 0 && (
+        <View style={{ position: "absolute", bottom: 5, right: 5, backgroundColor: "rgba(0,0,0,0.6)", borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 }}>
+          <Text style={{ color: "#FAFAFA", fontSize: 10 }}>❤️ {likeCount}</Text>
         </View>
       )}
     </View>
@@ -95,6 +104,9 @@ export default function ArtistProfileScreen() {
   const client = useAuthStore(selectClientProfile);
   const [activeTab, setActiveTab] = useState<TabKey>("portfolio");
   const [messaging, setMessaging] = useState(false);
+  const [selectedPost, setSelectedPost] = useState<PortfolioPost | null>(null);
+  const openPost = useCallback((post: PortfolioPost) => setSelectedPost(post), []);
+  const closePost = useCallback(() => setSelectedPost(null), []);
 
   const { data: artist, isLoading: artistLoading } = useArtistProfile(artistId);
   const { data: slots } = useArtistSlots(artistId, SlotStatus.AVAILABLE);
@@ -365,10 +377,11 @@ export default function ArtistProfileScreen() {
             ) : (
               <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
                 {portfolio?.map((post) => (
-                  <TouchableOpacity key={post.id} activeOpacity={0.8}>
+                  <TouchableOpacity key={post.id} activeOpacity={0.8} onPress={() => openPost(post)}>
                     <PortfolioThumb
                       uri={post.thumbnailUrl || post.mediaUrl}
                       isVideo={post.mediaType === "video"}
+                      likeCount={post.likeCount}
                     />
                   </TouchableOpacity>
                 ))}
@@ -490,6 +503,13 @@ export default function ArtistProfileScreen() {
           )}
         </View>
       </ScrollView>
+
+      <PortfolioPostModal
+        post={selectedPost}
+        artistId={artistId}
+        visible={!!selectedPost}
+        onClose={closePost}
+      />
     </SafeAreaView>
   );
 }

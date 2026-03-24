@@ -29,14 +29,14 @@ const mockTimestamp = {
 };
 
 jest.mock("firebase/firestore", () => ({
-  doc: (...args: any[]) => mockDoc(...args),
-  collection: (...args: any[]) => mockCollection(...args),
-  getDoc: (...args: any[]) => mockGetDoc(...args),
-  getDocs: (...args: any[]) => mockGetDocs(...args),
-  setDoc: (...args: any[]) => mockSetDoc(...args),
-  updateDoc: (...args: any[]) => mockUpdateDoc(...args),
-  deleteDoc: (...args: any[]) => mockDeleteDoc(...args),
-  addDoc: (...args: any[]) => mockAddDoc(...args),
+  doc: (db: any, col: any, id?: any) => mockDoc(db, col, id),
+  collection: (db: any, col: any) => mockCollection(db, col),
+  getDoc: (ref: any) => mockGetDoc(ref),
+  getDocs: (q: any) => mockGetDocs(q),
+  setDoc: (ref: any, data: any) => mockSetDoc(ref, data),
+  updateDoc: (ref: any, data: any) => mockUpdateDoc(ref, data),
+  deleteDoc: (ref: any) => mockDeleteDoc(ref),
+  addDoc: (col: any, data: any) => mockAddDoc(col, data),
   query: (...args: any[]) => mockQuery(...args),
   where: (...args: any[]) => mockWhere(...args),
   orderBy: (...args: any[]) => mockOrderBy(...args),
@@ -73,6 +73,9 @@ import {
   getArtistReviews,
   hasClientReviewedAppointment,
   getLeaderboard,
+  hasLikedPost,
+  likePost,
+  unlikePost,
 } from "../../src/services/firebase/firestore";
 
 beforeEach(() => {
@@ -290,7 +293,6 @@ describe("createReview", () => {
       tattooStyle: TattooStyle.GEOMETRIC,
       bodyPlacement: "Left forearm",
       isPublic: true,
-      createdAt: new Date(),
     });
 
     // createReview uses runTransaction with tx.set (review) and tx.update (artist stats)
@@ -383,5 +385,110 @@ describe("getLeaderboard", () => {
     mockGetDocs.mockResolvedValue({ docs: [] });
     await getLeaderboard(5);
     expect(mockLimit).toHaveBeenCalledWith(5);
+  });
+});
+
+// ─── Portfolio Likes tests ─────────────────────────────────────────────────────
+
+describe("hasLikedPost", () => {
+  it("returns true when the like document exists", async () => {
+    mockGetDoc.mockResolvedValue({ exists: () => true });
+    const result = await hasLikedPost("post-1", "user-1");
+    expect(result).toBe(true);
+    expect(mockDoc).toHaveBeenCalledWith(expect.anything(), "portfolioLikes", "post-1__user-1");
+  });
+
+  it("returns false when the like document does not exist", async () => {
+    mockGetDoc.mockResolvedValue({ exists: () => false });
+    const result = await hasLikedPost("post-1", "user-1");
+    expect(result).toBe(false);
+  });
+});
+
+describe("likePost", () => {
+  it("sets the like doc and increments likeCount when not yet liked", async () => {
+    // Transaction mock: first get returns not-existing, then set + update
+    const txGet = jest.fn().mockResolvedValue({ exists: () => false });
+    const txSet = jest.fn().mockResolvedValue(undefined);
+    const txUpdate = jest.fn().mockResolvedValue(undefined);
+
+    const { runTransaction } = require("firebase/firestore");
+    (runTransaction as jest.Mock).mockImplementationOnce(async (_db: any, fn: any) => {
+      return fn({ get: txGet, set: txSet, update: txUpdate, delete: jest.fn() });
+    });
+
+    await likePost("post-1", "user-1");
+
+    expect(txGet).toHaveBeenCalledTimes(1);
+    expect(txSet).toHaveBeenCalledTimes(1);
+    expect(txUpdate).toHaveBeenCalledTimes(1);
+    const updateArg = txUpdate.mock.calls[0][1];
+    expect(updateArg.likeCount._type).toBe("increment");
+    expect(updateArg.likeCount.amount).toBe(1);
+  });
+
+  it("is idempotent — does nothing when the post is already liked", async () => {
+    const txGet = jest.fn().mockResolvedValue({ exists: () => true });
+    const txSet = jest.fn();
+    const txUpdate = jest.fn();
+
+    const { runTransaction } = require("firebase/firestore");
+    (runTransaction as jest.Mock).mockImplementationOnce(async (_db: any, fn: any) => {
+      return fn({ get: txGet, set: txSet, update: txUpdate, delete: jest.fn() });
+    });
+
+    await likePost("post-1", "user-1");
+
+    expect(txSet).not.toHaveBeenCalled();
+    expect(txUpdate).not.toHaveBeenCalled();
+  });
+});
+
+describe("unlikePost", () => {
+  it("deletes the like doc and decrements likeCount when liked", async () => {
+    const txGet = jest.fn().mockResolvedValue({ exists: () => true });
+    const txDelete = jest.fn().mockResolvedValue(undefined);
+    const txUpdate = jest.fn().mockResolvedValue(undefined);
+
+    const { runTransaction } = require("firebase/firestore");
+    (runTransaction as jest.Mock).mockImplementationOnce(async (_db: any, fn: any) => {
+      return fn({ get: txGet, set: jest.fn(), update: txUpdate, delete: txDelete });
+    });
+
+    await unlikePost("post-1", "user-1");
+
+    expect(txDelete).toHaveBeenCalledTimes(1);
+    expect(txUpdate).toHaveBeenCalledTimes(1);
+    const updateArg = txUpdate.mock.calls[0][1];
+    expect(updateArg.likeCount._type).toBe("increment");
+    expect(updateArg.likeCount.amount).toBe(-1);
+  });
+
+  it("is idempotent — does nothing when not liked", async () => {
+    const txGet = jest.fn().mockResolvedValue({ exists: () => false });
+    const txDelete = jest.fn();
+    const txUpdate = jest.fn();
+
+    const { runTransaction } = require("firebase/firestore");
+    (runTransaction as jest.Mock).mockImplementationOnce(async (_db: any, fn: any) => {
+      return fn({ get: txGet, set: jest.fn(), update: txUpdate, delete: txDelete });
+    });
+
+    await unlikePost("post-1", "user-1");
+
+    expect(txDelete).not.toHaveBeenCalled();
+    expect(txUpdate).not.toHaveBeenCalled();
+  });
+
+  it("uses the correct composite document ID", async () => {
+    const txGet = jest.fn().mockResolvedValue({ exists: () => false });
+    const { runTransaction } = require("firebase/firestore");
+    (runTransaction as jest.Mock).mockImplementationOnce(async (_db: any, fn: any) => {
+      return fn({ get: txGet, set: jest.fn(), update: jest.fn(), delete: jest.fn() });
+    });
+
+    await unlikePost("post-abc", "user-xyz");
+
+    expect(mockDoc).toHaveBeenCalledWith(expect.anything(), "portfolioLikes", "post-abc__user-xyz");
   });
 });

@@ -90,8 +90,21 @@ service cloud.firestore {
     match /portfolioPosts/{postId} {
       allow read: if resource.data.isPublic == true || isOwner(resource.data.artistId);
       allow create: if isArtist() && request.resource.data.artistId == request.auth.uid;
-      allow update: if isOwner(resource.data.artistId);
+      // Artist can update any field; signed-in users may only touch likeCount
+      allow update: if isOwner(resource.data.artistId) ||
+                       (isSignedIn() &&
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount']));
       allow delete: if isOwner(resource.data.artistId);
+    }
+
+    // ─── Portfolio Likes ─────────────────────────────────────────────────────
+    // Composite ID: {postId}__{userId} — enforces one like per user per post.
+
+    match /portfolioLikes/{likeId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow update: if false;
     }
 
     // ─── Availability Slots ──────────────────────────────────────────────────
