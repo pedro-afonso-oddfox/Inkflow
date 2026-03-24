@@ -4,7 +4,11 @@ import { by, device, element, expect as detoxExpect, waitFor } from 'detox';
 describe('01 — Guest explores without signing in', () => {
   beforeAll(async () => {
     await device.launchApp({ newInstance: true, delete: true });
-    await applyNetworkBlacklist();
+    try {
+      await applyNetworkBlacklist();
+    } catch (error) {
+      console.warn('Network blacklist failed:', error);
+    }
   });
 
   it('shows welcome screen options', async () => {

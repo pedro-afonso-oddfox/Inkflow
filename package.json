@@ -18,6 +18,7 @@
     "e2e:prebuild": "EXPO_PUBLIC_USE_EMULATOR=true npx expo prebuild --clean"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.80.0",
     "@gorhom/bottom-sheet": "^5.2.8",
     "@hookform/resolvers": "^3.9.1",
     "@react-native-async-storage/async-storage": "^2.2.0",
