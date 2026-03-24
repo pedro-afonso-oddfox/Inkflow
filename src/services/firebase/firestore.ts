@@ -569,6 +569,52 @@ export async function sendMessage(
   });
 }
 
+// ─── Typing Indicators ────────────────────────────────────────────────────────
+//
+// Each user's typing state is stored as a small doc in the subcollection:
+//   conversations/{convId}/typing/{userId}  →  { role, updatedAt }
+//
+// Doc present + updatedAt < TYPING_STALE_MS ago  →  user is typing.
+// Doc absent or stale  →  user stopped (or app crashed).
+
+const TYPING_STALE_MS = 6_000;
+
+/** Write or clear the current user's typing presence doc. */
+export async function setTyping(
+  conversationId: string,
+  userId: string,
+  role: "artist" | "client",
+  isTyping: boolean
+): Promise<void> {
+  const ref = doc(db, "conversations", conversationId, "typing", userId);
+  if (isTyping) {
+    await setDoc(ref, { role, updatedAt: serverTimestamp() });
+  } else {
+    await deleteDoc(ref);
+  }
+}
+
+/** Subscribe to whether the OTHER party is currently typing. */
+export function subscribeToTyping(
+  conversationId: string,
+  currentUserId: string,
+  onUpdate: (isTyping: boolean) => void
+): () => void {
+  return onSnapshot(
+    collection(db, "conversations", conversationId, "typing"),
+    (snap) => {
+      const now = Date.now();
+      const isTyping = snap.docs.some((d) => {
+        if (d.id === currentUserId) return false;
+        const ts = d.data().updatedAt as Timestamp | null;
+        if (!ts?.toMillis) return false;
+        return now - ts.toMillis() < TYPING_STALE_MS;
+      });
+      onUpdate(isTyping);
+    }
+  );
+}
+
 // ─── Reviews ──────────────────────────────────────────────────────────────────
 
 /**

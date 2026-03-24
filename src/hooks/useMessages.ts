@@ -11,7 +11,7 @@
  * for any operation that changes data (POST, PUT, DELETE).
  */
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   subscribeToConversations,
@@ -19,6 +19,8 @@ import {
   sendMessage,
   resetUnreadCount,
   getConversation,
+  setTyping,
+  subscribeToTyping,
 } from "@services/firebase/firestore";
 import { Conversation, Message, UserRole, MessagingChannel } from "@/types/models";
 
@@ -86,4 +88,70 @@ export function useSendMessage() {
       message: Omit<Message, "id" | "sentAt" | "deliveredAt">;
     }) => sendMessage(conversationId, message),
   });
+}
+
+/**
+ * Manages typing presence for the current user and subscribes to the other
+ * party's typing state.
+ *
+ * - Call `startTyping()` from the TextInput's onChangeText handler.
+ * - Call `stopTyping()` when the user sends a message or blurs the input.
+ * - `otherIsTyping` reflects whether the other participant is currently typing.
+ *
+ * Typing is automatically cleared after 4 s of inactivity (debounced) and
+ * when the screen unmounts — so stale presence never lingers.
+ */
+export function useTypingIndicator(
+  conversationId: string | undefined,
+  userId: string | undefined,
+  role: "artist" | "client"
+) {
+  const [otherIsTyping, setOtherIsTyping] = useState(false);
+  const stopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isTypingRef = useRef(false);
+
+  // Subscribe to the other party's typing state
+  useEffect(() => {
+    if (!conversationId || !userId) return;
+    const unsub = subscribeToTyping(conversationId, userId, setOtherIsTyping);
+    return unsub;
+  }, [conversationId, userId]);
+
+  // Clear own typing presence on unmount (handles navigate-away without sending)
+  useEffect(() => {
+    return () => {
+      if (conversationId && userId && isTypingRef.current) {
+        setTyping(conversationId, userId, role, false).catch(() => {});
+        isTypingRef.current = false;
+      }
+    };
+  }, [conversationId, userId, role]);
+
+  const startTyping = useCallback(() => {
+    if (!conversationId || !userId) return;
+
+    // Write only on transition from not-typing → typing to avoid per-keystroke writes
+    if (!isTypingRef.current) {
+      isTypingRef.current = true;
+      setTyping(conversationId, userId, role, true).catch(() => {});
+    }
+
+    // Debounce: auto-clear after 4 s of no keypresses
+    if (stopTimerRef.current) clearTimeout(stopTimerRef.current);
+    stopTimerRef.current = setTimeout(() => {
+      isTypingRef.current = false;
+      setTyping(conversationId, userId, role, false).catch(() => {});
+    }, 4_000);
+  }, [conversationId, userId, role]);
+
+  const stopTyping = useCallback(() => {
+    if (!conversationId || !userId) return;
+    if (stopTimerRef.current) clearTimeout(stopTimerRef.current);
+    if (isTypingRef.current) {
+      isTypingRef.current = false;
+      setTyping(conversationId, userId, role, false).catch(() => {});
+    }
+  }, [conversationId, userId, role]);
+
+  return { otherIsTyping, startTyping, stopTyping };
 }

@@ -13,9 +13,10 @@ import {
 } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useMessages, useSendMessage, useConversation, useResetUnreadCount } from "@hooks/useMessages";
+import { useMessages, useSendMessage, useConversation, useResetUnreadCount, useTypingIndicator } from "@hooks/useMessages";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
 import { Message, MessagingChannel, UserRole } from "@/types/models";
+import { TypingIndicator } from "@components/messaging/TypingIndicator";
 import { format } from "date-fns";
 
 // ─── Memoized message bubble ──────────────────────────────────────────────────
@@ -60,6 +61,7 @@ export default function ConversationScreen() {
   const { messages, isLoading } = useMessages(conversationId);
   const sendMutation = useSendMessage();
   const resetUnread = useResetUnreadCount();
+  const { otherIsTyping, startTyping, stopTyping } = useTypingIndicator(conversationId, artist?.id, "artist");
   const [text, setText] = useState("");
   const [optimistic, setOptimistic] = useState<Message[]>([]);
   const listRef = useRef<FlatList>(null);
@@ -86,7 +88,8 @@ export default function ConversationScreen() {
   const handleSend = useCallback(() => {
     if (!text.trim() || !artist || !conversationId) return;
     const content = text.trim();
-    setText(""); // clear immediately — feels instant
+    setText("");
+    stopTyping();
 
     // Show the message locally before the server round-trip
     const optimisticMsg: Message = {
@@ -166,6 +169,9 @@ export default function ConversationScreen() {
           }
         />
 
+        {/* Typing indicator */}
+        <TypingIndicator visible={otherIsTyping} />
+
         {/* Message input */}
         <View style={{ flexDirection: "row", alignItems: "flex-end", padding: 12, gap: 10, borderTopWidth: 1, borderTopColor: "#1A1A1A" }}>
           <View style={{ flex: 1, backgroundColor: "#1A1A1A", borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderColor: "#2E2E2E", minHeight: 44 }}>
@@ -174,7 +180,7 @@ export default function ConversationScreen() {
               placeholder="Type a message..."
               placeholderTextColor="#525252"
               value={text}
-              onChangeText={setText}
+              onChangeText={(v) => { setText(v); startTyping(); }}
               multiline
               style={{ color: "#FAFAFA", fontSize: 15, maxHeight: 120 }}
             />

@@ -197,6 +197,15 @@ service cloud.firestore {
         allow update: if false; // Messages are immutable
         allow delete: if false;
       }
+
+      // Typing presence — each participant writes only their own doc
+      match /typing/{userId} {
+        allow read: if isOwner(get(/databases/$(database)/documents/conversations/$(conversationId)).data.artistId) ||
+                       isOwner(get(/databases/$(database)/documents/conversations/$(conversationId)).data.clientId);
+        allow write: if request.auth.uid == userId &&
+                        (isOwner(get(/databases/$(database)/documents/conversations/$(conversationId)).data.artistId) ||
+                         isOwner(get(/databases/$(database)/documents/conversations/$(conversationId)).data.clientId));
+      }
     }
 
     // ─── Reviews ─────────────────────────────────────────────────────────────
