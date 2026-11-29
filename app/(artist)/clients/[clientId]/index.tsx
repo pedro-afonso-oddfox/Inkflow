@@ -39,6 +39,7 @@ import { CHANNEL_LABELS, CHANNEL_COLORS, STORAGE_PATHS } from "@utils/constants"
 import { ClientMediaItem } from "@/types/models";
 import { nanoid } from "@/utils/nanoid";
 import { format } from "date-fns";
+import { formatMoney } from "@utils/money";
 
 const MEDIA_TYPES: Array<ClientMediaItem["type"]> = ["before", "after", "healed", "reference", "design"];
 
@@ -161,7 +162,7 @@ export default function ClientDetailScreen() {
         <View style={{ flexDirection: "row", gap: 10, marginBottom: 24 }}>
           {[
             { label: "Sessions", value: record.totalSessions },
-            { label: "Total Spend", value: `$${record.totalSpend}` },
+            { label: "Total Spend", value: formatMoney(record.totalSpend ?? 0, artist?.currency) },
           ].map((stat) => (
             <Card key={stat.label} style={{ flex: 1, alignItems: "center" as any }}>
               <Text style={{ color: "#9333ea", fontSize: 20, fontWeight: "800" }}>

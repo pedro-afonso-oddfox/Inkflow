@@ -23,3 +23,4 @@ export { EmptyState } from "./EmptyState";
 export { ProgressBar } from "./ProgressBar";
 export { DatePickerInput } from "./DatePickerInput";
 export { DeleteAccountModal } from "./DeleteAccountModal";
+export { Checkbox } from "./Checkbox";

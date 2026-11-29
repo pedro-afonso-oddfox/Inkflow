@@ -722,10 +722,19 @@ export const createDepositPaymentIntent = onCall(
 
     const stripe = new Stripe(stripeSecretKey.value());
 
-    // Stripe amounts are in the smallest currency unit (cents for USD/EUR, etc.)
+    // Charge in the artist's currency (copied onto the appointment at request
+    // time). Older appointments have none; Inkflow launches in Portugal.
+    const currency = String(appt.currency ?? "EUR").toLowerCase();
+    // Stripe amounts are in the smallest currency unit: cents for EUR/USD, but
+    // zero-decimal currencies (JPY, KRW, CLP) are charged in whole units.
+    const ZERO_DECIMAL = ["jpy", "krw", "clp"];
+    const amount = ZERO_DECIMAL.includes(currency)
+      ? Math.round(depositAmount)
+      : Math.round(depositAmount * 100);
+
     const paymentIntent = await stripe.paymentIntents.create({
-      amount:   Math.round(depositAmount * 100), // dollars → cents
-      currency: "usd",
+      amount,
+      currency,
       metadata: {
         appointmentId,
         clientId: request.auth.uid,

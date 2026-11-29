@@ -24,7 +24,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Input } from "@components/ui";
+import { Button, Input, Checkbox } from "@components/ui";
 import { registerClient } from "@services/firebase/auth";
 import { useAuthStore } from "@stores/authStore";
 import { openLegal } from "@utils/legal";
@@ -35,6 +35,8 @@ const schema = z
     email: z.string().email("Please enter a valid email"),
     password: z.string().min(8, "Password must be at least 8 characters"),
     confirmPassword: z.string(),
+    // InkFlow is 18+ (tattoo services). Stored as ageConfirmedAt on the profile.
+    ageConfirmed: z.boolean().refine((v) => v, "You must be 18 or older to use InkFlow"),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords don't match",
@@ -53,7 +55,7 @@ export default function RegisterClientScreen() {
     formState: { errors },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { displayName: "", email: "", password: "", confirmPassword: "" },
+    defaultValues: { displayName: "", email: "", password: "", confirmPassword: "", ageConfirmed: false },
   });
 
   const onSubmit = async (data: FormData) => {
@@ -168,6 +170,20 @@ export default function RegisterClientScreen() {
                 onBlur={onBlur}
                 error={errors.confirmPassword?.message}
                 secureTextEntry
+              />
+            )}
+          />
+
+          <Controller
+            control={control}
+            name="ageConfirmed"
+            render={({ field: { onChange, value } }) => (
+              <Checkbox
+                testID="reg-age-confirm"
+                label="I confirm I am 18 or older"
+                checked={value}
+                onChange={onChange}
+                error={errors.ageConfirmed?.message}
               />
             )}
           />

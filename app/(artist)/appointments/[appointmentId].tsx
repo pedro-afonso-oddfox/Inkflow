@@ -30,6 +30,8 @@ import {
 } from "@services/firebase/firestore";
 import { showLocalNotification } from "@services/notifications";
 import { format } from "date-fns";
+import { formatMoney } from "@utils/money";
+import { formatTattooSize } from "@utils/units";
 
 const STATUS_META: Record<
   AppointmentStatus,
@@ -215,8 +217,8 @@ export default function AppointmentDetailScreen() {
           <Row label="Description"   value={req.tattooDescription} />
           <Row label="Style"         value={req.tattooStyle} />
           <Row label="Placement"     value={req.bodyPlacement} />
-          <Row label="Est. Size"     value={req.estimatedSizeInches ? `${req.estimatedSizeInches}"` : null} />
-          <Row label="Budget"        value={req.budget ? `€${req.budget}` : null} />
+          <Row label="Est. Size"     value={formatTattooSize(req)} />
+          <Row label="Budget"        value={req.budget ? formatMoney(req.budget, req.currency) : null} />
           <Row label="Client Notes"  value={req.clientNotes} />
         </View>
 

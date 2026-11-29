@@ -75,6 +75,8 @@ export interface BaseUser {
   updatedAt: Date;
   fcmTokens: string[]; // Firebase Cloud Messaging tokens for push notifications
   timezone: string; // e.g. "America/Sao_Paulo" — important for scheduling!
+  /** When the user confirmed they are 18 or older at sign-up. Missing on accounts made before the age gate. */
+  ageConfirmedAt?: Date | null;
 }
 
 export interface ArtistProfile extends BaseUser {
@@ -153,6 +155,8 @@ export interface AvailabilitySlot {
   location: SlotLocation;
   sessionType: "full_day" | "half_day" | "flash" | "consultation";
   depositRequired: number | null;
+  /** ISO 4217 code copied from the artist when the slot is created. Older slots lack it. */
+  currency?: string;
   notes: string;
   googleCalendarEventId: string | null; // Linked Google Calendar event
 }
@@ -188,8 +192,12 @@ export interface AppointmentRequest {
   tattooStyle: TattooStyle | null;
   referenceImageUrls: string[];
   bodyPlacement: string;
-  estimatedSizeInches: number | null;
+  /** @deprecated Older requests only. New requests use estimatedSizeCm. */
+  estimatedSizeInches?: number | null;
+  estimatedSizeCm?: number | null;
   budget: number | null;
+  /** ISO 4217 code of the artist's currency, for budget and deposit. Older requests lack it. */
+  currency?: string;
   preferredChannel: MessagingChannel;
   clientNotes: string;
   artistNotes: string; // Private notes only the artist can see

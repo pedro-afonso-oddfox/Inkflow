@@ -34,6 +34,8 @@ describe('03 — New client completes registration', () => {
       .toBeVisible()
       .whileElement(by.id('registration-scroll'))
       .scroll(200, 'down');
+    // 18+ confirmation is required before the account can be created
+    await element(by.id('reg-age-confirm')).tap();
     await element(by.id('reg-submit')).tap();
   });
 

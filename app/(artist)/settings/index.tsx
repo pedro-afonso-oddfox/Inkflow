@@ -32,8 +32,9 @@ import { DeleteAccountModal } from "@components/ui/DeleteAccountModal";
 import { updateArtistProfile } from "@services/firebase/firestore";
 import { useMediaUpload } from "@hooks/useMediaUpload";
 import { useGoogleCalendar } from "@hooks/useGoogleCalendar";
-import { CHANNEL_LABELS, STORAGE_PATHS } from "@utils/constants";
+import { STORAGE_PATHS } from "@utils/constants";
 import { openLegal } from "@utils/legal";
+import { formatMoney } from "@utils/money";
 
 function SettingRow({
   emoji,
@@ -168,7 +169,6 @@ export default function ArtistSettingsScreen() {
 
   if (!artist) return null;
 
-  const connectedCount = Object.values(artist.integrations).filter((i) => i.connected).length;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
@@ -237,7 +237,7 @@ export default function ArtistSettingsScreen() {
           <SettingRow
             emoji="💰"
             label="Pricing"
-            subtitle={`$${artist.priceRangeMin}–$${artist.priceRangeMax} ${artist.currency}`}
+            subtitle={`${formatMoney(artist.priceRangeMin, artist.currency)}–${formatMoney(artist.priceRangeMax, artist.currency)}`}
             onPress={() => router.push("/(artist)/settings/pricing" as any)}
           />
         </Card>
@@ -246,47 +246,34 @@ export default function ArtistSettingsScreen() {
         <Card style={{ marginBottom: 16 }}>
           <View style={{ paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: "#252525" }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-              <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700" }}>Integrations</Text>
-              <Badge label={`${connectedCount}/6 connected`} variant={connectedCount > 0 ? "success" : "neutral"} size="sm" />
+              <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700" }}>Calendar</Text>
             </View>
           </View>
-          {Object.entries(artist.integrations).map(([key, integration]) => {
-            const isGCal = key === "googleCalendar";
-            const emoji = key === "whatsapp" ? "💚" : key === "instagram" ? "📸" : key === "tiktok" ? "🎵" : key === "googleCalendar" ? "📅" : key === "googleChat" ? "💬" : "📧";
-
-            const handlePress = isGCal
-              ? () => {
-                  if (calendarConnected) {
-                    Alert.alert(
-                      "Disconnect Google Calendar?",
-                      "Your slots will no longer sync.",
-                      [
-                        { text: "Cancel", style: "cancel" },
-                        { text: "Disconnect", style: "destructive", onPress: disconnectGoogleCalendar },
-                      ]
-                    );
-                  } else {
-                    connectGoogleCalendar();
-                  }
-                }
-              : () => Alert.alert(
-                  `Connect ${CHANNEL_LABELS[key] ?? key}`,
-                  `OAuth flow for ${CHANNEL_LABELS[key] ?? key} will open here. Requires backend Cloud Functions setup.`
+          {/* Only Google Calendar is live. WhatsApp, Instagram, TikTok, Google Chat and
+              email integrations are not built yet, so they stay hidden until they work
+              (app store reviewers reject features that do nothing). */}
+          <SettingRow
+            emoji="📅"
+            label="Google Calendar"
+            subtitle={calendarConnected ? "Connected ✓" : "Not connected"}
+            onPress={() => {
+              if (calendarConnected) {
+                Alert.alert(
+                  "Disconnect Google Calendar?",
+                  "Your slots will no longer sync.",
+                  [
+                    { text: "Cancel", style: "cancel" },
+                    { text: "Disconnect", style: "destructive", onPress: disconnectGoogleCalendar },
+                  ]
                 );
-
-            return (
-              <SettingRow
-                key={key}
-                emoji={emoji}
-                label={CHANNEL_LABELS[key] ?? key}
-                subtitle={integration.connected ? "Connected ✓" : "Not connected"}
-                onPress={handlePress}
-                rightElement={
-                  <Badge label={integration.connected ? "On" : "Off"} variant={integration.connected ? "success" : "neutral"} size="sm" />
-                }
-              />
-            );
-          })}
+              } else {
+                connectGoogleCalendar();
+              }
+            }}
+            rightElement={
+              <Badge label={calendarConnected ? "On" : "Off"} variant={calendarConnected ? "success" : "neutral"} size="sm" />
+            }
+          />
         </Card>
 
         {/* Booking */}

@@ -42,6 +42,7 @@ import { useAuthStore, selectClientProfile } from "@stores/authStore";
 import { format } from "date-fns";
 import { PortfolioPost } from "@/types/models";
 import { PortfolioPostModal } from "@components/portfolio/PortfolioPostModal";
+import { formatMoney } from "@utils/money";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const THUMB_SIZE = (SCREEN_WIDTH - 4) / 3;
@@ -241,7 +242,7 @@ export default function ArtistProfileScreen() {
           {/* Price range */}
           {artist.priceRangeMin > 0 && (
             <Text style={{ color: "#A3A3A3", fontSize: 13, marginBottom: 16 }}>
-              💰 From ${artist.priceRangeMin} · {artist.currency}
+              💰 From {formatMoney(artist.priceRangeMin, artist.currency)}
             </Text>
           )}
 

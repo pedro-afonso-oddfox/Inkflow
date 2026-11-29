@@ -31,6 +31,7 @@ import { httpsCallable } from "firebase/functions";
 import { functions } from "@services/firebase/config";
 import { colors, spacing, radii, typography } from "@theme";
 import { queryKeys } from "@config/queryClient";
+import { formatMoney } from "@utils/money";
 
 // ─── Inner component (needs StripeProvider ancestor) ──────────────────────────
 
@@ -128,7 +129,7 @@ function PaymentForm({ appointmentId }: { appointmentId: string }) {
         </Text>
         {appt?.depositAmount != null && appt.depositAmount > 0 && (
           <Text style={{ color: colors.primary, fontSize: typography.h3, fontWeight: typography.extrabold, marginTop: spacing.sm }}>
-            ${appt.depositAmount}
+            {formatMoney(appt.depositAmount, appt.currency)}
           </Text>
         )}
       </View>
@@ -162,7 +163,7 @@ function PaymentForm({ appointmentId }: { appointmentId: string }) {
           onPress={handlePay}
           disabled={!ready || paying}
           accessibilityRole="button"
-          accessibilityLabel={`Pay $${appt?.depositAmount ?? ""} deposit`}
+          accessibilityLabel={`Pay ${formatMoney(appt?.depositAmount, appt?.currency)} deposit`}
           style={{
             backgroundColor: ready ? colors.primary : colors.bgBorder,
             borderRadius: radii.lg,

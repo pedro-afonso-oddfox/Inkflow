@@ -1,7 +1,7 @@
 /**
  * ARTIST INBOX SCREEN
  *
- * Shows all conversations across all channels (in-app, WhatsApp, Instagram, etc.)
+ * Shows all in-app conversations, searchable by client name or last message.
  * Real-time updates via Firestore onSnapshot.
  */
 
@@ -14,8 +14,7 @@ import { router } from "expo-router";
 import { Avatar, Badge, EmptyState } from "@components/ui";
 import { useConversations } from "@hooks/useMessages";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
-import { Conversation, MessagingChannel } from "@/types/models";
-import { CHANNEL_LABELS, CHANNEL_COLORS } from "@utils/constants";
+import { Conversation } from "@/types/models";
 import { format, isToday } from "date-fns";
 
 // ─── Memoized conversation row ────────────────────────────────────────────────
@@ -26,7 +25,6 @@ const ConversationRow = memo(function ConversationRow({ convo }: { convo: Conver
       ? format(convo.lastMessageAt, "h:mm a")
       : format(convo.lastMessageAt, "MMM d")
     : "";
-  const channelColor = CHANNEL_COLORS[convo.channel] ?? "#9333ea";
 
   return (
     <TouchableOpacity
@@ -55,12 +53,6 @@ const ConversationRow = memo(function ConversationRow({ convo }: { convo: Conver
         <Text style={{ color: "#A3A3A3", fontSize: 13 }} numberOfLines={1}>
           {convo.lastMessage}
         </Text>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: channelColor }} />
-          <Text style={{ color: channelColor, fontSize: 11 }}>
-            {CHANNEL_LABELS[convo.channel]}
-          </Text>
-        </View>
       </View>
       {convo.unreadCountArtist > 0 && (
         <View style={{ backgroundColor: "#9333ea", borderRadius: 10, minWidth: 20, paddingHorizontal: 6, height: 20, alignItems: "center", justifyContent: "center" }}>
@@ -75,25 +67,23 @@ const ConversationRow = memo(function ConversationRow({ convo }: { convo: Conver
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-const ALL_CHANNELS = [
-  undefined,
-  MessagingChannel.IN_APP,
-  MessagingChannel.WHATSAPP,
-  MessagingChannel.INSTAGRAM,
-  MessagingChannel.EMAIL,
-];
 
 export default function ArtistInboxScreen() {
   const artist = useAuthStore(selectArtistProfile);
-  const [channelFilter, setChannelFilter] = useState<MessagingChannel | undefined>(undefined);
   const [search, setSearch] = useState("");
 
   const { conversations, isLoading } = useConversations(artist?.id, "artist");
 
-  const filtered = conversations.filter((c) => {
-    if (channelFilter && c.channel !== channelFilter) return false;
-    return true;
-  });
+  // All conversations are in-app for now (external channels are not built yet),
+  // so the inbox filters by search text instead of by channel.
+  const query = search.trim().toLowerCase();
+  const filtered = query
+    ? conversations.filter(
+        (c) =>
+          c.clientName.toLowerCase().includes(query) ||
+          (c.lastMessage ?? "").toLowerCase().includes(query)
+      )
+    : conversations;
 
   const totalUnread = conversations.reduce((sum, c) => sum + c.unreadCountArtist, 0);
 
@@ -121,35 +111,6 @@ export default function ArtistInboxScreen() {
           />
         </View>
 
-        {/* Channel filter */}
-        <FlatList
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          data={ALL_CHANNELS}
-          keyExtractor={(item) => item ?? "all"}
-          contentContainerStyle={{ gap: 8 }}
-          renderItem={({ item: ch }) => {
-            const isSelected = channelFilter === ch;
-            const label = ch ? CHANNEL_LABELS[ch] : "All";
-            return (
-              <TouchableOpacity
-                onPress={() => setChannelFilter(ch)}
-                style={{
-                  paddingHorizontal: 14,
-                  paddingVertical: 7,
-                  borderRadius: 20,
-                  borderWidth: 1.5,
-                  borderColor: isSelected ? "#9333ea" : "#2E2E2E",
-                  backgroundColor: isSelected ? "#2e1065" : "transparent",
-                }}
-              >
-                <Text style={{ color: isSelected ? "#c084fc" : "#A3A3A3", fontSize: 13, fontWeight: "600" }}>
-                  {label}
-                </Text>
-              </TouchableOpacity>
-            );
-          }}
-        />
       </View>
 
       {/* Conversation list */}
