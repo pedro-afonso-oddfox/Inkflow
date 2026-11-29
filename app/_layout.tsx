@@ -22,7 +22,7 @@ import { View, ActivityIndicator, StatusBar, Text, TouchableOpacity, AppState, L
 
 // Suppress all LogBox warnings so the "Open debugger" toast doesn't cover the UI during E2E tests
 LogBox.ignoreAllLogs();
-import { Stack, router, useSegments } from "expo-router";
+import { Stack, router, useSegments, useRootNavigationState } from "expo-router";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -188,8 +188,10 @@ function useTokenRefresh() {
 function useAuthGuard() {
   const { isAuthenticated, isLoading, user } = useAuthStore();
   const segments = useSegments();
+  const navigationState = useRootNavigationState();
 
   useEffect(() => {
+    if (!navigationState?.key) return; // Navigator not mounted yet
     if (isLoading) return; // Don't redirect while we're still checking auth
 
     const inAuthGroup = segments[0] === "(auth)";
@@ -216,7 +218,7 @@ function useAuthGuard() {
       // Client trying to access artist area
       router.replace("/(client)/appointments");
     }
-  }, [isAuthenticated, isLoading, segments, user]);
+  }, [isAuthenticated, isLoading, segments, user, navigationState?.key]);
 }
 
 // ─── Firebase Auth Observer ────────────────────────────────────────────────────
@@ -270,10 +272,12 @@ function LoadingScreen() {
   return (
     <View
       style={{
-        flex: 1,
+        position: "absolute",
+        top: 0, left: 0, right: 0, bottom: 0,
         backgroundColor: "#0D0D0D",
         alignItems: "center",
         justifyContent: "center",
+        zIndex: 999,
       }}
     >
       <ActivityIndicator color="#9333ea" size="large" />
@@ -299,22 +303,13 @@ export default function RootLayout() {
           <AuthObserver>
             <StatusBar barStyle="light-content" backgroundColor="#0D0D0D" />
             <OfflineBanner />
-            {isLoading ? (
-              <LoadingScreen />
-            ) : (
-              /**
-               * 📖 Stack is the root navigator.
-               * Each "group" ((auth), (artist), (client), (public)) has its own
-               * layout file that handles the navigation within that group.
-               * headerShown: false here because each group manages its own headers.
-               */
-              <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="(auth)" />
-                <Stack.Screen name="(public)" />
-                <Stack.Screen name="(artist)" />
-                <Stack.Screen name="(client)" />
-              </Stack>
-            )}
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="(auth)" />
+              <Stack.Screen name="(public)" />
+              <Stack.Screen name="(artist)" />
+              <Stack.Screen name="(client)" />
+            </Stack>
+            {isLoading && <LoadingScreen />}
           </AuthObserver>
         </QueryClientProvider>
       </SafeAreaProvider>

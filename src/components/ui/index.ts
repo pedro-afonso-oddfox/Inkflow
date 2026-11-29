@@ -21,3 +21,4 @@ export { Badge } from "./Badge";
 export { Skeleton, ArtistCardSkeleton, SlotCardSkeleton } from "./Skeleton";
 export { EmptyState } from "./EmptyState";
 export { ProgressBar } from "./ProgressBar";
+export { DatePickerInput } from "./DatePickerInput";

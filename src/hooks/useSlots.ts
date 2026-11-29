@@ -27,8 +27,8 @@ export function useCreateSlot() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (slot: Omit<AvailabilitySlot, "id">) => createSlot(slot),
-    onSuccess: (_, slot) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.artistSlots(slot.artistId) });
+    onSuccess: async (_, slot) => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.artistSlots(slot.artistId) });
     },
   });
 }

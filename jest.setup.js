@@ -332,7 +332,25 @@ jest.mock('date-fns', () => ({
   isBefore: jest.fn(() => false),
   addDays: jest.fn(() => new Date()),
   subDays: jest.fn(() => new Date()),
+  startOfDay: jest.fn(() => new Date(2020, 0, 1)),
+  addHours: jest.fn(() => new Date()),
 }));
+
+// Mock @react-native-community/datetimepicker
+jest.mock('@react-native-community/datetimepicker', () => {
+  const React = require('react');
+  const MockDateTimePicker = (props) => {
+    return React.createElement('DateTimePicker', {
+      testID: props.testID,
+      value: props.value,
+    });
+  };
+  MockDateTimePicker.displayName = 'DateTimePicker';
+  return {
+    __esModule: true,
+    default: MockDateTimePicker,
+  };
+});
 
 // Mock crypto
 const crypto = require('crypto');

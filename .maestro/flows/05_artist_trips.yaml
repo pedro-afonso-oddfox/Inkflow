@@ -54,13 +54,25 @@ env:
     id: "trip-country"
 - inputText: "Japan"
 
+# Open start date picker and confirm with the default date
 - tapOn:
     id: "trip-start-date"
-- inputText: "2026-06-01"
+- extendedWaitUntil:
+    visible:
+      text: "OK"
+    timeout: 5000
+- tapOn:
+    text: "OK"
 
+# Open end date picker and confirm with the default date
 - tapOn:
     id: "trip-end-date"
-- inputText: "2026-06-07"
+- extendedWaitUntil:
+    visible:
+      text: "OK"
+    timeout: 5000
+- tapOn:
+    text: "OK"
 
 - scrollUntilVisible:
     element:

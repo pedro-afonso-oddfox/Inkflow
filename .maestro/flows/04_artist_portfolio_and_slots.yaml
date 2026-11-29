@@ -64,10 +64,15 @@ env:
       text: "New Availability Slot"
     timeout: 8000
 
-# Fill date field
+# Open date picker and confirm with the default (today) date
 - tapOn:
     id: "slot-date"
-- inputText: "2026-12-01"
+- extendedWaitUntil:
+    visible:
+      text: "OK"
+    timeout: 5000
+- tapOn:
+    text: "OK"
 
 # Submit
 - scrollUntilVisible:

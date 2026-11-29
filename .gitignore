@@ -44,3 +44,6 @@ functions/.env
 # generated native folders
 /ios
 /android
+
+# emulator logs
+*-debug.log

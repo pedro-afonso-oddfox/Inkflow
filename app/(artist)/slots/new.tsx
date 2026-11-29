@@ -17,17 +17,18 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Input, Badge } from "@components/ui";
+import { Button, Input, Badge, DatePickerInput } from "@components/ui";
 import { useCreateSlot } from "@hooks/useSlots";
 import { useGoogleCalendar } from "@hooks/useGoogleCalendar";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
 import { updateSlot } from "@services/firebase/firestore";
 import { SlotStatus } from "@/types/models";
 import { SESSION_TYPES } from "@utils/constants";
-import { addHours, parseISO } from "date-fns";
+import { addHours, parseISO, format, startOfDay } from "date-fns";
 
 const schema = z.object({
-  date: z.string().min(1, "Date is required (YYYY-MM-DD)"),
+  date: z.date({ required_error: "Date is required" })
+    .min(startOfDay(new Date()), "Date cannot be in the past"),
   time: z.string().min(1, "Time is required (HH:MM)"),
   city: z.string().min(2, "City is required"),
   country: z.string().min(2, "Country is required"),
@@ -48,7 +49,7 @@ export default function NewSlotScreen() {
   const { control, handleSubmit, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: {
-      date: "",
+      date: undefined as unknown as Date,
       time: "10:00",
       city: artist?.baseCity ?? "",
       country: artist?.baseCountry ?? "",
@@ -61,7 +62,7 @@ export default function NewSlotScreen() {
   const onSubmit = async (data: FormData) => {
     if (!artist) return;
     try {
-      const startTime = parseISO(`${data.date}T${data.time}:00`);
+      const startTime = parseISO(`${format(data.date, "yyyy-MM-dd")}T${data.time}:00`);
       const sessionInfo = SESSION_TYPES[selectedSessionType];
       const endTime = addHours(startTime, sessionInfo.hours);
 
@@ -160,15 +161,14 @@ export default function NewSlotScreen() {
           <Controller
             control={control}
             name="date"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <Input
+            render={({ field: { onChange, value } }) => (
+              <DatePickerInput
                 testID="slot-date"
                 label="Date"
-                placeholder="2025-06-15"
-                hint="Format: YYYY-MM-DD"
+                placeholder="Select a date"
                 value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
+                onChange={onChange}
+                minimumDate={startOfDay(new Date())}
                 error={errors.date?.message}
               />
             )}

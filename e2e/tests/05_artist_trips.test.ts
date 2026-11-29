@@ -27,8 +27,14 @@ describe('05 — Artist creates a trip', () => {
     await element(by.id('trip-title')).replaceText('Tokyo Guest Spot');
     await element(by.id('trip-city')).replaceText('Tokyo');
     await element(by.id('trip-country')).replaceText('Japan');
-    await element(by.id('trip-start-date')).replaceText('2026-06-01');
-    await element(by.id('trip-end-date')).replaceText('2026-06-07');
+    // Open start date picker and confirm with the default date
+    await element(by.id('trip-start-date')).tap();
+    await waitFor(element(by.text('OK'))).toBeVisible().withTimeout(5_000);
+    await element(by.text('OK')).tap();
+    // Open end date picker and confirm with the default date
+    await element(by.id('trip-end-date')).tap();
+    await waitFor(element(by.text('OK'))).toBeVisible().withTimeout(5_000);
+    await element(by.text('OK')).tap();
     try {
       await waitFor(element(by.id('trip-submit'))).toBeVisible().withTimeout(3_000);
     } catch {

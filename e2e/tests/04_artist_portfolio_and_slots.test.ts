@@ -31,7 +31,10 @@ describe('04 — Artist manages portfolio and availability slots', () => {
     await waitFor(element(by.text('+ New Slot'))).toBeVisible().withTimeout(8_000);
     await element(by.text('+ New Slot')).tap();
     await waitFor(element(by.text('New Availability Slot'))).toBeVisible().withTimeout(8_000);
-    await element(by.id('slot-date')).replaceText('2026-12-01');
+    // Open the date picker and confirm with the default (first available) date
+    await element(by.id('slot-date')).tap();
+    await waitFor(element(by.text('OK'))).toBeVisible().withTimeout(5_000);
+    await element(by.text('OK')).tap();
     try {
       await waitFor(element(by.id('slot-submit'))).toBeVisible().withTimeout(3_000);
     } catch {

@@ -26,15 +26,13 @@ import {
   KeyboardAvoidingView,
   Platform,
   Image,
-  Switch,
   ActivityIndicator,
-  TextInput,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Button, EmptyState, Input } from "@components/ui";
+import { Button, EmptyState, Input, DatePickerInput } from "@components/ui";
 import LocationPickerModal, { PickedLocation } from "@components/map/LocationPickerModal";
 import { TripCard } from "@components/artist/TripCard";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
@@ -47,18 +45,22 @@ import { useGamification } from "@hooks/useGamification";
 import { SlotStatus } from "@/types/models";
 import { STORAGE_PATHS } from "@utils/constants";
 import { nanoid } from "@/utils/nanoid";
-import { parseISO } from "date-fns";
+import { startOfDay, addDays } from "date-fns";
 
 const tripSchema = z.object({
   title: z.string().min(2, "Give the trip a title"),
   destinationCity: z.string().min(2, "City is required"),
   destinationCountry: z.string().min(2, "Country is required"),
-  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format: YYYY-MM-DD"),
-  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format: YYYY-MM-DD"),
+  startDate: z.date({ required_error: "Start date is required" })
+    .min(startOfDay(new Date()), "Start date cannot be in the past"),
+  endDate: z.date({ required_error: "End date is required" }),
   studioName: z.string().optional(),
   studioAddress: z.string().optional(),
   notes: z.string().optional(),
-});
+}).refine(
+  (data) => !data.startDate || !data.endDate || data.endDate > data.startDate,
+  { message: "End date must be after start date", path: ["endDate"] }
+);
 type TripForm = z.infer<typeof tripSchema>;
 
 export default function TripsScreen() {
@@ -93,7 +95,9 @@ export default function TripsScreen() {
     resolver: zodResolver(tripSchema),
     defaultValues: {
       title: "", destinationCity: "", destinationCountry: "",
-      startDate: "", endDate: "", studioName: "", studioAddress: "", notes: "",
+      startDate: undefined as unknown as Date,
+      endDate: undefined as unknown as Date,
+      studioName: "", studioAddress: "", notes: "",
     },
   });
 
@@ -137,8 +141,8 @@ export default function TripsScreen() {
         title: data.title,
         destinationCity: data.destinationCity,
         destinationCountry: data.destinationCountry,
-        startDate: parseISO(data.startDate),
-        endDate: parseISO(data.endDate),
+        startDate: data.startDate,
+        endDate: data.endDate,
         studioName: data.studioName || null,
         studioAddress: data.studioAddress || null,
         coordinates: pickedLocation
@@ -169,6 +173,7 @@ export default function TripsScreen() {
   };
 
   const isSubmitting = createMutation.isPending || isBannerUploading;
+  const watchedStartDate = watch("startDate");
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
@@ -325,15 +330,14 @@ export default function TripsScreen() {
                   <Controller
                     control={control}
                     name="startDate"
-                    render={({ field: { onChange, onBlur, value } }) => (
-                      <Input
+                    render={({ field: { onChange, value } }) => (
+                      <DatePickerInput
                         testID="trip-start-date"
                         label="Start Date"
-                        placeholder="2025-07-01"
-                        hint="YYYY-MM-DD"
+                        placeholder="Select date"
                         value={value}
-                        onChangeText={onChange}
-                        onBlur={onBlur}
+                        onChange={onChange}
+                        minimumDate={startOfDay(new Date())}
                         error={errors.startDate?.message}
                       />
                     )}
@@ -343,15 +347,14 @@ export default function TripsScreen() {
                   <Controller
                     control={control}
                     name="endDate"
-                    render={({ field: { onChange, onBlur, value } }) => (
-                      <Input
+                    render={({ field: { onChange, value } }) => (
+                      <DatePickerInput
                         testID="trip-end-date"
                         label="End Date"
-                        placeholder="2025-07-07"
-                        hint="YYYY-MM-DD"
+                        placeholder="Select date"
                         value={value}
-                        onChangeText={onChange}
-                        onBlur={onBlur}
+                        onChange={onChange}
+                        minimumDate={watchedStartDate ? addDays(watchedStartDate, 1) : startOfDay(new Date())}
                         error={errors.endDate?.message}
                       />
                     )}
