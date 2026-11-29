@@ -15,7 +15,6 @@
     "noResults": "Nenhum resultado encontrado",
     "offline": "Sem conexão à internet — alguns recursos podem estar indisponíveis"
   },
-
   "auth": {
     "welcomeTitle": "Seu Estúdio de Tatuagem,\nEm Qualquer Lugar",
     "welcomeSubtitle": "Conecte-se com tatuadores incríveis\nou gerencie seu negócio de onde estiver",
@@ -32,7 +31,6 @@
     "forgotPassword": "Esqueceu a senha?",
     "skip": "Pular"
   },
-
   "navigation": {
     "explore": "Explorar",
     "messages": "Mensagens",
@@ -45,7 +43,6 @@
     "settings": "Configurações",
     "more": "Mais"
   },
-
   "artist": {
     "dashboard": "Painel",
     "earnings": "Ganhos",
@@ -59,7 +56,6 @@
     "hourlyRate": "Valor por hora",
     "depositAmount": "Valor do sinal"
   },
-
   "client": {
     "bookSession": "Agendar sessão",
     "bookingRequest": "Solicitação de agendamento",
@@ -68,7 +64,6 @@
     "nearbyArtists": "Artistas próximos",
     "depositRequired": "Sinal necessário"
   },
-
   "appointments": {
     "status": {
       "pending": "Pendente",
@@ -84,7 +79,6 @@
     "size": "Tamanho",
     "style": "Estilo"
   },
-
   "messaging": {
     "newMessage": "Nova mensagem",
     "send": "Enviar",
@@ -94,7 +88,6 @@
     "noConversations": "Nenhuma conversa ainda",
     "startConversation": "Iniciar conversa"
   },
-
   "notifications": {
     "title": "Notificações",
     "newBookingRequest": "Nova Solicitação de Agendamento",
@@ -112,7 +105,6 @@
     "savePreferences": "Salvar Preferências",
     "saved": "Salvo"
   },
-
   "settings": {
     "title": "Configurações",
     "editProfile": "Editar perfil",
@@ -123,19 +115,74 @@
     "support": "Suporte",
     "signOut": "Sair"
   },
-
   "language": {
     "title": "Idioma",
     "english": "Inglês",
     "portuguese": "Português",
     "systemDefault": "Padrão do sistema"
   },
-
   "errors": {
     "networkError": "Erro de rede — verifique sua conexão",
     "authError": "Erro de autenticação — faça login novamente",
     "permissionDenied": "Você não tem permissão para fazer isso",
     "notFound": "Não encontrado",
     "uploadFailed": "Falha no envio — tente novamente"
+  },
+  "healing": {
+    "title": "Diário de cicatrização",
+    "dayOf": "Dia {{day}}",
+    "of": "/ {{total}}",
+    "stages": {
+      "inflammation": "Inflamação",
+      "peeling": "Descamação",
+      "newSkin": "Pele nova",
+      "healed": "Cicatrizada"
+    },
+    "todayPhoto": "Foto de hoje",
+    "replacePhoto": "Substituir a foto de hoje",
+    "dayLabel": "Dia {{day}}",
+    "today": "Hoje",
+    "tasks": {
+      "inflammation": {
+        "wash": "Lavar com cuidado com sabão neutro, 2 vezes",
+        "thinLayer": "Camada fina do creme que o artista recomendou",
+        "noSoaking": "Nada de banheira, piscina ou mar"
+      },
+      "peeling": {
+        "wash": "Lavar com cuidado e secar com toalha limpa, sem esfregar",
+        "moisturise": "Hidratar levemente, 2 a 3 vezes por dia",
+        "noScratching": "Não coçar nem arrancar a pele que descama"
+      },
+      "newSkin": {
+        "moisturise": "Manter a pele hidratada",
+        "sunscreen": "Tapar ou usar protetor FPS 50 ao sol"
+      },
+      "healed": {
+        "sunscreen": "Protetor FPS 50 ao sol mantém as linhas nítidas",
+        "healedPhoto": "Tirar uma foto cicatrizada com luz natural"
+      }
+    },
+    "artistNote": "Nota de {{name}}",
+    "noArtistNote": "{{name}} vê as tuas fotos e pode deixar-te uma nota aqui.",
+    "writeNote": "Deixa uma nota para {{name}}",
+    "sendNote": "Enviar nota",
+    "noteSaved": "Nota enviada",
+    "portfolioTitle": "Cicatrizada. Partilhas?",
+    "portfolioBody": "Deixa {{name}} usar a tua foto cicatrizada no portfólio. Os próximos clientes veem como o trabalho fica de verdade.",
+    "portfolioYes": "Sim, pode usar",
+    "portfolioNo": "Manter privada",
+    "portfolioYesState": "Aceitaste que {{name}} use a tua foto cicatrizada.",
+    "portfolioNoState": "A tua foto cicatrizada fica privada.",
+    "clientConsent": "Portfólio: {{state}}",
+    "consentYes": "cliente aceitou",
+    "consentNo": "cliente recusou",
+    "consentPending": "ainda não respondeu",
+    "disclaimer": "Orientação geral. Segue as instruções do teu artista e contacta-o, ou um médico, se notares muita vermelhidão, calor ou pus.",
+    "open": "Abrir diário de cicatrização",
+    "openArtist": "Ver diário de cicatrização",
+    "noPhotos": "Ainda sem fotos.",
+    "uploadFailed": "Não foi possível enviar a foto. Tenta outra vez.",
+    "camera": "Tirar foto",
+    "library": "Escolher da galeria"
   }
 }
