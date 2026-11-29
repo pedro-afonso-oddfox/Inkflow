@@ -25,9 +25,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, router } from "expo-router";
 import { StripeProvider, useStripe } from "@stripe/stripe-react-native";
 import { useAuthStore, selectClientProfile } from "@stores/authStore";
-import { useQuery } from "@tanstack/react-query";
-import { getClientAppointments } from "@services/firebase/firestore";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { getClientAppointments, getArtistProfile } from "@services/firebase/firestore";
+import { httpsCallable } from "firebase/functions";
 import { functions } from "@services/firebase/config";
 import { colors, spacing, radii, typography } from "@theme";
 import { queryKeys } from "@config/queryClient";
@@ -41,14 +41,21 @@ function PaymentForm({ appointmentId }: { appointmentId: string }) {
   const [paying, setPaying]     = useState(false);
   const [ready, setReady]       = useState(false);
   const [error, setError]       = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
   const { data: appointments } = useQuery({
-    queryKey: queryKeys.clientAppointments(client?.id ?? ""),
+    queryKey: queryKeys.myAppointments(client?.id ?? ""),
     queryFn:  () => getClientAppointments(client!.id),
     enabled:  !!client?.id,
   });
 
   const appt = appointments?.find((a) => a.id === appointmentId);
+
+  const { data: artist } = useQuery({
+    queryKey: queryKeys.artist(appt?.artistId ?? ""),
+    queryFn: () => getArtistProfile(appt!.artistId),
+    enabled: !!appt?.artistId,
+  });
 
   const initSheet = useCallback(async () => {
     setLoading(true);
@@ -90,6 +97,9 @@ function PaymentForm({ appointmentId }: { appointmentId: string }) {
           Alert.alert("Payment failed", payError.message);
         }
       } else {
+        if (client?.id) {
+          queryClient.invalidateQueries({ queryKey: queryKeys.myAppointments(client.id) });
+        }
         Alert.alert(
           "Payment successful! 🎉",
           "Your deposit has been received. The artist has been notified.",
@@ -114,9 +124,9 @@ function PaymentForm({ appointmentId }: { appointmentId: string }) {
           Deposit for
         </Text>
         <Text style={{ color: colors.textPrimary, fontSize: typography.xl, fontWeight: typography.bold }}>
-          {appt?.artistName ?? "Your appointment"}
+          {artist?.displayName ?? "Your appointment"}
         </Text>
-        {appt?.depositAmount && (
+        {appt?.depositAmount != null && appt.depositAmount > 0 && (
           <Text style={{ color: colors.primary, fontSize: typography.h3, fontWeight: typography.extrabold, marginTop: spacing.sm }}>
             ${appt.depositAmount}
           </Text>

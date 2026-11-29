@@ -40,6 +40,7 @@ jest.mock("@services/firebase/config", () => ({
 }));
 
 jest.mock("@services/firebase/firestore", () => ({
+  getArtistProfile: jest.fn().mockResolvedValue({ id: "artist-1", displayName: "Alex Reyes" }),
   getClientAppointments: jest.fn().mockResolvedValue([
     {
       id: "appt-1",
@@ -58,23 +59,30 @@ jest.mock("@stores/authStore", () => ({
 
 jest.mock("@tanstack/react-query", () => ({
   QueryClient: jest.fn().mockImplementation(() => ({})),
-  useQuery: jest.fn().mockReturnValue({
-    data: [
-      {
-        id: "appt-1",
-        artistName: "Alex Reyes",
-        depositAmount: 100,
-        depositPaid: false,
-        status: "confirmed",
-      },
-    ],
-  }),
+  useQueryClient: jest.fn(() => ({ invalidateQueries: jest.fn() })),
+  // First query: the client's appointments. Second: the artist profile.
+  useQuery: jest.fn(({ queryKey }: { queryKey: unknown[] }) =>
+    queryKey[0] === "artist"
+      ? { data: { id: "artist-1", displayName: "Alex Reyes" } }
+      : {
+          data: [
+            {
+              id: "appt-1",
+              artistId: "artist-1",
+              depositAmount: 100,
+              depositPaid: false,
+              status: "confirmed",
+            },
+          ],
+        }
+  ),
 }));
 
 jest.mock("@config/queryClient", () => ({
   queryClient: {},
   queryKeys: {
-    clientAppointments: (id: string) => ["clientAppointments", id],
+    myAppointments: (id: string) => ["myAppointments", id],
+    artist: (id: string) => ["artist", id],
   },
 }));
 
