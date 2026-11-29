@@ -2,7 +2,7 @@
  * ARTIST PRICING SCREEN
  *
  * Lets artists set their session price range and currency.
- * Shown on their public profile as "From $X · USD".
+ * Shown on their public profile as "From €X" (formatted in the artist's currency).
  */
 
 import React, { useState } from "react";
@@ -29,8 +29,8 @@ import { updateArtistProfile } from "@services/firebase/firestore";
 // ─── Supported currencies ────────────────────────────────────────────────────
 
 const CURRENCIES = [
-  { code: "USD", label: "USD — US Dollar" },
   { code: "EUR", label: "EUR — Euro" },
+  { code: "USD", label: "USD — US Dollar" },
   { code: "GBP", label: "GBP — British Pound" },
   { code: "BRL", label: "BRL — Brazilian Real" },
   { code: "CAD", label: "CAD — Canadian Dollar" },
@@ -80,7 +80,7 @@ export default function ArtistPricingScreen() {
   const { setUser, user } = useAuthStore();
 
   const [currency, setCurrency] = useState<CurrencyCode>(
-    (artist?.currency as CurrencyCode) ?? "USD"
+    (artist?.currency as CurrencyCode) ?? "EUR"
   );
   const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
   const [isSaving, setIsSaving] = useState(false);

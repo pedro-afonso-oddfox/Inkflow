@@ -44,6 +44,7 @@ import { getSlot } from "@services/firebase/firestore";
 import { showLocalNotification } from "@services/notifications";
 import { AppointmentStatus, MessagingChannel } from "@/types/models";
 import { CHANNEL_LABELS, STORAGE_PATHS } from "@utils/constants";
+import { formatMoney, FALLBACK_CURRENCY } from "@utils/money";
 import { nanoid } from "@/utils/nanoid";
 import { format } from "date-fns";
 
@@ -53,7 +54,7 @@ const schema = z.object({
     .min(10, "Please describe your tattoo idea (at least 10 characters)")
     .max(2000, "Description must be under 2000 characters"),
   bodyPlacement: z.string().min(2, "Where on the body?").max(200, "Too long"),
-  estimatedSizeInches: z.string().optional(),
+  estimatedSizeCm: z.string().optional(),
   budget: z.string().optional(),
   clientNotes: z.string().max(1000, "Notes must be under 1000 characters").optional(),
 });
@@ -92,7 +93,7 @@ export default function AppointmentRequestScreen() {
 
   const { control, handleSubmit, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { tattooDescription: "", bodyPlacement: "", estimatedSizeInches: "", budget: "", clientNotes: "" },
+    defaultValues: { tattooDescription: "", bodyPlacement: "", estimatedSizeCm: "", budget: "", clientNotes: "" },
   });
 
   // ─── Reference Image Upload ───────────────────────────────────────────────────
@@ -145,8 +146,9 @@ export default function AppointmentRequestScreen() {
         tattooStyle: null,
         referenceImageUrls: uploadedUrls,
         bodyPlacement: data.bodyPlacement,
-        estimatedSizeInches: data.estimatedSizeInches ? Number(data.estimatedSizeInches) : null,
+        estimatedSizeCm: data.estimatedSizeCm ? Number(data.estimatedSizeCm) : null,
         budget: data.budget ? Number(data.budget) : null,
+        currency: artist?.currency ?? FALLBACK_CURRENCY,
         preferredChannel,
         clientNotes: data.clientNotes ?? "",
         artistNotes: "",
@@ -221,7 +223,7 @@ export default function AppointmentRequestScreen() {
               </View>
               {slot.depositRequired && (
                 <Text style={{ color: "#d97706", fontSize: 12, marginTop: 6 }}>
-                  Deposit required: ${slot.depositRequired}
+                  Deposit required: {formatMoney(slot.depositRequired, slot.currency ?? artist?.currency)}
                 </Text>
               )}
             </View>
@@ -269,11 +271,11 @@ export default function AppointmentRequestScreen() {
             <View style={{ flex: 1 }}>
               <Controller
                 control={control}
-                name="estimatedSizeInches"
+                name="estimatedSizeCm"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label="Est. size (inches)"
-                    placeholder="e.g. 6"
+                    label="Est. size (cm)"
+                    placeholder="e.g. 15"
                     keyboardType="numeric"
                     value={value}
                     onChangeText={onChange}
@@ -288,7 +290,7 @@ export default function AppointmentRequestScreen() {
                 name="budget"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label="Budget (USD)"
+                    label={`Budget (${artist?.currency ?? FALLBACK_CURRENCY})`}
                     placeholder="e.g. 500"
                     keyboardType="numeric"
                     value={value}

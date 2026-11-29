@@ -467,3 +467,9 @@ jest.mock("firebase/app-check", () => ({
   initializeAppCheck: jest.fn(),
   CustomProvider: jest.fn(),
 }));
+
+// expo-localization's native module is not available under Jest. Tests that
+// care about the device locale override this with their own jest.mock.
+jest.mock("expo-localization", () => ({
+  getLocales: () => [{ languageCode: "en", languageTag: "en-GB", currencyCode: "EUR", regionCode: "GB" }],
+}));

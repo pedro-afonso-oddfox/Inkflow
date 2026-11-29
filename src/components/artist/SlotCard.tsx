@@ -14,6 +14,7 @@ import { View, Text, TouchableOpacity } from "react-native";
 import { AvailabilitySlot, SlotStatus } from "@/types/models";
 import { Badge } from "@components/ui";
 import { SESSION_TYPES } from "@utils/constants";
+import { formatMoney } from "@utils/money";
 import { format } from "date-fns";
 
 interface SlotCardProps {
@@ -94,7 +95,7 @@ export function SlotCard({ slot, onPress, showLocation = false, testID }: SlotCa
         <Badge label={statusInfo.label} variant={statusInfo.variant} size="sm" dot />
         {slot.depositRequired && (
           <Text style={{ color: "#A3A3A3", fontSize: 11 }}>
-            ${slot.depositRequired} deposit
+            {formatMoney(slot.depositRequired, slot.currency)} deposit
           </Text>
         )}
       </View>

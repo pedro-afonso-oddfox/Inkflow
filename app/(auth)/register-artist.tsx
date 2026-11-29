@@ -22,7 +22,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Input, Badge } from "@components/ui";
+import { Button, Input, Badge, Checkbox } from "@components/ui";
 import { registerArtist } from "@services/firebase/auth";
 import { useAuthStore } from "@stores/authStore";
 import { TattooStyle, UserRole } from "@/types/models";
@@ -39,6 +39,8 @@ const registerSchema = z
     confirmPassword: z.string(),
     baseCity: z.string().min(2, "Please enter your city"),
     baseCountry: z.string().min(2, "Please enter your country"),
+    // InkFlow is 18+ (tattoo services). Stored as ageConfirmedAt on the profile.
+    ageConfirmed: z.boolean().refine((v) => v, "You must be 18 or older to use InkFlow"),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords don't match",
@@ -70,6 +72,7 @@ export default function RegisterArtistScreen() {
       confirmPassword: "",
       baseCity: "",
       baseCountry: "",
+      ageConfirmed: false,
     },
   });
 
@@ -433,6 +436,22 @@ export default function RegisterArtistScreen() {
                     </TouchableOpacity>
                   );
                 })}
+              </View>
+
+              <View style={{ marginTop: 16 }}>
+                <Controller
+                  control={control}
+                  name="ageConfirmed"
+                  render={({ field: { onChange, value } }) => (
+                    <Checkbox
+                      testID="reg-age-confirm"
+                      label="I confirm I am 18 or older"
+                      checked={!!value}
+                      onChange={onChange}
+                      error={errors.ageConfirmed?.message}
+                    />
+                  )}
+                />
               </View>
 
               <TouchableOpacity

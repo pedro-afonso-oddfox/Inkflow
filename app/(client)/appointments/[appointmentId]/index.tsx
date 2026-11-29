@@ -31,6 +31,8 @@ import { queryKeys } from "@config/queryClient";
 import { AppointmentStatus, SlotStatus, TattooStyle } from "@/types/models";
 import { scheduleSessionReminder } from "@services/notifications";
 import { format } from "date-fns";
+import { formatMoney } from "@utils/money";
+import { formatTattooSize } from "@utils/units";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -214,11 +216,11 @@ export default function AppointmentDetailScreen() {
           </Text>
           <Text style={{ color: "#FAFAFA", fontSize: 14, lineHeight: 22 }}>{appt.tattooDescription}</Text>
           <Text style={{ color: "#A3A3A3", fontSize: 13, marginTop: 6 }}>📍 {appt.bodyPlacement}</Text>
-          {appt.estimatedSizeInches && (
-            <Text style={{ color: "#A3A3A3", fontSize: 13, marginTop: 2 }}>📏 ~{appt.estimatedSizeInches}"</Text>
+          {formatTattooSize(appt) && (
+            <Text style={{ color: "#A3A3A3", fontSize: 13, marginTop: 2 }}>📏 {formatTattooSize(appt)}</Text>
           )}
           {appt.budget && (
-            <Text style={{ color: "#A3A3A3", fontSize: 13, marginTop: 2 }}>💰 Budget: ${appt.budget}</Text>
+            <Text style={{ color: "#A3A3A3", fontSize: 13, marginTop: 2 }}>💰 Budget: {formatMoney(appt.budget, appt.currency)}</Text>
           )}
         </Card>
 
@@ -263,7 +265,7 @@ export default function AppointmentDetailScreen() {
             </Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: appt.depositPaid ? 0 : 12 }}>
               <Text style={{ color: "#FAFAFA", fontSize: 16, fontWeight: "700" }}>
-                ${appt.depositAmount}
+                {formatMoney(appt.depositAmount, appt.currency)}
               </Text>
               <Badge label={appt.depositPaid ? "Paid" : "Due"} variant={appt.depositPaid ? "success" : "warning"} size="sm" />
             </View>
@@ -272,7 +274,7 @@ export default function AppointmentDetailScreen() {
                 testID="pay-deposit-button"
                 onPress={() => router.push(`/(client)/appointments/${appointmentId}/payment` as any)}
                 accessibilityRole="button"
-                accessibilityLabel={`Pay $${appt.depositAmount} deposit`}
+                accessibilityLabel={`Pay ${formatMoney(appt.depositAmount, appt.currency)} deposit`}
                 style={{
                   backgroundColor: "#9333ea",
                   borderRadius: 10,
@@ -281,7 +283,7 @@ export default function AppointmentDetailScreen() {
                 }}
               >
                 <Text style={{ color: "#FAFAFA", fontSize: 14, fontWeight: "700" }}>
-                  Pay ${appt.depositAmount} Deposit
+                  Pay {formatMoney(appt.depositAmount, appt.currency)} Deposit
                 </Text>
               </TouchableOpacity>
             )}

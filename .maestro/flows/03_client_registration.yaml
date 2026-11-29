@@ -56,6 +56,9 @@ env:
 
 # Dismiss keyboard before tapping Create Account
 - pressKey: BACK
+# Confirm 18+ (required)
+- tapOn:
+    id: "reg-age-confirm"
 - tapOn: "Create Account"
 
 # Lands on client tab bar

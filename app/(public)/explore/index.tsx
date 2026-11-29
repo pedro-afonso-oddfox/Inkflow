@@ -42,7 +42,7 @@ const STYLE_FILTERS = [
   })),
 ];
 
-const POPULAR_CITIES = ["New York", "London", "São Paulo", "Berlin", "Tokyo", "Melbourne"];
+const POPULAR_CITIES = ["Lisboa", "Porto", "London", "Berlin", "Barcelona", "New York"];
 
 function useDebounce<T>(value: T, delayMs = 300): T {
   const [debounced, setDebounced] = useState(value);

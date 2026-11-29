@@ -16,6 +16,7 @@
  * The same Firebase Auth UID maps to up to two Firestore documents.
  */
 
+import { defaultCurrency } from "@utils/money";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -120,9 +121,10 @@ export async function registerArtist(
     );
   }
 
-  const artistProfile: Omit<ArtistProfile, "createdAt" | "updatedAt"> & {
+  const artistProfile: Omit<ArtistProfile, "createdAt" | "updatedAt" | "ageConfirmedAt"> & {
     createdAt: ReturnType<typeof serverTimestamp>;
     updatedAt: ReturnType<typeof serverTimestamp>;
+    ageConfirmedAt: ReturnType<typeof serverTimestamp>;
   } = {
     id: user.uid,
     email,
@@ -133,11 +135,13 @@ export async function registerArtist(
     updatedAt: serverTimestamp(),
     fcmTokens: [],
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    // Registration requires the 18+ checkbox, so the account confirmed its age now.
+    ageConfirmedAt: serverTimestamp(),
     bio: "",
     styles: [],
     priceRangeMin: 0,
     priceRangeMax: 0,
-    currency: "USD",
+    currency: defaultCurrency(),
     instagramHandle: null,
     tiktokHandle: null,
     websiteUrl: null,
@@ -194,6 +198,7 @@ export async function registerArtist(
     ...artistProfile,
     createdAt: new Date(),
     updatedAt: new Date(),
+    ageConfirmedAt: new Date(),
   } as ArtistProfile;
 }
 
@@ -222,9 +227,10 @@ export async function registerClient(
     );
   }
 
-  const clientProfile: Omit<ClientProfile, "createdAt" | "updatedAt"> & {
+  const clientProfile: Omit<ClientProfile, "createdAt" | "updatedAt" | "ageConfirmedAt"> & {
     createdAt: ReturnType<typeof serverTimestamp>;
     updatedAt: ReturnType<typeof serverTimestamp>;
+    ageConfirmedAt: ReturnType<typeof serverTimestamp>;
   } = {
     id: user.uid,
     email,
@@ -235,6 +241,8 @@ export async function registerClient(
     updatedAt: serverTimestamp(),
     fcmTokens: [],
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    // Registration requires the 18+ checkbox, so the account confirmed its age now.
+    ageConfirmedAt: serverTimestamp(),
     phone: null,
     preferredStyles: [],
     gamification: {
@@ -256,6 +264,7 @@ export async function registerClient(
     ...clientProfile,
     createdAt: new Date(),
     updatedAt: new Date(),
+    ageConfirmedAt: new Date(),
   } as ClientProfile;
 }
 

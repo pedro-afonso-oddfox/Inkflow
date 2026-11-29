@@ -78,6 +78,10 @@ env:
     text: "Traditional"
     optional: true
 
+# Confirm 18+ (required)
+- tapOn:
+    id: "reg-age-confirm"
+
 # Create account
 - tapOn:
     id: "reg-submit"

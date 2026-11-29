@@ -7,6 +7,7 @@
  * @react-native-community/datetimepicker for a native date picker.
  */
 
+import { FALLBACK_CURRENCY } from "@utils/money";
 import React, { useState } from "react";
 import {
   View, Text, ScrollView, TouchableOpacity, Alert,
@@ -83,6 +84,7 @@ export default function NewSlotScreen() {
           isVirtual: false,
         },
         depositRequired: data.depositRequired ? Number(data.depositRequired) : null,
+        currency: artist?.currency ?? FALLBACK_CURRENCY,
         notes: data.notes ?? "",
         googleCalendarEventId: null,
       });
@@ -222,7 +224,7 @@ export default function NewSlotScreen() {
                 label="Deposit Required (optional)"
                 placeholder="e.g. 100"
                 keyboardType="numeric"
-                hint={`In ${artist?.currency ?? "USD"}`}
+                hint={`In ${artist?.currency ?? FALLBACK_CURRENCY}`}
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
