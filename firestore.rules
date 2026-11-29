@@ -71,7 +71,7 @@ service cloud.firestore {
       allow create: if isOwner(userId);
       allow update: if isOwner(userId) &&
                        // Prevent role escalation and direct gamification manipulation
-                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'gamification', 'id']) &&
+                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'gamification', 'id', 'depositsEnabled']) &&
                        // Enforce field length limits on mutable text fields
                        (!('bio' in request.resource.data) || request.resource.data.bio.size() <= 500) &&
                        (!('displayName' in request.resource.data) || request.resource.data.displayName.size() <= 100);
@@ -239,6 +239,13 @@ service cloud.firestore {
 
       allow update: if false; // Reviews are immutable
       allow delete: if false; // Reviews are immutable
+    }
+
+    // ─── Artist payouts ─────────────────────────────────────────────────────
+    // Artist payout state (Stripe Connect). Written only by Cloud Functions.
+    match /artistPayouts/{artistId} {
+      allow read: if isOwner(artistId);
+      allow write: if false;
     }
 
     // ─── Rate-limit counters ─────────────────────────────────────────────────

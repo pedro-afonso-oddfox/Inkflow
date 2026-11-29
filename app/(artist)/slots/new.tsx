@@ -21,6 +21,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Input, Badge, DatePickerInput } from "@components/ui";
 import { useCreateSlot } from "@hooks/useSlots";
 import { useGoogleCalendar } from "@hooks/useGoogleCalendar";
+import { useTranslation } from "react-i18next";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
 import { updateSlot } from "@services/firebase/firestore";
 import { SlotStatus } from "@/types/models";
@@ -43,6 +44,7 @@ const SESSION_TYPE_OPTIONS = Object.entries(SESSION_TYPES);
 
 export default function NewSlotScreen() {
   const artist = useAuthStore(selectArtistProfile);
+  const { t } = useTranslation();
   const [selectedSessionType, setSelectedSessionType] = useState<keyof typeof SESSION_TYPES>("full_day");
   const createSlotMutation = useCreateSlot();
   const { isConnected: calendarConnected, createCalendarEvent } = useGoogleCalendar();
@@ -224,7 +226,11 @@ export default function NewSlotScreen() {
                 label="Deposit Required (optional)"
                 placeholder="e.g. 100"
                 keyboardType="numeric"
-                hint={`In ${artist?.currency ?? FALLBACK_CURRENCY}`}
+                hint={
+                  artist?.depositsEnabled
+                    ? `In ${artist?.currency ?? FALLBACK_CURRENCY}`
+                    : `In ${artist?.currency ?? FALLBACK_CURRENCY}. ${t("payouts.slotWarning")}`
+                }
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}

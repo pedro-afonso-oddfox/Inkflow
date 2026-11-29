@@ -15,7 +15,6 @@
     "noResults": "Nenhum resultado encontrado",
     "offline": "Sem conexão à internet — alguns recursos podem estar indisponíveis"
   },
-
   "auth": {
     "welcomeTitle": "Seu Estúdio de Tatuagem,\nEm Qualquer Lugar",
     "welcomeSubtitle": "Conecte-se com tatuadores incríveis\nou gerencie seu negócio de onde estiver",
@@ -32,7 +31,6 @@
     "forgotPassword": "Esqueceu a senha?",
     "skip": "Pular"
   },
-
   "navigation": {
     "explore": "Explorar",
     "messages": "Mensagens",
@@ -45,7 +43,6 @@
     "settings": "Configurações",
     "more": "Mais"
   },
-
   "artist": {
     "dashboard": "Painel",
     "earnings": "Ganhos",
@@ -59,7 +56,6 @@
     "hourlyRate": "Valor por hora",
     "depositAmount": "Valor do sinal"
   },
-
   "client": {
     "bookSession": "Agendar sessão",
     "bookingRequest": "Solicitação de agendamento",
@@ -68,7 +64,6 @@
     "nearbyArtists": "Artistas próximos",
     "depositRequired": "Sinal necessário"
   },
-
   "appointments": {
     "status": {
       "pending": "Pendente",
@@ -84,7 +79,6 @@
     "size": "Tamanho",
     "style": "Estilo"
   },
-
   "messaging": {
     "newMessage": "Nova mensagem",
     "send": "Enviar",
@@ -94,7 +88,6 @@
     "noConversations": "Nenhuma conversa ainda",
     "startConversation": "Iniciar conversa"
   },
-
   "notifications": {
     "title": "Notificações",
     "newBookingRequest": "Nova Solicitação de Agendamento",
@@ -112,7 +105,6 @@
     "savePreferences": "Salvar Preferências",
     "saved": "Salvo"
   },
-
   "settings": {
     "title": "Configurações",
     "editProfile": "Editar perfil",
@@ -123,19 +115,50 @@
     "support": "Suporte",
     "signOut": "Sair"
   },
-
   "language": {
     "title": "Idioma",
     "english": "Inglês",
     "portuguese": "Português",
     "systemDefault": "Padrão do sistema"
   },
-
   "errors": {
     "networkError": "Erro de rede — verifique sua conexão",
     "authError": "Erro de autenticação — faça login novamente",
     "permissionDenied": "Você não tem permissão para fazer isso",
     "notFound": "Não encontrado",
     "uploadFailed": "Falha no envio — tente novamente"
+  },
+  "payouts": {
+    "title": "Pagamentos",
+    "row": "Pagamentos",
+    "rowSubtitle": {
+      "none": "Configura para receber sinais",
+      "incomplete": "Termina a configuração",
+      "pending": "A Stripe está a verificar",
+      "ready": "Os sinais vão para a tua conta"
+    },
+    "intro": "Os sinais dos clientes vão diretamente para a tua conta bancária através da Stripe. A Stripe verifica a tua identidade uma vez e faz as transferências automaticamente.",
+    "stage": {
+      "none": "Por configurar",
+      "incomplete": "Configuração por terminar",
+      "pending": "Em verificação",
+      "ready": "Pronto para receber sinais"
+    },
+    "stageHint": {
+      "none": "Enquanto não configurares, os clientes podem marcar contigo mas não podem pagar o sinal na app.",
+      "incomplete": "A Stripe ainda precisa de alguns dados teus. Demora cerca de 5 minutos.",
+      "pending": "Já enviaste tudo. A Stripe costuma confirmar em menos de um dia.",
+      "ready": "Os clientes podem pagar o sinal e o dinheiro é transferido para o teu banco."
+    },
+    "payoutsPaused": "A Stripe suspendeu as transferências. Abre o painel da Stripe para ver o que falta.",
+    "country": "País",
+    "countryHint": "O país onde tens residência fiscal e conta bancária. Não pode ser alterado depois.",
+    "setUp": "Configurar com a Stripe",
+    "continue": "Continuar configuração",
+    "openDashboard": "Abrir painel da Stripe",
+    "footer": "A Inkflow nunca vê os teus dados bancários nem o teu documento de identificação. É a Stripe que os trata, e é regulada na UE.",
+    "errorTitle": "Não foi possível abrir a Stripe",
+    "errorBody": "Tenta novamente daqui a pouco.",
+    "slotWarning": "Os clientes só podem pagar este sinal depois de configurares os pagamentos."
   }
 }

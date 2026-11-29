@@ -116,6 +116,7 @@ export default function ArtistLayout() {
         <Tabs.Screen name="settings/base-location" options={{ href: null }} />
         <Tabs.Screen name="settings/notifications" options={{ href: null }} />
         <Tabs.Screen name="settings/pricing" options={{ href: null }} />
+        <Tabs.Screen name="settings/payouts" options={{ href: null }} />
       </Tabs>
     </View>
   );
