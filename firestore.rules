@@ -62,9 +62,11 @@ service cloud.firestore {
       allow get: if isOwner(userId) ||
                     (resource.data.role == 'artist' && resource.data.isAcceptingRequests == true);
 
-      // Collection list (explore feed): require sign-in to prevent anonymous scraping.
-      // The client query must filter to artists only — Firestore enforces this at query level.
-      allow list: if isSignedIn();
+      // Collection list (explore feed, leaderboard): signed-in users may list
+      // artist profiles only. Rules are not filters, so every list query must
+      // include where("role", "==", "artist") or it is rejected. Without this
+      // check any signed-in user could list every user doc (emails, FCM tokens).
+      allow list: if isSignedIn() && resource.data.role == 'artist';
 
       allow create: if isOwner(userId);
       allow update: if isOwner(userId) &&
