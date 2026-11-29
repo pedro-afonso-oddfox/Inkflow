@@ -33,6 +33,7 @@ import { updateArtistProfile } from "@services/firebase/firestore";
 import { useMediaUpload } from "@hooks/useMediaUpload";
 import { useGoogleCalendar } from "@hooks/useGoogleCalendar";
 import { CHANNEL_LABELS, STORAGE_PATHS } from "@utils/constants";
+import { openLegal } from "@utils/legal";
 
 function SettingRow({
   emoji,
@@ -313,6 +314,20 @@ export default function ArtistSettingsScreen() {
             emoji="🌐"
             label="Language"
             onPress={() => router.push("/(artist)/settings/language" as any)}
+          />
+        </Card>
+
+        {/* Legal */}
+        <Card style={{ marginBottom: 16 }}>
+          <SettingRow
+            emoji="🔒"
+            label="Privacy Policy"
+            onPress={() => openLegal("privacy")}
+          />
+          <SettingRow
+            emoji="📄"
+            label="Terms of Service"
+            onPress={() => openLegal("terms")}
           />
         </Card>
 

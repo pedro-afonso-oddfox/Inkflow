@@ -29,6 +29,7 @@ import { updateClientProfile } from "@services/firebase/firestore";
 import { useMediaUpload } from "@hooks/useMediaUpload";
 import { TattooStyle } from "@/types/models";
 import { TATTOO_STYLE_LABELS, STORAGE_PATHS } from "@utils/constants";
+import { openLegal } from "@utils/legal";
 
 const ALL_STYLES = Object.values(TattooStyle);
 
@@ -238,6 +239,26 @@ export default function ClientProfileScreen() {
             onPress={() => router.push("/(client)/loyalty")}
           >
             <Text style={{ color: "#FAFAFA", fontSize: 15 }}>⭐  Loyalty & Rewards</Text>
+            <Text style={{ color: "#525252", fontSize: 18 }}>›</Text>
+          </TouchableOpacity>
+        </Card>
+
+        {/* Legal */}
+        <Card style={{ marginBottom: 20 }}>
+          <TouchableOpacity
+            testID="privacy-row"
+            style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#252525", flexDirection: "row", justifyContent: "space-between" }}
+            onPress={() => openLegal("privacy")}
+          >
+            <Text style={{ color: "#FAFAFA", fontSize: 15 }}>🔒  Privacy Policy</Text>
+            <Text style={{ color: "#525252", fontSize: 18 }}>›</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            testID="terms-row"
+            style={{ paddingVertical: 14, flexDirection: "row", justifyContent: "space-between" }}
+            onPress={() => openLegal("terms")}
+          >
+            <Text style={{ color: "#FAFAFA", fontSize: 15 }}>📄  Terms of Service</Text>
             <Text style={{ color: "#525252", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
         </Card>

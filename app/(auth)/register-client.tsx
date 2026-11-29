@@ -27,6 +27,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Input } from "@components/ui";
 import { registerClient } from "@services/firebase/auth";
 import { useAuthStore } from "@stores/authStore";
+import { openLegal } from "@utils/legal";
 
 const schema = z
   .object({
@@ -185,7 +186,15 @@ export default function RegisterClientScreen() {
 
           {/* Terms note */}
           <Text style={{ color: "#525252", fontSize: 12, textAlign: "center", marginTop: 16, lineHeight: 18 }}>
-            By creating an account you agree to our Terms of Service and Privacy Policy.
+            By creating an account you agree to our{" "}
+            <Text testID="terms-link" style={{ color: "#A3A3A3", textDecorationLine: "underline" }} onPress={() => openLegal("terms")}>
+              Terms of Service
+            </Text>{" "}
+            and{" "}
+            <Text testID="privacy-link" style={{ color: "#A3A3A3", textDecorationLine: "underline" }} onPress={() => openLegal("privacy")}>
+              Privacy Policy
+            </Text>
+            .
           </Text>
 
           {/* Login link */}
