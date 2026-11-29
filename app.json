@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "scheme": "inkflow",
     "splash": {
       "image": "./assets/splash-icon.png",
@@ -16,12 +16,15 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.inkflow.app",
       "infoPlist": {
-        "NSCameraUsageDescription": "InkFlow needs camera access to photograph your tattoo work.",
-        "NSPhotoLibraryUsageDescription": "InkFlow needs photo library access to upload portfolio images and videos.",
-        "NSPhotoLibraryAddUsageDescription": "InkFlow needs permission to save photos to your library.",
-        "NSLocationWhenInUseUsageDescription": "InkFlow uses your location to show nearby artists and studios.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "InkFlow uses your location to show nearby artists and studios."
-      }
+        "NSCameraUsageDescription": "InkFlow uses the camera so you can photograph tattoos for your portfolio, client records and booking references.",
+        "NSPhotoLibraryUsageDescription": "InkFlow uses your photo library so you can add tattoo photos and videos to your portfolio, messages and booking requests.",
+        "NSPhotoLibraryAddUsageDescription": "InkFlow saves tattoo photos you choose to download to your photo library.",
+        "NSLocationWhenInUseUsageDescription": "InkFlow uses your location while you use the app to show tattoo artists and studios near you."
+      },
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "buildNumber": "1"
     },
     "android": {
       "adaptiveIcon": {
@@ -35,12 +38,17 @@
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "CAMERA",
-        "READ_EXTERNAL_STORAGE",
-        "WRITE_EXTERNAL_STORAGE",
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
         "RECEIVE_BOOT_COMPLETED",
         "VIBRATE"
+      ],
+      "versionCode": 1,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "web": {
@@ -54,20 +62,23 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "InkFlow needs access to your photos to upload portfolio images.",
-          "cameraPermission": "InkFlow needs camera access to photograph your work."
+          "photosPermission": "InkFlow uses your photo library so you can add tattoo photos and videos to your portfolio, messages and booking requests.",
+          "cameraPermission": "InkFlow uses the camera so you can photograph tattoos for your portfolio, client records and booking references.",
+          "microphonePermission": false
         }
       ],
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "InkFlow uses your location to show nearby artists."
+          "locationWhenInUsePermission": "InkFlow uses your location while you use the app to show tattoo artists and studios near you.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
         }
       ],
       [
         "expo-notifications",
         {
-          "icon": "./assets/icon.png",
+          "icon": "./assets/android-icon-monochrome.png",
           "color": "#9333ea",
           "sounds": []
         }
@@ -75,10 +86,7 @@
       [
         "expo-build-properties",
         {
-          "android": {
-            "compileSdkVersion": 34,
-            "targetSdkVersion": 34
-          }
+          "android": {}
         }
       ],
       [
@@ -96,7 +104,6 @@
         }
       ],
       "expo-localization",
-      "@sentry/react-native",
       "@react-native-community/datetimepicker",
       "expo-web-browser"
     ],
