@@ -27,6 +27,7 @@ import { registerArtist } from "@services/firebase/auth";
 import { useAuthStore } from "@stores/authStore";
 import { TattooStyle, UserRole } from "@/types/models";
 import { TATTOO_STYLE_LABELS } from "@utils/constants";
+import { openLegal } from "@utils/legal";
 
 // ─── Validation Schema ─────────────────────────────────────────────────────────
 
@@ -450,6 +451,19 @@ export default function RegisterArtistScreen() {
                   Create Artist Profile 🎉
                 </Text>
               </TouchableOpacity>
+
+              {/* Terms note */}
+              <Text style={{ color: "#525252", fontSize: 12, textAlign: "center", marginTop: 16, lineHeight: 18 }}>
+                By creating an account you agree to our{" "}
+                <Text testID="terms-link" style={{ color: "#A3A3A3", textDecorationLine: "underline" }} onPress={() => openLegal("terms")}>
+                  Terms of Service
+                </Text>{" "}
+                and{" "}
+                <Text testID="privacy-link" style={{ color: "#A3A3A3", textDecorationLine: "underline" }} onPress={() => openLegal("privacy")}>
+                  Privacy Policy
+                </Text>
+                .
+              </Text>
             </>
           )}
 
