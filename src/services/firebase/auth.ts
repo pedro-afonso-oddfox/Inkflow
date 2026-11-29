@@ -376,11 +376,9 @@ export function subscribeToAuthChanges(
  * Firebase requires re-authentication before sensitive operations like deletion.
  * We re-auth with the user's current password, then call deleteUser().
  *
- * NOTE: This only removes the Firebase Auth entry. The Firestore documents
- * (users/{uid}, clientProfiles/{uid}, appointments, etc.) should be cleaned up
- * by a Cloud Function that listens to the `functions.auth.user().onDelete()`
- * trigger. Until that function is deployed, Firestore data becomes orphaned —
- * it is inaccessible (security rules require auth) but not deleted.
+ * This removes the Firebase Auth entry. The `onUserDeleted` Cloud Function
+ * (functions/src/index.ts) then deletes the user's Firestore data and uploaded
+ * files. It must be deployed for deletion to be complete.
  */
 export async function deleteAccount(password: string): Promise<void> {
   const user = auth.currentUser;

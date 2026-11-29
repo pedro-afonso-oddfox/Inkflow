@@ -23,7 +23,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Avatar, Card, Badge } from "@components/ui";
 import { useAuthStore, selectClientProfile } from "@stores/authStore";
-import { signOut, deleteAccount } from "@services/firebase/auth";
+import { signOut } from "@services/firebase/auth";
+import { DeleteAccountModal } from "@components/ui/DeleteAccountModal";
 import { updateClientProfile } from "@services/firebase/firestore";
 import { useMediaUpload } from "@hooks/useMediaUpload";
 import { TattooStyle } from "@/types/models";
@@ -85,46 +86,23 @@ export default function ClientProfileScreen() {
     }
   };
 
+  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+
   const handleDeleteAccount = () => {
     Alert.alert(
       "Delete Account",
       "This will permanently delete your account and all associated data. This cannot be undone.",
       [
         { text: "Cancel", style: "cancel" },
-        {
-          text: "Continue",
-          style: "destructive",
-          onPress: () => {
-            Alert.prompt(
-              "Confirm Password",
-              "Enter your password to confirm account deletion.",
-              [
-                { text: "Cancel", style: "cancel" },
-                {
-                  text: "Delete Forever",
-                  style: "destructive",
-                  onPress: async (input?: string) => {
-                    if (!input) return;
-                    try {
-                      await deleteAccount(input);
-                      clearUser();
-                      router.replace("/(public)/explore");
-                    } catch (err: any) {
-                      const msg =
-                        err.code === "auth/wrong-password" || err.code === "auth/invalid-credential"
-                          ? "Incorrect password."
-                          : (err.message ?? "Could not delete account.");
-                      Alert.alert("Deletion failed", msg);
-                    }
-                  },
-                },
-              ],
-              "secure-text"
-            );
-          },
-        },
+        { text: "Continue", style: "destructive", onPress: () => setDeleteModalVisible(true) },
       ]
     );
+  };
+
+  const handleAccountDeleted = () => {
+    setDeleteModalVisible(false);
+    clearUser();
+    router.replace("/(public)/explore");
   };
 
   const handleSignOut = async () => {
@@ -280,6 +258,11 @@ export default function ClientProfileScreen() {
           <Text style={{ color: "#525252", fontSize: 13 }}>Delete Account</Text>
         </TouchableOpacity>
       </ScrollView>
+      <DeleteAccountModal
+        visible={deleteModalVisible}
+        onClose={() => setDeleteModalVisible(false)}
+        onDeleted={handleAccountDeleted}
+      />
     </SafeAreaView>
   );
 }

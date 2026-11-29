@@ -15,6 +15,8 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
 import { onDocumentUpdated, onDocumentCreated } from "firebase-functions/v2/firestore";
 import { defineSecret } from "firebase-functions/params";
+import * as functionsV1 from "firebase-functions/v1";
+import { getStorage } from "firebase-admin/storage";
 import Stripe from "stripe";
 
 initializeApp();
@@ -834,3 +836,67 @@ function mapTextResult(r: any) {
     userRatingsTotal: r.user_ratings_total ?? null,
   };
 }
+
+
+// ─── Account deletion cleanup ─────────────────────────────────────────────────
+
+/**
+ * Runs when a Firebase Auth user is deleted (the in-app "Delete account" flow).
+ * App Store guideline 5.1.1(v) and Google Play's data-deletion policy require
+ * that deleting an account also deletes the user's personal data.
+ *
+ * - Deletes everything the user owns (profile, portfolio, slots, trips, likes,
+ *   gamification events, CRM records they created, uploaded files).
+ * - Shared records the other party still needs (appointments, reviews) are
+ *   kept but anonymised: name and avatar are scrubbed. Conversations are kept
+ *   so the other party keeps their message history.
+ *
+ * Auth delete triggers only exist in the v1 API, hence functionsV1.
+ */
+export const onUserDeleted = functionsV1.auth.user().onDelete(async (user) => {
+  const uid = user.uid;
+  const db = getFirestore();
+
+  async function deleteWhere(collection: string, field: string) {
+    const snap = await db.collection(collection).where(field, "==", uid).get();
+    // recursiveDelete also removes subcollections (e.g. clientRecords/media)
+    await Promise.all(snap.docs.map((d) => db.recursiveDelete(d.ref)));
+  }
+
+  async function anonymiseWhere(collection: string, field: string, updates: Record<string, unknown>) {
+    const snap = await db.collection(collection).where(field, "==", uid).get();
+    for (let i = 0; i < snap.docs.length; i += 400) {
+      const batch = db.batch();
+      snap.docs.slice(i, i + 400).forEach((d) => batch.update(d.ref, updates));
+      await batch.commit();
+    }
+  }
+
+  const DELETED = { clientName: "Deleted user", clientAvatarUrl: null };
+
+  await Promise.all([
+    db.recursiveDelete(db.collection("users").doc(uid)),
+    db.recursiveDelete(db.collection("clientProfiles").doc(uid)),
+    db.recursiveDelete(db.collection("_rateLimits").doc(uid)),
+    deleteWhere("portfolioPosts", "artistId"),
+    deleteWhere("portfolioLikes", "userId"),
+    deleteWhere("slots", "artistId"),
+    deleteWhere("trips", "artistId"),
+    deleteWhere("clientRecords", "artistId"),
+    deleteWhere("gamificationEvents", "userId"),
+    anonymiseWhere("appointments", "clientId", DELETED),
+    anonymiseWhere("reviews", "clientId", DELETED),
+  ]);
+
+  // Uploaded files (paths mirror storage.rules)
+  const bucket = getStorage().bucket();
+  await Promise.all(
+    [`avatars/${uid}/`, `portfolio/${uid}/`, `trips/${uid}/`, `clientMedia/${uid}/`].map((prefix) =>
+      bucket.deleteFiles({ prefix }).catch((err) => {
+        console.error(`[onUserDeleted] failed to delete ${prefix}`, err);
+      })
+    )
+  );
+
+  console.log(`[onUserDeleted] cleaned up data for ${uid}`);
+});

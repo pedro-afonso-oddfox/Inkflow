@@ -27,7 +27,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Avatar, Card, Badge } from "@components/ui";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
-import { signOut, deleteAccount } from "@services/firebase/auth";
+import { signOut } from "@services/firebase/auth";
+import { DeleteAccountModal } from "@components/ui/DeleteAccountModal";
 import { updateArtistProfile } from "@services/firebase/firestore";
 import { useMediaUpload } from "@hooks/useMediaUpload";
 import { useGoogleCalendar } from "@hooks/useGoogleCalendar";
@@ -116,48 +117,23 @@ export default function ArtistSettingsScreen() {
     }
   };
 
+  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+
   const handleDeleteAccount = () => {
-    // Two-step confirmation: first an alert, then a password prompt
     Alert.alert(
       "Delete Account",
       "This will permanently delete your account and all associated data. This cannot be undone.",
       [
         { text: "Cancel", style: "cancel" },
-        {
-          text: "Continue",
-          style: "destructive",
-          onPress: () => {
-            // Second step: prompt for password to re-authenticate
-            let password = "";
-            Alert.prompt(
-              "Confirm Password",
-              "Enter your password to confirm account deletion.",
-              [
-                { text: "Cancel", style: "cancel" },
-                {
-                  text: "Delete Forever",
-                  style: "destructive",
-                  onPress: async (input?: string) => {
-                    if (!input) return;
-                    try {
-                      await deleteAccount(input);
-                      clearUser();
-                      router.replace("/(public)/explore");
-                    } catch (err: any) {
-                      const msg = err.code === "auth/wrong-password" || err.code === "auth/invalid-credential"
-                        ? "Incorrect password."
-                        : (err.message ?? "Could not delete account.");
-                      Alert.alert("Deletion failed", msg);
-                    }
-                  },
-                },
-              ],
-              "secure-text"
-            );
-          },
-        },
+        { text: "Continue", style: "destructive", onPress: () => setDeleteModalVisible(true) },
       ]
     );
+  };
+
+  const handleAccountDeleted = () => {
+    setDeleteModalVisible(false);
+    clearUser();
+    router.replace("/(public)/explore");
   };
 
   const handleSignOut = async () => {
@@ -361,6 +337,11 @@ export default function ArtistSettingsScreen() {
           </Text>
         </TouchableOpacity>
       </ScrollView>
+      <DeleteAccountModal
+        visible={deleteModalVisible}
+        onClose={() => setDeleteModalVisible(false)}
+        onDeleted={handleAccountDeleted}
+      />
     </SafeAreaView>
   );
 }
