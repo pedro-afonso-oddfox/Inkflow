@@ -176,12 +176,12 @@ export default function TripsScreen() {
   const watchedStartDate = watch("startDate");
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       {/* Header */}
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16 }}>
         <View>
-          <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800" }}>My Trips</Text>
-          <Text style={{ color: "#A3A3A3", fontSize: 13 }}>Travel & guest spot schedule</Text>
+          <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>My Trips</Text>
+          <Text style={{ color: "#A39C90", fontSize: 13 }}>Travel & guest spot schedule</Text>
         </View>
         <Button variant="primary" size="sm" onPress={() => setShowModal(true)}>
           + New Trip
@@ -189,7 +189,7 @@ export default function TripsScreen() {
       </View>
 
       <ScrollView
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor="#9333ea" />}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor="#F07A66" />}
         contentContainerStyle={{ padding: 16, paddingTop: 0, paddingBottom: 32 }}
       >
         {trips?.length === 0 ? (
@@ -223,9 +223,9 @@ export default function TripsScreen() {
           }
         }}
       >
-        <View style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+        <View style={{ flex: 1, backgroundColor: "#121110" }}>
           {/* Modal header */}
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, borderBottomWidth: 1, borderBottomColor: "#1A1A1A" }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, borderBottomWidth: 1, borderBottomColor: "#1C1A18" }}>
             <TouchableOpacity
               onPress={() => {
                 if (!isSubmitting) {
@@ -234,9 +234,9 @@ export default function TripsScreen() {
                 }
               }}
             >
-              <Text style={{ color: "#9333ea", fontSize: 16 }}>Cancel</Text>
+              <Text style={{ color: "#F07A66", fontSize: 16 }}>Cancel</Text>
             </TouchableOpacity>
-            <Text style={{ color: "#FAFAFA", fontSize: 16, fontWeight: "700" }}>New Trip</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>New Trip</Text>
             <View style={{ width: 60 }} />
           </View>
 
@@ -248,7 +248,7 @@ export default function TripsScreen() {
                 onPress={handlePickBanner}
                 style={{
                   height: 160,
-                  backgroundColor: "#1A1A1A",
+                  backgroundColor: "#1C1A18",
                   borderRadius: 14,
                   overflow: "hidden",
                   marginBottom: 20,
@@ -256,7 +256,7 @@ export default function TripsScreen() {
                   justifyContent: "center",
                   borderWidth: bannerUri ? 0 : 1.5,
                   borderStyle: "dashed",
-                  borderColor: "#2E2E2E",
+                  borderColor: "#34302B",
                 }}
               >
                 {bannerUri ? (
@@ -264,7 +264,7 @@ export default function TripsScreen() {
                 ) : (
                   <View style={{ alignItems: "center", gap: 6 }}>
                     <Text style={{ fontSize: 32 }}>🖼️</Text>
-                    <Text style={{ color: "#525252", fontSize: 13 }}>Tap to add a banner photo</Text>
+                    <Text style={{ color: "#8A8378", fontSize: 13 }}>Tap to add a banner photo</Text>
                   </View>
                 )}
               </TouchableOpacity>
@@ -364,19 +364,19 @@ export default function TripsScreen() {
 
               {/* Studio — map picker + manual fallback */}
               <View style={{ marginBottom: 8 }}>
-                <Text style={{ color: "#A3A3A3", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
+                <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
                   Studio Location (optional)
                 </Text>
                 {pickedLocation ? (
                   <View style={{
-                    backgroundColor: "#1A1A1A", borderRadius: 12,
+                    backgroundColor: "#1C1A18", borderRadius: 12,
                     borderWidth: 1, borderColor: "#0d9488",
                     padding: 12, marginBottom: 8,
                     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
                   }}>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ color: "#FAFAFA", fontSize: 14, fontWeight: "600" }}>{pickedLocation.name}</Text>
-                      <Text style={{ color: "#A3A3A3", fontSize: 12, marginTop: 2 }}>{pickedLocation.address}</Text>
+                      <Text style={{ color: "#EDE6DA", fontSize: 14, fontWeight: "600" }}>{pickedLocation.name}</Text>
+                      <Text style={{ color: "#A39C90", fontSize: 12, marginTop: 2 }}>{pickedLocation.address}</Text>
                     </View>
                     <TouchableOpacity onPress={() => { setPickedLocation(null); setValue("studioName", ""); setValue("studioAddress", ""); }}>
                       <Text style={{ color: "#ef4444", fontSize: 13, marginLeft: 12 }}>✕</Text>
@@ -447,20 +447,20 @@ export default function TripsScreen() {
               {/* Public toggle */}
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
                 <View>
-                  <Text style={{ color: "#FAFAFA", fontSize: 15 }}>Public Trip</Text>
-                  <Text style={{ color: "#525252", fontSize: 12 }}>Visible on your profile and the map</Text>
+                  <Text style={{ color: "#EDE6DA", fontSize: 15 }}>Public Trip</Text>
+                  <Text style={{ color: "#8A8378", fontSize: 12 }}>Visible on your profile and the map</Text>
                 </View>
                 <TouchableOpacity
                   onPress={() => setIsPublic((v) => !v)}
                   style={{
                     width: 48, height: 26, borderRadius: 13,
-                    backgroundColor: isPublic ? "#9333ea" : "#2E2E2E",
+                    backgroundColor: isPublic ? "#C8402B" : "#34302B",
                     justifyContent: "center", paddingHorizontal: 2,
                   }}
                 >
                   <View style={{
                     width: 22, height: 22, borderRadius: 11,
-                    backgroundColor: "#FAFAFA",
+                    backgroundColor: "#EDE6DA",
                     alignSelf: isPublic ? "flex-end" : "flex-start",
                   }} />
                 </TouchableOpacity>

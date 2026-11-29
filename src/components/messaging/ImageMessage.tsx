@@ -47,7 +47,7 @@ export function ImageMessage({ uri, size = 200 }: ImageMessageProps) {
         />
         {loading && (
           <View style={styles.loadingOverlay} testID="image-message-loading">
-            <ActivityIndicator color="#9333ea" />
+            <ActivityIndicator color="#E8553F" />
           </View>
         )}
       </TouchableOpacity>
@@ -92,13 +92,13 @@ const styles = StyleSheet.create({
   thumbnail: {
     borderRadius: 12,
     overflow: "hidden",
-    backgroundColor: "#1A1A1A",
+    backgroundColor: "#1C1A18",
   },
   loadingOverlay: {
     ...StyleSheet.absoluteFillObject,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#1A1A1A",
+    backgroundColor: "#1C1A18",
   },
   modalBackdrop: {
     flex: 1,
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   closeText: {
-    color: "#FAFAFA",
+    color: "#EDE6DA",
     fontSize: 16,
     fontWeight: "700",
   },

@@ -79,22 +79,22 @@ export default function ClientsScreen() {
           flexDirection: "row",
           alignItems: "center",
           gap: 14,
-          backgroundColor: "#1A1A1A",
+          backgroundColor: "#1C1A18",
           borderRadius: 14,
           padding: 14,
           borderWidth: 1,
-          borderColor: "#2E2E2E",
+          borderColor: "#34302B",
           marginBottom: 10,
         }}
       >
         <Avatar uri={client.clientAvatarUrl} name={client.clientName} size="md" />
         <View style={{ flex: 1 }}>
-          <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700" }}>
+          <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>
             {client.clientName}
           </Text>
-          <Text style={{ color: "#A3A3A3", fontSize: 12 }}>{client.clientEmail}</Text>
+          <Text style={{ color: "#A39C90", fontSize: 12 }}>{client.clientEmail}</Text>
           {client.lastSessionDate && (
-            <Text style={{ color: "#525252", fontSize: 11, marginTop: 2 }}>
+            <Text style={{ color: "#8A8378", fontSize: 11, marginTop: 2 }}>
               Last session: {format(client.lastSessionDate, "MMM d, yyyy")}
             </Text>
           )}
@@ -112,19 +112,19 @@ export default function ClientsScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       <View style={{ padding: 16 }}>
-        <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800", marginBottom: 16 }}>
+        <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 16 }}>
           Clients
         </Text>
-        <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: "#1A1A1A", borderRadius: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: "#2E2E2E", marginBottom: 16 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: "#1C1A18", borderRadius: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: "#34302B", marginBottom: 16 }}>
           <Text style={{ marginRight: 8 }}>🔍</Text>
           <TextInput
             placeholder="Search clients..."
-            placeholderTextColor="#525252"
+            placeholderTextColor="#8A8378"
             value={search}
             onChangeText={setSearch}
-            style={{ flex: 1, color: "#FAFAFA", fontSize: 15, paddingVertical: 12 }}
+            style={{ flex: 1, color: "#EDE6DA", fontSize: 15, paddingVertical: 12 }}
           />
         </View>
       </View>
@@ -133,12 +133,12 @@ export default function ClientsScreen() {
         data={filtered}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20 }}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor="#9333ea" />}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor="#F07A66" />}
         onEndReached={onEndReached}
         onEndReachedThreshold={0.3}
         ListFooterComponent={
           isFetchingNextPage
-            ? <ActivityIndicator color="#9333ea" style={{ marginVertical: 16 }} />
+            ? <ActivityIndicator color="#E8553F" style={{ marginVertical: 16 }} />
             : null
         }
         ListEmptyComponent={

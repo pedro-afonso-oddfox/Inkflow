@@ -168,7 +168,7 @@ export function DatePickerInput({
                 >
                   <Text
                     style={{
-                      color: colors.primary,
+                      color: colors.accent,
                       fontSize: typography.xl,
                       fontWeight: typography.bold,
                     }}

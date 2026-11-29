@@ -133,7 +133,7 @@ export default function RegisterArtistScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
@@ -148,7 +148,7 @@ export default function RegisterArtistScreen() {
             onPress={() => (step === 1 ? router.back() : setStep(1))}
             style={{ marginBottom: 32 }}
           >
-            <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>
+            <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
           </TouchableOpacity>
 
           {/* Step indicator */}
@@ -166,7 +166,7 @@ export default function RegisterArtistScreen() {
                   flex: 1,
                   height: 4,
                   borderRadius: 2,
-                  backgroundColor: s <= step ? "#9333ea" : "#2E2E2E",
+                  backgroundColor: s <= step ? "#C8402B" : "#34302B",
                 }}
               />
             ))}
@@ -245,7 +245,7 @@ export default function RegisterArtistScreen() {
             <>
               <Text
                 style={{
-                  color: "#FAFAFA",
+                  color: "#EDE6DA",
                   fontSize: 28,
                   fontWeight: "800",
                   marginBottom: 8,
@@ -254,7 +254,7 @@ export default function RegisterArtistScreen() {
                 Create your artist profile
               </Text>
               <Text
-                style={{ color: "#A3A3A3", fontSize: 16, marginBottom: 32 }}
+                style={{ color: "#A39C90", fontSize: 16, marginBottom: 32 }}
               >
                 Step 1 of 2 — Your account details
               </Text>
@@ -342,7 +342,7 @@ export default function RegisterArtistScreen() {
             <>
               <Text
                 style={{
-                  color: "#FAFAFA",
+                  color: "#EDE6DA",
                   fontSize: 28,
                   fontWeight: "800",
                   marginBottom: 8,
@@ -351,7 +351,7 @@ export default function RegisterArtistScreen() {
                 Tell us about your work
               </Text>
               <Text
-                style={{ color: "#A3A3A3", fontSize: 16, marginBottom: 32 }}
+                style={{ color: "#A39C90", fontSize: 16, marginBottom: 32 }}
               >
                 Step 2 of 2 — Location & styles
               </Text>
@@ -391,7 +391,7 @@ export default function RegisterArtistScreen() {
               {/* Style selection */}
               <Text
                 style={{
-                  color: "#A3A3A3",
+                  color: "#A39C90",
                   fontSize: 13,
                   fontWeight: "600",
                   marginBottom: 12,
@@ -420,13 +420,13 @@ export default function RegisterArtistScreen() {
                         paddingVertical: 8,
                         borderRadius: 20,
                         borderWidth: 1.5,
-                        borderColor: isSelected ? "#9333ea" : "#2E2E2E",
-                        backgroundColor: isSelected ? "#2e1065" : "transparent",
+                        borderColor: isSelected ? "#E8553F" : "#34302B",
+                        backgroundColor: isSelected ? "#3A1D17" : "transparent",
                       }}
                     >
                       <Text
                         style={{
-                          color: isSelected ? "#c084fc" : "#A3A3A3",
+                          color: isSelected ? "#F2A595" : "#A39C90",
                           fontSize: 13,
                           fontWeight: "600",
                         }}
@@ -458,7 +458,7 @@ export default function RegisterArtistScreen() {
                 testID="reg-submit"
                 onPress={() => handleSubmit(onSubmit)()}
                 style={{
-                  backgroundColor: "#9333ea",
+                  backgroundColor: "#C8402B",
                   paddingVertical: 16,
                   paddingHorizontal: 32,
                   borderRadius: 14,
@@ -466,19 +466,19 @@ export default function RegisterArtistScreen() {
                   opacity: isLoading ? 0.6 : 1,
                 }}
               >
-                <Text style={{ color: "#FAFAFA", fontSize: 17, fontWeight: "700", textAlign: "center" }}>
+                <Text style={{ color: "#EDE6DA", fontSize: 17, fontWeight: "700", textAlign: "center" }}>
                   Create Artist Profile 🎉
                 </Text>
               </TouchableOpacity>
 
               {/* Terms note */}
-              <Text style={{ color: "#525252", fontSize: 12, textAlign: "center", marginTop: 16, lineHeight: 18 }}>
+              <Text style={{ color: "#8A8378", fontSize: 12, textAlign: "center", marginTop: 16, lineHeight: 18 }}>
                 By creating an account you agree to our{" "}
-                <Text testID="terms-link" style={{ color: "#A3A3A3", textDecorationLine: "underline" }} onPress={() => openLegal("terms")}>
+                <Text testID="terms-link" style={{ color: "#A39C90", textDecorationLine: "underline" }} onPress={() => openLegal("terms")}>
                   Terms of Service
                 </Text>{" "}
                 and{" "}
-                <Text testID="privacy-link" style={{ color: "#A3A3A3", textDecorationLine: "underline" }} onPress={() => openLegal("privacy")}>
+                <Text testID="privacy-link" style={{ color: "#A39C90", textDecorationLine: "underline" }} onPress={() => openLegal("privacy")}>
                   Privacy Policy
                 </Text>
                 .
@@ -494,12 +494,12 @@ export default function RegisterArtistScreen() {
               marginTop: 24,
             }}
           >
-            <Text style={{ color: "#A3A3A3", fontSize: 14 }}>
+            <Text style={{ color: "#A39C90", fontSize: 14 }}>
               Already have an account?{" "}
             </Text>
             <TouchableOpacity onPress={() => router.replace("/(auth)/login")}>
               <Text
-                style={{ color: "#9333ea", fontSize: 14, fontWeight: "600" }}
+                style={{ color: "#F07A66", fontSize: 14, fontWeight: "600" }}
               >
                 Sign in
               </Text>

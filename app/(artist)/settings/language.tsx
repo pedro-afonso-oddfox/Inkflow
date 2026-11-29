@@ -93,7 +93,7 @@ export default function LanguageScreen() {
                   borderRadius: radii.lg,
                   padding: spacing.lg,
                   borderWidth: selected ? 1.5 : 0,
-                  borderColor: selected ? colors.primary : "transparent",
+                  borderColor: selected ? colors.accentLine : "transparent",
                 }}
               >
                 <Text style={{ fontSize: 28, marginRight: spacing.md }}>{lang.flag}</Text>
@@ -110,7 +110,7 @@ export default function LanguageScreen() {
                   </Text>
                 </View>
                 {selected && (
-                  <Text style={{ color: colors.primary, fontSize: 18 }}>✓</Text>
+                  <Text style={{ color: colors.accent, fontSize: 18 }}>✓</Text>
                 )}
               </TouchableOpacity>
             );

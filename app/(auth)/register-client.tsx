@@ -80,7 +80,7 @@ export default function RegisterClientScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
@@ -92,15 +92,15 @@ export default function RegisterClientScreen() {
         >
           {/* Back */}
           <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 32 }}>
-            <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>
+            <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
           </TouchableOpacity>
 
           {/* Header */}
           <Text style={{ fontSize: 60, marginBottom: 16 }}>🎨</Text>
-          <Text style={{ color: "#FAFAFA", fontSize: 28, fontWeight: "800", marginBottom: 8 }}>
+          <Text style={{ color: "#EDE6DA", fontSize: 28, fontWeight: "800", marginBottom: 8 }}>
             Create your account
           </Text>
-          <Text style={{ color: "#A3A3A3", fontSize: 15, lineHeight: 22, marginBottom: 32 }}>
+          <Text style={{ color: "#A39C90", fontSize: 15, lineHeight: 22, marginBottom: 32 }}>
             Browse artists, book appointments, and track your tattoo journey.
           </Text>
 
@@ -201,13 +201,13 @@ export default function RegisterClientScreen() {
           </Button>
 
           {/* Terms note */}
-          <Text style={{ color: "#525252", fontSize: 12, textAlign: "center", marginTop: 16, lineHeight: 18 }}>
+          <Text style={{ color: "#8A8378", fontSize: 12, textAlign: "center", marginTop: 16, lineHeight: 18 }}>
             By creating an account you agree to our{" "}
-            <Text testID="terms-link" style={{ color: "#A3A3A3", textDecorationLine: "underline" }} onPress={() => openLegal("terms")}>
+            <Text testID="terms-link" style={{ color: "#A39C90", textDecorationLine: "underline" }} onPress={() => openLegal("terms")}>
               Terms of Service
             </Text>{" "}
             and{" "}
-            <Text testID="privacy-link" style={{ color: "#A3A3A3", textDecorationLine: "underline" }} onPress={() => openLegal("privacy")}>
+            <Text testID="privacy-link" style={{ color: "#A39C90", textDecorationLine: "underline" }} onPress={() => openLegal("privacy")}>
               Privacy Policy
             </Text>
             .
@@ -215,9 +215,9 @@ export default function RegisterClientScreen() {
 
           {/* Login link */}
           <View style={{ flexDirection: "row", justifyContent: "center", marginTop: 24, gap: 4 }}>
-            <Text style={{ color: "#A3A3A3", fontSize: 14 }}>Already have an account?</Text>
+            <Text style={{ color: "#A39C90", fontSize: 14 }}>Already have an account?</Text>
             <TouchableOpacity onPress={() => router.push("/(auth)/login")}>
-              <Text style={{ color: "#9333ea", fontSize: 14, fontWeight: "700" }}>Log in</Text>
+              <Text style={{ color: "#F07A66", fontSize: 14, fontWeight: "700" }}>Log in</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>

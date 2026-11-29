@@ -66,7 +66,7 @@ export function Button({
     secondary: {
       backgroundColor: "transparent",
       borderWidth: 1.5,
-      borderColor: colors.primary,
+      borderColor: colors.accentLine,
     },
     ghost: {
       backgroundColor: "transparent",
@@ -79,8 +79,8 @@ export function Button({
   };
 
   const textStyles = {
-    primary: { color: colors.textPrimary },
-    secondary: { color: colors.primary },
+    primary: { color: colors.onPrimary },
+    secondary: { color: colors.accent },
     ghost: { color: colors.textSecondary },
     danger: { color: colors.textPrimary },
   };
@@ -127,7 +127,7 @@ export function Button({
     >
       {isLoading ? (
         <ActivityIndicator
-          color={variant === "secondary" || variant === "ghost" ? colors.primary : colors.textPrimary}
+          color={variant === "secondary" || variant === "ghost" ? colors.accent : colors.onPrimary}
           size="small"
           accessibilityLabel="Loading"
         />

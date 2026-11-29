@@ -33,28 +33,28 @@ export default function SearchScreen() {
   });
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
       <View style={{ padding: 16 }}>
-        <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800", marginBottom: 16 }}>
+        <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 16 }}>
           Search Artists
         </Text>
 
-        <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: "#1A1A1A", borderRadius: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: "#2E2E2E", marginBottom: 20 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: "#1C1A18", borderRadius: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: "#34302B", marginBottom: 20 }}>
           <Text style={{ marginRight: 8 }}>🔍</Text>
           <TextInput
             testID="search-input"
             placeholder="Artist name or city..."
-            placeholderTextColor="#525252"
+            placeholderTextColor="#8A8378"
             value={query}
             onChangeText={setQuery}
-            style={{ flex: 1, color: "#FAFAFA", fontSize: 15, paddingVertical: 12 }}
+            style={{ flex: 1, color: "#EDE6DA", fontSize: 15, paddingVertical: 12 }}
             autoFocus
           />
         </View>
 
         {!query && !selectedStyle && (
           <>
-            <Text style={{ color: "#A3A3A3", fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
+            <Text style={{ color: "#A39C90", fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
               Browse by Style
             </Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
@@ -62,9 +62,9 @@ export default function SearchScreen() {
                 <TouchableOpacity
                   key={style}
                   onPress={() => setSelectedStyle(style)}
-                  style={{ backgroundColor: "#1A1A1A", borderRadius: 10, padding: 12, borderWidth: 1, borderColor: "#2E2E2E", alignItems: "center", minWidth: 90 }}
+                  style={{ backgroundColor: "#1C1A18", borderRadius: 10, padding: 12, borderWidth: 1, borderColor: "#34302B", alignItems: "center", minWidth: 90 }}
                 >
-                  <Text style={{ color: "#FAFAFA", fontSize: 13, fontWeight: "600" }}>
+                  <Text style={{ color: "#EDE6DA", fontSize: 13, fontWeight: "600" }}>
                     {TATTOO_STYLE_LABELS[style]}
                   </Text>
                 </TouchableOpacity>
@@ -88,9 +88,9 @@ export default function SearchScreen() {
       ) : query || selectedStyle ? (
         <View style={{ alignItems: "center", padding: 40 }}>
           <Text style={{ fontSize: 40, marginBottom: 12 }}>😔</Text>
-          <Text style={{ color: "#A3A3A3", textAlign: "center" }}>No artists found</Text>
+          <Text style={{ color: "#A39C90", textAlign: "center" }}>No artists found</Text>
           <TouchableOpacity onPress={() => { setQuery(""); setSelectedStyle(undefined); }} style={{ marginTop: 12 }}>
-            <Text style={{ color: "#9333ea" }}>Clear search</Text>
+            <Text style={{ color: "#F07A66" }}>Clear search</Text>
           </TouchableOpacity>
         </View>
       ) : null}

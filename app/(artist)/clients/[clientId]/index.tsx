@@ -47,7 +47,7 @@ const MEDIA_TYPE_COLORS: Record<ClientMediaItem["type"], string> = {
   before: "#d97706",
   after: "#10b981",
   healed: "#06b6d4",
-  reference: "#9333ea",
+  reference: "#E8553F",
   design: "#ec4899",
 };
 
@@ -124,31 +124,31 @@ export default function ClientDetailScreen() {
 
   if (isLoading || !record) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ color: "#A3A3A3" }}>Loading client record...</Text>
+          <Text style={{ color: "#A39C90" }}>Loading client record...</Text>
         </View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 20 }}>
-          <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>
+          <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
         </TouchableOpacity>
 
         {/* Client header */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 24 }}>
           <Avatar uri={record.clientAvatarUrl} name={record.clientName} size="xl" />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800", marginBottom: 4 }}>
+            <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 4 }}>
               {record.clientName}
             </Text>
-            <Text style={{ color: "#A3A3A3", fontSize: 14 }}>{record.clientEmail}</Text>
+            <Text style={{ color: "#A39C90", fontSize: 14 }}>{record.clientEmail}</Text>
             {record.clientPhone && (
-              <Text style={{ color: "#A3A3A3", fontSize: 14 }}>{record.clientPhone}</Text>
+              <Text style={{ color: "#A39C90", fontSize: 14 }}>{record.clientPhone}</Text>
             )}
             <View style={{ flexDirection: "row", gap: 6, marginTop: 8 }}>
               {record.tags.map((tag) => (
@@ -165,16 +165,16 @@ export default function ClientDetailScreen() {
             { label: "Total Spend", value: formatMoney(record.totalSpend ?? 0, artist?.currency) },
           ].map((stat) => (
             <Card key={stat.label} style={{ flex: 1, alignItems: "center" as any }}>
-              <Text style={{ color: "#9333ea", fontSize: 20, fontWeight: "800" }}>
+              <Text style={{ color: "#F07A66", fontSize: 20, fontWeight: "800" }}>
                 {stat.value}
               </Text>
-              <Text style={{ color: "#A3A3A3", fontSize: 12 }}>{stat.label}</Text>
+              <Text style={{ color: "#A39C90", fontSize: 12 }}>{stat.label}</Text>
             </Card>
           ))}
         </View>
 
         {/* Contact actions */}
-        <Text style={{ color: "#A3A3A3", fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
+        <Text style={{ color: "#A39C90", fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
           Contact
         </Text>
         <View style={{ flexDirection: "row", gap: 10, marginBottom: 24 }}>
@@ -208,22 +208,22 @@ export default function ClientDetailScreen() {
 
         {/* Private notes */}
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-          <Text style={{ color: "#A3A3A3", fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5 }}>
+          <Text style={{ color: "#A39C90", fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5 }}>
             Private Notes
           </Text>
           {!isEditingNotes ? (
             <TouchableOpacity onPress={() => { setNotesValue(record.notes ?? ""); setIsEditingNotes(true); }}>
-              <Text style={{ color: "#9333ea", fontSize: 13 }}>Edit</Text>
+              <Text style={{ color: "#F07A66", fontSize: 13 }}>Edit</Text>
             </TouchableOpacity>
           ) : (
             <View style={{ flexDirection: "row", gap: 12 }}>
               <TouchableOpacity onPress={() => setIsEditingNotes(false)}>
-                <Text style={{ color: "#525252", fontSize: 13 }}>Cancel</Text>
+                <Text style={{ color: "#8A8378", fontSize: 13 }}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => saveNotesMutation.mutate()} disabled={saveNotesMutation.isPending}>
                 {saveNotesMutation.isPending
-                  ? <ActivityIndicator size="small" color="#9333ea" />
-                  : <Text style={{ color: "#9333ea", fontSize: 13, fontWeight: "700" }}>Save</Text>
+                  ? <ActivityIndicator size="small" color="#E8553F" />
+                  : <Text style={{ color: "#F07A66", fontSize: 13, fontWeight: "700" }}>Save</Text>
                 }
               </TouchableOpacity>
             </View>
@@ -236,16 +236,16 @@ export default function ClientDetailScreen() {
               value={notesValue}
               onChangeText={setNotesValue}
               placeholder="Add notes about this client's preferences, ideas, or history..."
-              placeholderTextColor="#525252"
+              placeholderTextColor="#8A8378"
               multiline
               autoFocus
               style={{
-                color: "#FAFAFA", fontSize: 14, lineHeight: 22,
+                color: "#EDE6DA", fontSize: 14, lineHeight: 22,
                 minHeight: 100, textAlignVertical: "top",
               }}
             />
           ) : (
-            <Text style={{ color: record.notes ? "#FAFAFA" : "#525252", fontSize: 14, lineHeight: 22 }}>
+            <Text style={{ color: record.notes ? "#EDE6DA" : "#8A8378", fontSize: 14, lineHeight: 22 }}>
               {record.notes || "No notes yet. Tap Edit to add notes about this client's preferences, ideas, or history."}
             </Text>
           )}
@@ -254,7 +254,7 @@ export default function ClientDetailScreen() {
         {/* Health notes */}
         {record.healthNotes ? (
           <>
-            <Text style={{ color: "#A3A3A3", fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
+            <Text style={{ color: "#A39C90", fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
               ⚕️ Health Notes
             </Text>
             <Card style={{ marginBottom: 24, borderColor: "#f59e0b33" }}>
@@ -267,7 +267,7 @@ export default function ClientDetailScreen() {
 
         {/* Media archive */}
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-          <Text style={{ color: "#A3A3A3", fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5 }}>
+          <Text style={{ color: "#A39C90", fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5 }}>
             Media Archive
           </Text>
         </View>
@@ -283,12 +283,12 @@ export default function ClientDetailScreen() {
                 paddingVertical: 5,
                 borderRadius: 20,
                 borderWidth: 1.5,
-                borderColor: selectedMediaType === type ? MEDIA_TYPE_COLORS[type] : "#2E2E2E",
+                borderColor: selectedMediaType === type ? MEDIA_TYPE_COLORS[type] : "#34302B",
                 backgroundColor: selectedMediaType === type ? `${MEDIA_TYPE_COLORS[type]}22` : "transparent",
               }}
             >
               <Text style={{
-                color: selectedMediaType === type ? MEDIA_TYPE_COLORS[type] : "#525252",
+                color: selectedMediaType === type ? MEDIA_TYPE_COLORS[type] : "#8A8378",
                 fontSize: 11, fontWeight: "700", textTransform: "capitalize",
               }}>
                 {type}
@@ -305,7 +305,7 @@ export default function ClientDetailScreen() {
               <View key={media.id} style={{ position: "relative" }}>
                 <Image
                   source={{ uri: media.url }}
-                  style={{ width: 90, height: 90, borderRadius: 10, backgroundColor: "#252525" }}
+                  style={{ width: 90, height: 90, borderRadius: 10, backgroundColor: "#26231F" }}
                   resizeMode="cover"
                 />
                 <View style={{
@@ -313,7 +313,7 @@ export default function ClientDetailScreen() {
                   backgroundColor: `${MEDIA_TYPE_COLORS[media.type]}cc`,
                   borderRadius: 6, paddingHorizontal: 5, paddingVertical: 2,
                 }}>
-                  <Text style={{ color: "#FAFAFA", fontSize: 9, fontWeight: "700", textTransform: "capitalize" }}>
+                  <Text style={{ color: "#EDE6DA", fontSize: 9, fontWeight: "700", textTransform: "capitalize" }}>
                     {media.type}
                   </Text>
                 </View>
@@ -340,14 +340,14 @@ export default function ClientDetailScreen() {
         </View>
 
         {record.mediaArchive.filter((m) => m.type === selectedMediaType).length === 0 && (
-          <Text style={{ color: "#525252", fontSize: 13, marginBottom: 24 }}>
+          <Text style={{ color: "#8A8378", fontSize: 13, marginBottom: 24 }}>
             No {selectedMediaType} photos yet. Tap + to add one.
           </Text>
         )}
 
         {/* Session history */}
         {record.firstSessionDate && (
-          <Text style={{ color: "#525252", fontSize: 12, textAlign: "center", marginTop: 8 }}>
+          <Text style={{ color: "#8A8378", fontSize: 12, textAlign: "center", marginTop: 8 }}>
             First session: {format(record.firstSessionDate, "MMMM d, yyyy")}
           </Text>
         )}

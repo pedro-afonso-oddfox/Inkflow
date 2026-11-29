@@ -222,14 +222,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   closeBtnText: {
-    color: "#FAFAFA",
+    color: "#EDE6DA",
     fontSize: 16,
     lineHeight: 18,
   },
   mediaContainer: {
     width: SCREEN_WIDTH,
     height: SCREEN_HEIGHT * 0.65,
-    backgroundColor: "#0D0D0D",
+    backgroundColor: "#121110",
   },
   media: {
     width: "100%",
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
   },
   infoPanel: {
     flex: 1,
-    backgroundColor: "#0D0D0D",
+    backgroundColor: "#121110",
     paddingHorizontal: 16,
     paddingTop: 12,
   },
@@ -254,12 +254,12 @@ const styles = StyleSheet.create({
     fontSize: 26,
   },
   likeCount: {
-    color: "#A3A3A3",
+    color: "#A39C90",
     fontSize: 15,
     fontWeight: "600",
   },
   caption: {
-    color: "#FAFAFA",
+    color: "#EDE6DA",
     fontSize: 15,
     lineHeight: 22,
     marginBottom: 10,
@@ -271,18 +271,18 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   tag: {
-    backgroundColor: "#2e1065",
+    backgroundColor: "#3A1D17",
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
   tagText: {
-    color: "#c084fc",
+    color: "#F2A595",
     fontSize: 12,
     fontWeight: "600",
   },
   bodyPart: {
-    color: "#525252",
+    color: "#8A8378",
     fontSize: 13,
   },
   videoFallbackOverlay: {
@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   videoFallbackLabel: {
-    color: "#A3A3A3",
+    color: "#A39C90",
     fontSize: 13,
   },
 });

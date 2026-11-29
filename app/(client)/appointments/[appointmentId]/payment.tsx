@@ -128,7 +128,7 @@ function PaymentForm({ appointmentId }: { appointmentId: string }) {
           {artist?.displayName ?? "Your appointment"}
         </Text>
         {appt?.depositAmount != null && appt.depositAmount > 0 && (
-          <Text style={{ color: colors.primary, fontSize: typography.h3, fontWeight: typography.extrabold, marginTop: spacing.sm }}>
+          <Text style={{ color: colors.accent, fontSize: typography.h3, fontWeight: typography.extrabold, marginTop: spacing.sm }}>
             {formatMoney(appt.depositAmount, appt.currency)}
           </Text>
         )}
@@ -142,7 +142,7 @@ function PaymentForm({ appointmentId }: { appointmentId: string }) {
         }}>
           <Text style={{ color: colors.error, fontSize: typography.sm }}>{error}</Text>
           <TouchableOpacity onPress={initSheet} style={{ marginTop: spacing.sm }}>
-            <Text style={{ color: colors.primary, fontSize: typography.sm, fontWeight: typography.semibold }}>
+            <Text style={{ color: colors.accent, fontSize: typography.sm, fontWeight: typography.semibold }}>
               Try again
             </Text>
           </TouchableOpacity>
@@ -152,7 +152,7 @@ function PaymentForm({ appointmentId }: { appointmentId: string }) {
       {/* Pay button */}
       {loading ? (
         <View style={{ alignItems: "center", marginTop: spacing.xxl }}>
-          <ActivityIndicator color={colors.primary} size="large" />
+          <ActivityIndicator color={colors.accent} size="large" />
           <Text style={{ color: colors.textSecondary, marginTop: spacing.md, fontSize: typography.sm }}>
             Preparing payment…
           </Text>

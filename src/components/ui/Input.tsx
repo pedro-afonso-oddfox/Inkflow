@@ -44,7 +44,7 @@ export function Input({
   const [isFocused, setIsFocused] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  const borderColor = error ? colors.error : isFocused ? colors.primary : colors.bgBorder;
+  const borderColor = error ? colors.error : isFocused ? colors.accentLine : colors.bgBorder;
 
   return (
     <View style={{ marginBottom: spacing.lg }}>

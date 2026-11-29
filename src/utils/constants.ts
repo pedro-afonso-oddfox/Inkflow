@@ -103,7 +103,7 @@ export const CHANNEL_COLORS: Record<string, string> = {
   email: "#EA4335",
   google_chat: "#1AA260",
   sms: "#007AFF",
-  in_app: "#9333ea",
+  in_app: "#E8553F",
 };
 
 // ─── Pagination ───────────────────────────────────────────────────────────────

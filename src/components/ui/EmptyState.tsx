@@ -37,7 +37,7 @@ export function EmptyState({
       <Text style={{ fontSize: 56, marginBottom: 16 }}>{emoji}</Text>
       <Text
         style={{
-          color: "#FAFAFA",
+          color: "#EDE6DA",
           fontSize: 18,
           fontWeight: "700",
           textAlign: "center",
@@ -49,7 +49,7 @@ export function EmptyState({
       {subtitle && (
         <Text
           style={{
-            color: "#A3A3A3",
+            color: "#A39C90",
             fontSize: 14,
             textAlign: "center",
             lineHeight: 20,

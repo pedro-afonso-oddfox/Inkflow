@@ -29,6 +29,12 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { getNetworkStateAsync, addNetworkStateListener } from "expo-network";
 
 import * as Sentry from "@sentry/react-native";
+import { useFonts } from "expo-font";
+import {
+  BigShouldersStencilDisplay_700Bold,
+  BigShouldersStencilDisplay_900Black,
+} from "@expo-google-fonts/big-shoulders-stencil-display";
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from "@expo-google-fonts/inter";
 import { queryClient } from "@config/queryClient";
 import { initSentry } from "@config/sentry";
 import "@config/i18n"; // Initialize i18n before any component renders
@@ -66,19 +72,19 @@ class ErrorBoundary extends Component<
   render() {
     if (this.state.error) {
       return (
-        <View style={{ flex: 1, backgroundColor: "#0D0D0D", alignItems: "center", justifyContent: "center", padding: 32 }}>
+        <View style={{ flex: 1, backgroundColor: "#121110", alignItems: "center", justifyContent: "center", padding: 32 }}>
           <Text style={{ fontSize: 40, marginBottom: 16 }}>⚠️</Text>
-          <Text style={{ color: "#FAFAFA", fontSize: 18, fontWeight: "700", marginBottom: 8, textAlign: "center" }}>
+          <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "700", marginBottom: 8, textAlign: "center" }}>
             Something went wrong
           </Text>
-          <Text style={{ color: "#A3A3A3", fontSize: 14, textAlign: "center", marginBottom: 32 }}>
+          <Text style={{ color: "#A39C90", fontSize: 14, textAlign: "center", marginBottom: 32 }}>
             The app encountered an unexpected error.
           </Text>
           <TouchableOpacity
             onPress={() => this.setState({ error: null })}
-            style={{ backgroundColor: "#9333ea", borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 }}
+            style={{ backgroundColor: "#C8402B", borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 }}
           >
-            <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700" }}>Try again</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>Try again</Text>
           </TouchableOpacity>
         </View>
       );
@@ -274,13 +280,13 @@ function LoadingScreen() {
       style={{
         position: "absolute",
         top: 0, left: 0, right: 0, bottom: 0,
-        backgroundColor: "#0D0D0D",
+        backgroundColor: "#121110",
         alignItems: "center",
         justifyContent: "center",
         zIndex: 999,
       }}
     >
-      <ActivityIndicator color="#9333ea" size="large" />
+      <ActivityIndicator color="#F07A66" size="large" />
     </View>
   );
 }
@@ -289,6 +295,17 @@ function LoadingScreen() {
 
 export default function RootLayout() {
   const { isLoading } = useAuthStore();
+  // Brand fonts: stencil display for titles, Inter for body (see src/theme fonts).
+  // If loading fails the app falls back to the system font rather than blocking.
+  const [fontsLoaded, fontError] = useFonts({
+    BigShouldersStencilDisplay_700Bold,
+    BigShouldersStencilDisplay_900Black,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
+  const fontsReady = fontsLoaded || !!fontError;
 
   useAuthGuard();
   useNotifications();
@@ -301,7 +318,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <AuthObserver>
-            <StatusBar barStyle="light-content" backgroundColor="#0D0D0D" />
+            <StatusBar barStyle="light-content" backgroundColor="#121110" />
             <OfflineBanner />
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(auth)" />
@@ -309,7 +326,7 @@ export default function RootLayout() {
               <Stack.Screen name="(artist)" />
               <Stack.Screen name="(client)" />
             </Stack>
-            {isLoading && <LoadingScreen />}
+            {(isLoading || !fontsReady) && <LoadingScreen />}
           </AuthObserver>
         </QueryClientProvider>
       </SafeAreaProvider>

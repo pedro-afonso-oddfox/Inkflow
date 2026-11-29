@@ -68,10 +68,10 @@ export default function AppointmentsScreen() {
   });
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       {/* Header */}
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, paddingBottom: 8 }}>
-        <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800" }}>
+        <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>
           Appointments
         </Text>
         <Button variant="secondary" size="sm" onPress={() => router.push("/(artist)/slots/index" as any)}>
@@ -95,13 +95,13 @@ export default function AppointmentsScreen() {
               paddingVertical: 8,
               borderRadius: 20,
               borderWidth: 1.5,
-              borderColor: filter === f.key ? "#9333ea" : "#2E2E2E",
-              backgroundColor: filter === f.key ? "#2e1065" : "transparent",
+              borderColor: filter === f.key ? "#E8553F" : "#34302B",
+              backgroundColor: filter === f.key ? "#3A1D17" : "transparent",
             }}
           >
             <Text
               style={{
-                color: filter === f.key ? "#c084fc" : "#A3A3A3",
+                color: filter === f.key ? "#F2A595" : "#A39C90",
                 fontSize: 13,
                 fontWeight: "600",
               }}
@@ -115,7 +115,7 @@ export default function AppointmentsScreen() {
       {/* List */}
       <ScrollView
         refreshControl={
-          <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor="#9333ea" />
+          <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor="#F07A66" />
         }
         contentContainerStyle={{ padding: 16, paddingTop: 0, gap: 10 }}
       >
@@ -136,11 +136,11 @@ export default function AppointmentsScreen() {
                   router.push(`/(artist)/appointments/${req.id}`)
                 }
                 style={{
-                  backgroundColor: "#1A1A1A",
+                  backgroundColor: "#1C1A18",
                   borderRadius: 14,
                   padding: 14,
                   borderWidth: 1,
-                  borderColor: "#2E2E2E",
+                  borderColor: "#34302B",
                 }}
               >
                 <View
@@ -158,7 +158,7 @@ export default function AppointmentsScreen() {
                   <View style={{ flex: 1 }}>
                     <Text
                       style={{
-                        color: "#FAFAFA",
+                        color: "#EDE6DA",
                         fontSize: 15,
                         fontWeight: "700",
                       }}
@@ -166,12 +166,12 @@ export default function AppointmentsScreen() {
                       {req.clientName}
                     </Text>
                     <Text
-                      style={{ color: "#A3A3A3", fontSize: 12 }}
+                      style={{ color: "#A39C90", fontSize: 12 }}
                       numberOfLines={1}
                     >
                       {req.tattooDescription}
                     </Text>
-                    <Text style={{ color: "#525252", fontSize: 11, marginTop: 2 }}>
+                    <Text style={{ color: "#8A8378", fontSize: 11, marginTop: 2 }}>
                       {format(req.createdAt, "MMM d, yyyy")}
                     </Text>
                   </View>

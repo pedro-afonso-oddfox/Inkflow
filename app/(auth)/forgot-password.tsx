@@ -37,24 +37,24 @@ export default function ForgotPasswordScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 24 }} keyboardShouldPersistTaps="handled">
           <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 32 }}>
-            <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>
+            <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
           </TouchableOpacity>
 
-          <Text style={{ color: "#FAFAFA", fontSize: 28, fontWeight: "800", marginBottom: 8 }}>
+          <Text style={{ color: "#EDE6DA", fontSize: 28, fontWeight: "800", marginBottom: 8 }}>
             Reset Password
           </Text>
 
           {sent ? (
             <View style={{ marginTop: 32, alignItems: "center" }}>
               <Text style={{ fontSize: 56, marginBottom: 16 }}>📬</Text>
-              <Text style={{ color: "#FAFAFA", fontSize: 18, fontWeight: "700", textAlign: "center", marginBottom: 8 }}>
+              <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "700", textAlign: "center", marginBottom: 8 }}>
                 Check your inbox
               </Text>
-              <Text style={{ color: "#A3A3A3", textAlign: "center", lineHeight: 22 }}>
+              <Text style={{ color: "#A39C90", textAlign: "center", lineHeight: 22 }}>
                 We've sent a password reset link. Check your spam folder if you don't see it.
               </Text>
               <Button variant="primary" onPress={() => router.replace("/(auth)/login")} style={{ marginTop: 32 }}>
@@ -63,7 +63,7 @@ export default function ForgotPasswordScreen() {
             </View>
           ) : (
             <>
-              <Text style={{ color: "#A3A3A3", fontSize: 16, marginBottom: 32 }}>
+              <Text style={{ color: "#A39C90", fontSize: 16, marginBottom: 32 }}>
                 Enter your email and we'll send you a reset link.
               </Text>
               <Controller

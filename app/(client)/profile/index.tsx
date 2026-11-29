@@ -124,9 +124,9 @@ export default function ClientProfileScreen() {
   if (!client) return null;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["top"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["top"]}>
       <ScrollView testID="profile-scroll-view" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-        <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800", marginBottom: 24 }}>
+        <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 24 }}>
           My Profile
         </Text>
 
@@ -140,13 +140,13 @@ export default function ClientProfileScreen() {
                   position: "absolute", inset: 0, backgroundColor: "rgba(0,0,0,0.6)",
                   borderRadius: 999, alignItems: "center", justifyContent: "center",
                 }}>
-                  <ActivityIndicator color="#9333ea" />
+                  <ActivityIndicator color="#E8553F" />
                 </View>
               )}
               {!avatarUploading && (
                 <View style={{
                   position: "absolute", bottom: 0, right: 0,
-                  backgroundColor: "#9333ea", borderRadius: 10, width: 20, height: 20,
+                  backgroundColor: "#C8402B", borderRadius: 10, width: 20, height: 20,
                   alignItems: "center", justifyContent: "center",
                 }}>
                   <Text style={{ fontSize: 10 }}>📷</Text>
@@ -155,12 +155,12 @@ export default function ClientProfileScreen() {
             </View>
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: "#FAFAFA", fontSize: 20, fontWeight: "700" }}>
+            <Text style={{ color: "#EDE6DA", fontSize: 20, fontWeight: "700" }}>
               {client.displayName}
             </Text>
-            <Text style={{ color: "#A3A3A3", fontSize: 14 }}>{client.email}</Text>
-            {client.phone && <Text style={{ color: "#A3A3A3", fontSize: 14 }}>{client.phone}</Text>}
-            <Text style={{ color: "#525252", fontSize: 12, marginTop: 4 }}>
+            <Text style={{ color: "#A39C90", fontSize: 14 }}>{client.email}</Text>
+            {client.phone && <Text style={{ color: "#A39C90", fontSize: 14 }}>{client.phone}</Text>}
+            <Text style={{ color: "#8A8378", fontSize: 12, marginTop: 4 }}>
               Tap photo to change it
             </Text>
           </View>
@@ -174,21 +174,21 @@ export default function ClientProfileScreen() {
               <Text style={{ color: "#f59e0b", fontSize: 20, fontWeight: "800" }}>
                 {client.gamification.loyaltyPoints}
               </Text>
-              <Text style={{ color: "#A3A3A3", fontSize: 13 }}>Loyalty Points</Text>
+              <Text style={{ color: "#A39C90", fontSize: 13 }}>Loyalty Points</Text>
             </View>
           </Card>
         )}
 
         {/* Preferred Styles */}
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-          <Text style={{ color: "#A3A3A3", fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5 }}>
+          <Text style={{ color: "#A39C90", fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5 }}>
             Preferred Styles
           </Text>
           {stylesChanged && (
             <TouchableOpacity onPress={saveStyles} disabled={savingStyles}>
               {savingStyles
-                ? <ActivityIndicator size="small" color="#9333ea" />
-                : <Text style={{ color: "#9333ea", fontSize: 13, fontWeight: "700" }}>Save</Text>
+                ? <ActivityIndicator size="small" color="#E8553F" />
+                : <Text style={{ color: "#F07A66", fontSize: 13, fontWeight: "700" }}>Save</Text>
               }
             </TouchableOpacity>
           )}
@@ -203,11 +203,11 @@ export default function ClientProfileScreen() {
                 style={{
                   paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20,
                   borderWidth: 1.5,
-                  borderColor: selected ? "#9333ea" : "#2E2E2E",
-                  backgroundColor: selected ? "#2e1065" : "transparent",
+                  borderColor: selected ? "#E8553F" : "#34302B",
+                  backgroundColor: selected ? "#3A1D17" : "transparent",
                 }}
               >
-                <Text style={{ color: selected ? "#c084fc" : "#A3A3A3", fontSize: 13, fontWeight: "600" }}>
+                <Text style={{ color: selected ? "#F2A595" : "#A39C90", fontSize: 13, fontWeight: "600" }}>
                   {TATTOO_STYLE_LABELS[style]}
                 </Text>
               </TouchableOpacity>
@@ -219,27 +219,27 @@ export default function ClientProfileScreen() {
         <Card style={{ marginBottom: 20 }}>
           <TouchableOpacity
             testID="edit-profile-row"
-            style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#252525", flexDirection: "row", justifyContent: "space-between" }}
+            style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#26231F", flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => router.push("/(client)/profile/edit" as any)}
           >
-            <Text style={{ color: "#FAFAFA", fontSize: 15 }}>✏️  Edit Display Name & Phone</Text>
-            <Text style={{ color: "#525252", fontSize: 18 }}>›</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 15 }}>✏️  Edit Display Name & Phone</Text>
+            <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
           <TouchableOpacity
             testID="notifications-row"
-            style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#252525", flexDirection: "row", justifyContent: "space-between" }}
+            style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#26231F", flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => router.push("/(client)/profile/notifications" as any)}
           >
-            <Text style={{ color: "#FAFAFA", fontSize: 15 }}>🔔  Notifications</Text>
-            <Text style={{ color: "#525252", fontSize: 18 }}>›</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 15 }}>🔔  Notifications</Text>
+            <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
           <TouchableOpacity
             testID="loyalty-row"
             style={{ paddingVertical: 14, flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => router.push("/(client)/loyalty")}
           >
-            <Text style={{ color: "#FAFAFA", fontSize: 15 }}>⭐  Loyalty & Rewards</Text>
-            <Text style={{ color: "#525252", fontSize: 18 }}>›</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 15 }}>⭐  Loyalty & Rewards</Text>
+            <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
         </Card>
 
@@ -247,19 +247,19 @@ export default function ClientProfileScreen() {
         <Card style={{ marginBottom: 20 }}>
           <TouchableOpacity
             testID="privacy-row"
-            style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#252525", flexDirection: "row", justifyContent: "space-between" }}
+            style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#26231F", flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => openLegal("privacy")}
           >
-            <Text style={{ color: "#FAFAFA", fontSize: 15 }}>🔒  Privacy Policy</Text>
-            <Text style={{ color: "#525252", fontSize: 18 }}>›</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 15 }}>🔒  Privacy Policy</Text>
+            <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
           <TouchableOpacity
             testID="terms-row"
             style={{ paddingVertical: 14, flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => openLegal("terms")}
           >
-            <Text style={{ color: "#FAFAFA", fontSize: 15 }}>📄  Terms of Service</Text>
-            <Text style={{ color: "#525252", fontSize: 18 }}>›</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 15 }}>📄  Terms of Service</Text>
+            <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
         </Card>
 
@@ -276,7 +276,7 @@ export default function ClientProfileScreen() {
           onPress={handleDeleteAccount}
           style={{ padding: 16, alignItems: "center" }}
         >
-          <Text style={{ color: "#525252", fontSize: 13 }}>Delete Account</Text>
+          <Text style={{ color: "#8A8378", fontSize: 13 }}>Delete Account</Text>
         </TouchableOpacity>
       </ScrollView>
       <DeleteAccountModal

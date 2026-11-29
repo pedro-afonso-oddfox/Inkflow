@@ -32,13 +32,13 @@ const MessageBubble = memo(function MessageBubble({
       <View
         style={{
           maxWidth: "75%",
-          backgroundColor: msg.mediaUrls.length > 0 && !msg.content ? "transparent" : (isMe ? "#9333ea" : "#1A1A1A"),
+          backgroundColor: msg.mediaUrls.length > 0 && !msg.content ? "transparent" : (isMe ? "#C8402B" : "#1C1A18"),
           borderRadius: 16,
           borderBottomRightRadius: isMe ? 4 : 16,
           borderBottomLeftRadius: isMe ? 16 : 4,
           padding: msg.mediaUrls.length > 0 && !msg.content ? 0 : 12,
           borderWidth: isMe || (msg.mediaUrls.length > 0 && !msg.content) ? 0 : 1,
-          borderColor: "#2E2E2E",
+          borderColor: "#34302B",
           overflow: "hidden",
         }}
       >
@@ -50,7 +50,7 @@ const MessageBubble = memo(function MessageBubble({
         {/* Text content */}
         {msg.content ? (
           <Text style={{
-            color: "#FAFAFA",
+            color: "#EDE6DA",
             fontSize: 14,
             lineHeight: 20,
             marginTop: msg.mediaUrls.length > 0 ? 4 : 0,
@@ -61,7 +61,7 @@ const MessageBubble = memo(function MessageBubble({
 
         <Text
           style={{
-            color: isMe ? "#c084fc" : "#525252",
+            color: isMe ? "#F2A595" : "#8A8378",
             fontSize: 10,
             marginTop: 4,
             textAlign: isMe ? "right" : "left",
@@ -73,7 +73,7 @@ const MessageBubble = memo(function MessageBubble({
 
       {/* Read receipt — only on the client's last seen message */}
       {isMe && isSeen && (
-        <Text style={{ color: "#9333ea", fontSize: 10, marginTop: 2, marginRight: 4 }}>
+        <Text style={{ color: "#F07A66", fontSize: 10, marginTop: 2, marginRight: 4 }}>
           Seen
         </Text>
       )}
@@ -207,13 +207,13 @@ export default function ClientConversationScreen() {
   }, [client, conversationId, pickMedia, uploadToStorage, sendMutation]);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
       {/* Header */}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderBottomWidth: 1, borderBottomColor: "#1A1A1A" }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderBottomWidth: 1, borderBottomColor: "#1C1A18" }}>
         <TouchableOpacity onPress={() => router.back()}>
-          <Text style={{ color: "#9333ea", fontSize: 22 }}>←</Text>
+          <Text style={{ color: "#F07A66", fontSize: 22 }}>←</Text>
         </TouchableOpacity>
-        <Text style={{ color: "#FAFAFA", fontSize: 16, fontWeight: "700", flex: 1 }}>
+        <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700", flex: 1 }}>
           {conversation?.artistName ?? "Artist"}
         </Text>
       </View>
@@ -240,7 +240,7 @@ export default function ClientConversationScreen() {
           ListEmptyComponent={
             <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 80 }}>
               <Text style={{ fontSize: 40, marginBottom: 12 }}>💬</Text>
-              <Text style={{ color: "#A3A3A3", textAlign: "center" }}>
+              <Text style={{ color: "#A39C90", textAlign: "center" }}>
                 No messages yet. Start the conversation!
               </Text>
             </View>
@@ -251,7 +251,7 @@ export default function ClientConversationScreen() {
         <TypingIndicator visible={otherIsTyping} />
 
         {/* Message input */}
-        <View style={{ flexDirection: "row", alignItems: "flex-end", padding: 12, gap: 10, borderTopWidth: 1, borderTopColor: "#1A1A1A" }}>
+        <View style={{ flexDirection: "row", alignItems: "flex-end", padding: 12, gap: 10, borderTopWidth: 1, borderTopColor: "#1C1A18" }}>
           {/* Image picker button */}
           <TouchableOpacity
             testID="client-image-picker-button"
@@ -261,29 +261,29 @@ export default function ClientConversationScreen() {
               width: 44,
               height: 44,
               borderRadius: 22,
-              backgroundColor: "#1A1A1A",
+              backgroundColor: "#1C1A18",
               borderWidth: 1,
-              borderColor: "#2E2E2E",
+              borderColor: "#34302B",
               alignItems: "center",
               justifyContent: "center",
             }}
           >
             {isUploading ? (
-              <ActivityIndicator size="small" color="#9333ea" />
+              <ActivityIndicator size="small" color="#E8553F" />
             ) : (
               <Text style={{ fontSize: 20 }}>📷</Text>
             )}
           </TouchableOpacity>
 
-          <View style={{ flex: 1, backgroundColor: "#1A1A1A", borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderColor: "#2E2E2E", minHeight: 44 }}>
+          <View style={{ flex: 1, backgroundColor: "#1C1A18", borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderColor: "#34302B", minHeight: 44 }}>
             <TextInput
               testID="message-input"
               placeholder="Message..."
-              placeholderTextColor="#525252"
+              placeholderTextColor="#8A8378"
               value={text}
               onChangeText={(v) => { setText(v); startTyping(); }}
               multiline
-              style={{ color: "#FAFAFA", fontSize: 15, maxHeight: 120 }}
+              style={{ color: "#EDE6DA", fontSize: 15, maxHeight: 120 }}
             />
           </View>
           <TouchableOpacity
@@ -296,7 +296,7 @@ export default function ClientConversationScreen() {
               width: 44,
               height: 44,
               borderRadius: 22,
-              backgroundColor: text.trim() && !isOffline ? "#9333ea" : "#2E2E2E",
+              backgroundColor: text.trim() && !isOffline ? "#C8402B" : "#34302B",
               alignItems: "center",
               justifyContent: "center",
             }}

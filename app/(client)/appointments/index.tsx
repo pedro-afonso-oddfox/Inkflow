@@ -47,16 +47,16 @@ export default function ClientAppointmentsScreen() {
     return (
       <TouchableOpacity
         onPress={() => router.push(`/(client)/appointments/${appt.id}` as any)}
-        style={{ backgroundColor: "#1A1A1A", borderRadius: 14, padding: 16, borderWidth: 1, borderColor: "#2E2E2E", marginBottom: 10 }}
+        style={{ backgroundColor: "#1C1A18", borderRadius: 14, padding: 16, borderWidth: 1, borderColor: "#34302B", marginBottom: 10 }}
       >
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
-          <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700", flex: 1, marginRight: 8 }} numberOfLines={1}>
+          <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700", flex: 1, marginRight: 8 }} numberOfLines={1}>
             {appt.tattooDescription.substring(0, 40)}...
           </Text>
           <Badge label={statusInfo.label} variant={statusInfo.variant} size="sm" dot />
         </View>
-        <Text style={{ color: "#A3A3A3", fontSize: 13 }}>📍 {appt.bodyPlacement}</Text>
-        <Text style={{ color: "#525252", fontSize: 12, marginTop: 4 }}>
+        <Text style={{ color: "#A39C90", fontSize: 13 }}>📍 {appt.bodyPlacement}</Text>
+        <Text style={{ color: "#8A8378", fontSize: 12, marginTop: 4 }}>
           Requested {format(appt.createdAt, "MMM d, yyyy")}
         </Text>
       </TouchableOpacity>
@@ -64,20 +64,20 @@ export default function ClientAppointmentsScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["top"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["top"]}>
       <View style={{ padding: 16 }}>
-        <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800", marginBottom: 4 }}>My Appointments</Text>
-        <Text style={{ color: "#A3A3A3", fontSize: 13 }}>Track your tattoo journey</Text>
+        <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 4 }}>My Appointments</Text>
+        <Text style={{ color: "#A39C90", fontSize: 13 }}>Track your tattoo journey</Text>
       </View>
 
       <FlatList
         data={[...upcoming, ...past]}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ padding: 16, paddingTop: 0, paddingBottom: 32 }}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor="#9333ea" />}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor="#F07A66" />}
         ListHeaderComponent={
           upcoming.length > 0 ? (
-            <Text style={{ color: "#A3A3A3", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 }}>
+            <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 }}>
               Upcoming ({upcoming.length})
             </Text>
           ) : null

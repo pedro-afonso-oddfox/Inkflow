@@ -53,15 +53,15 @@ function SettingRow({
     <TouchableOpacity
       onPress={onPress}
       disabled={!onPress}
-      style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#252525" }}
+      style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#26231F" }}
       activeOpacity={onPress ? 0.7 : 1}
     >
       <Text style={{ fontSize: 22 }}>{emoji}</Text>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: "#FAFAFA", fontSize: 15 }}>{label}</Text>
-        {subtitle && <Text style={{ color: "#525252", fontSize: 12, marginTop: 2 }}>{subtitle}</Text>}
+        <Text style={{ color: "#EDE6DA", fontSize: 15 }}>{label}</Text>
+        {subtitle && <Text style={{ color: "#8A8378", fontSize: 12, marginTop: 2 }}>{subtitle}</Text>}
       </View>
-      {rightElement || (onPress && <Text style={{ color: "#525252", fontSize: 18 }}>›</Text>)}
+      {rightElement || (onPress && <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>)}
     </TouchableOpacity>
   );
 }
@@ -171,9 +171,9 @@ export default function ArtistSettingsScreen() {
 
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       <ScrollView testID="settings-scroll-view" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-        <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800", marginBottom: 24 }}>
+        <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 24 }}>
           Settings
         </Text>
 
@@ -187,14 +187,14 @@ export default function ArtistSettingsScreen() {
                   position: "absolute", inset: 0, backgroundColor: "rgba(0,0,0,0.6)",
                   borderRadius: 999, alignItems: "center", justifyContent: "center",
                 }}>
-                  <ActivityIndicator color="#9333ea" />
+                  <ActivityIndicator color="#E8553F" />
                 </View>
               )}
               {/* Camera badge */}
               {!avatarUploading && (
                 <View style={{
                   position: "absolute", bottom: 0, right: 0,
-                  backgroundColor: "#9333ea", borderRadius: 10, width: 20, height: 20,
+                  backgroundColor: "#C8402B", borderRadius: 10, width: 20, height: 20,
                   alignItems: "center", justifyContent: "center",
                 }}>
                   <Text style={{ fontSize: 10 }}>📷</Text>
@@ -203,11 +203,11 @@ export default function ArtistSettingsScreen() {
             </View>
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: "#FAFAFA", fontSize: 18, fontWeight: "700" }}>
+            <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "700" }}>
               {artist.displayName}
             </Text>
-            <Text style={{ color: "#A3A3A3", fontSize: 13 }}>{artist.email}</Text>
-            <Text style={{ color: "#A3A3A3", fontSize: 13 }}>
+            <Text style={{ color: "#A39C90", fontSize: 13 }}>{artist.email}</Text>
+            <Text style={{ color: "#A39C90", fontSize: 13 }}>
               📍 {artist.baseCity}, {artist.baseCountry}
             </Text>
           </View>
@@ -226,7 +226,7 @@ export default function ArtistSettingsScreen() {
             label="Cover Photo"
             subtitle={coverUploading ? "Uploading..." : "Shown at the top of your public profile"}
             onPress={coverUploading ? undefined : handleCoverUpload}
-            rightElement={coverUploading ? <ActivityIndicator color="#9333ea" size="small" /> : undefined}
+            rightElement={coverUploading ? <ActivityIndicator color="#E8553F" size="small" /> : undefined}
           />
           <SettingRow
             emoji="📍"
@@ -244,9 +244,9 @@ export default function ArtistSettingsScreen() {
 
         {/* Integrations */}
         <Card style={{ marginBottom: 16 }}>
-          <View style={{ paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: "#252525" }}>
+          <View style={{ paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: "#26231F" }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-              <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700" }}>Calendar</Text>
+              <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>Calendar</Text>
             </View>
           </View>
           {/* Only Google Calendar is live. WhatsApp, Instagram, TikTok, Google Chat and
@@ -287,8 +287,8 @@ export default function ArtistSettingsScreen() {
                 value={artist.isAcceptingRequests}
                 onValueChange={handleBookingToggle}
                 disabled={bookingToggling}
-                trackColor={{ false: "#2E2E2E", true: "#9333ea" }}
-                thumbColor="#FAFAFA"
+                trackColor={{ false: "#34302B", true: "#E8553F" }}
+                thumbColor="#EDE6DA"
               />
             }
           />
@@ -334,7 +334,7 @@ export default function ArtistSettingsScreen() {
           onPress={handleDeleteAccount}
           style={{ padding: 16, alignItems: "center" }}
         >
-          <Text style={{ color: "#525252", fontSize: 13 }}>
+          <Text style={{ color: "#8A8378", fontSize: 13 }}>
             Delete Account
           </Text>
         </TouchableOpacity>

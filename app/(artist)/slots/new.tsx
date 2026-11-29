@@ -118,15 +118,15 @@ export default function NewSlotScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
         <ScrollView testID="slot-scroll-view" contentContainerStyle={{ padding: 24 }} keyboardShouldPersistTaps="handled">
           <TouchableOpacity onPress={() => router.replace("/(artist)/slots")} style={{ marginBottom: 24 }}>
-            <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>
+            <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
           </TouchableOpacity>
 
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 32 }}>
-            <Text style={{ color: "#FAFAFA", fontSize: 26, fontWeight: "800" }}>
+            <Text style={{ color: "#EDE6DA", fontSize: 26, fontWeight: "800" }}>
               New Availability Slot
             </Text>
             {calendarConnected && (
@@ -135,7 +135,7 @@ export default function NewSlotScreen() {
           </View>
 
           {/* Session type */}
-          <Text style={{ color: "#A3A3A3", fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
+          <Text style={{ color: "#A39C90", fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
             Session Type
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 24 }}>
@@ -148,14 +148,14 @@ export default function NewSlotScreen() {
                   paddingVertical: 10,
                   borderRadius: 12,
                   borderWidth: 1.5,
-                  borderColor: selectedSessionType === key ? "#9333ea" : "#2E2E2E",
-                  backgroundColor: selectedSessionType === key ? "#2e1065" : "#1A1A1A",
+                  borderColor: selectedSessionType === key ? "#E8553F" : "#34302B",
+                  backgroundColor: selectedSessionType === key ? "#3A1D17" : "#1C1A18",
                 }}
               >
-                <Text style={{ color: selectedSessionType === key ? "#c084fc" : "#FAFAFA", fontSize: 14, fontWeight: "700" }}>
+                <Text style={{ color: selectedSessionType === key ? "#F2A595" : "#EDE6DA", fontSize: 14, fontWeight: "700" }}>
                   {info.label}
                 </Text>
-                <Text style={{ color: "#525252", fontSize: 11 }}>{info.hours}h</Text>
+                <Text style={{ color: "#8A8378", fontSize: 11 }}>{info.hours}h</Text>
               </TouchableOpacity>
             ))}
           </View>

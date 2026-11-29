@@ -94,7 +94,7 @@ function MarkerShopPin({ coordinate, color, emoji, onPress }: MarkerShopPinProps
         <View style={{
           width: 36, height: 36, borderRadius: 18,
           backgroundColor: color,
-          borderWidth: 2, borderColor: "#FAFAFA",
+          borderWidth: 2, borderColor: "#EDE6DA",
           alignItems: "center", justifyContent: "center",
           shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
           shadowOpacity: 0.4, shadowRadius: 4, elevation: 6,
@@ -246,19 +246,19 @@ export default function LocationPickerModal({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+      <View style={{ flex: 1, backgroundColor: "#121110" }}>
         {/* Header */}
         <View style={{
           flexDirection: "row", justifyContent: "space-between", alignItems: "center",
-          padding: 16, borderBottomWidth: 1, borderBottomColor: "#1A1A1A",
+          padding: 16, borderBottomWidth: 1, borderBottomColor: "#1C1A18",
         }}>
           <TouchableOpacity onPress={onClose}>
-            <Text style={{ color: "#9333ea", fontSize: 16 }}>Cancel</Text>
+            <Text style={{ color: "#F07A66", fontSize: 16 }}>Cancel</Text>
           </TouchableOpacity>
           <View style={{ alignItems: "center" }}>
-            <Text style={{ color: "#FAFAFA", fontSize: 16, fontWeight: "700" }}>Find a Studio</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>Find a Studio</Text>
             {destinationCity && (
-              <Text style={{ color: "#A3A3A3", fontSize: 12 }}>{destinationCity}, {destinationCountry}</Text>
+              <Text style={{ color: "#A39C90", fontSize: 12 }}>{destinationCity}, {destinationCountry}</Text>
             )}
           </View>
           <View style={{ width: 60 }} />
@@ -271,7 +271,7 @@ export default function LocationPickerModal({
             flexDirection: "row", alignItems: "center", gap: 8,
           }}>
             <Text style={{ fontSize: 14 }}>✅</Text>
-            <Text style={{ color: "#FAFAFA", fontSize: 13 }}>
+            <Text style={{ color: "#EDE6DA", fontSize: 13 }}>
               {contactedIds.size} {contactedIds.size === 1 ? "studio" : "studios"} contacted this session
             </Text>
           </View>
@@ -308,7 +308,7 @@ export default function LocationPickerModal({
               <MarkerShopPin
                 key="dropped"
                 coordinate={droppedPin}
-                color="#9333ea"
+                color="#E8553F"
                 emoji="📍"
               />
             )}
@@ -323,7 +323,7 @@ export default function LocationPickerModal({
               flexDirection: "row", alignItems: "center", gap: 8,
             }}>
               <ActivityIndicator color="#0d9488" size="small" />
-              <Text style={{ color: "#FAFAFA", fontSize: 13 }}>Searching for studios…</Text>
+              <Text style={{ color: "#EDE6DA", fontSize: 13 }}>Searching for studios…</Text>
             </View>
           )}
 
@@ -334,7 +334,7 @@ export default function LocationPickerModal({
               backgroundColor: "rgba(13,13,13,0.85)", borderRadius: 12,
               paddingHorizontal: 14, paddingVertical: 10,
             }}>
-              <Text style={{ color: "#A3A3A3", fontSize: 13, textAlign: "center" }}>
+              <Text style={{ color: "#A39C90", fontSize: 13, textAlign: "center" }}>
                 🔍 Zoom into a city to discover studios
               </Text>
             </View>
@@ -347,7 +347,7 @@ export default function LocationPickerModal({
               backgroundColor: "rgba(13,13,13,0.85)", borderRadius: 12,
               paddingHorizontal: 14, paddingVertical: 10,
             }}>
-              <Text style={{ color: "#A3A3A3", fontSize: 13, textAlign: "center" }}>
+              <Text style={{ color: "#A39C90", fontSize: 13, textAlign: "center" }}>
                 No studios found here.{"\n"}Long-press to drop a pin manually.
               </Text>
             </View>
@@ -357,9 +357,9 @@ export default function LocationPickerModal({
           {selectedShop && (
             <View style={{
               position: "absolute", bottom: 0, left: 0, right: 0,
-              backgroundColor: "#0D0D0D",
+              backgroundColor: "#121110",
               borderTopLeftRadius: 20, borderTopRightRadius: 20,
-              borderTopWidth: 1, borderColor: "#1A1A1A",
+              borderTopWidth: 1, borderColor: "#1C1A18",
               padding: 20, paddingBottom: 32,
             }}>
               <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, marginBottom: 14 }}>
@@ -373,8 +373,8 @@ export default function LocationPickerModal({
                   </Text>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: "#FAFAFA", fontSize: 16, fontWeight: "700" }}>{selectedShop.name}</Text>
-                  <Text style={{ color: "#A3A3A3", fontSize: 12, marginTop: 2 }}>{selectedShop.address}</Text>
+                  <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>{selectedShop.name}</Text>
+                  <Text style={{ color: "#A39C90", fontSize: 12, marginTop: 2 }}>{selectedShop.address}</Text>
                   {selectedShop.rating != null && (
                     <Text style={{ color: "#f59e0b", fontSize: 12, marginTop: 3 }}>
                       ⭐ {selectedShop.rating.toFixed(1)}{selectedShop.userRatingsTotal ? ` (${selectedShop.userRatingsTotal})` : ""}
@@ -404,7 +404,7 @@ export default function LocationPickerModal({
                   </TouchableOpacity>
                 )}
                 {!selectedShop.phone && !selectedShop.website && selectedShop.placeId !== "custom" && (
-                  <Text style={{ color: "#525252", fontSize: 13, flex: 1, textAlign: "center", paddingVertical: 11 }}>
+                  <Text style={{ color: "#8A8378", fontSize: 13, flex: 1, textAlign: "center", paddingVertical: 11 }}>
                     No contact info available
                   </Text>
                 )}
@@ -412,9 +412,9 @@ export default function LocationPickerModal({
 
               <TouchableOpacity
                 onPress={handleConfirm}
-                style={{ backgroundColor: "#9333ea", borderRadius: 12, paddingVertical: 14, alignItems: "center" }}
+                style={{ backgroundColor: "#C8402B", borderRadius: 12, paddingVertical: 14, alignItems: "center" }}
               >
-                <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700" }}>Set as Destination Studio</Text>
+                <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>Set as Destination Studio</Text>
               </TouchableOpacity>
             </View>
           )}

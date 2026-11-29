@@ -180,18 +180,18 @@ export default function AppointmentRequestScreen() {
   const isLoading = requestMutation.isPending || isUploadingRefs;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
         <ScrollView testID="booking-scroll" contentContainerStyle={{ padding: 24 }} keyboardShouldPersistTaps="handled">
           <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 24 }}>
-            <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>
+            <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
           </TouchableOpacity>
 
-          <Text style={{ color: "#FAFAFA", fontSize: 26, fontWeight: "800", marginBottom: 4 }}>
+          <Text style={{ color: "#EDE6DA", fontSize: 26, fontWeight: "800", marginBottom: 4 }}>
             Request Appointment
           </Text>
           {artist && (
-            <Text style={{ color: "#A3A3A3", fontSize: 15, marginBottom: 24 }}>
+            <Text style={{ color: "#A39C90", fontSize: 15, marginBottom: 24 }}>
               with {artist.displayName}
             </Text>
           )}
@@ -199,25 +199,25 @@ export default function AppointmentRequestScreen() {
           {/* Selected slot preview */}
           {slot && (
             <View style={{
-              backgroundColor: "#1A1A1A",
+              backgroundColor: "#1C1A18",
               borderRadius: 14,
               borderWidth: 1,
-              borderColor: "#9333ea55",
+              borderColor: "#E8553F55",
               padding: 14,
               marginBottom: 24,
             }}>
-              <Text style={{ color: "#9333ea", fontSize: 11, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>
+              <Text style={{ color: "#F07A66", fontSize: 11, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>
                 Selected Slot
               </Text>
-              <Text style={{ color: "#FAFAFA", fontSize: 16, fontWeight: "700" }}>
+              <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>
                 {format(slot.startTime, "EEEE, MMMM d, yyyy")}
               </Text>
-              <Text style={{ color: "#A3A3A3", fontSize: 13, marginTop: 2 }}>
+              <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 2 }}>
                 {format(slot.startTime, "h:mm a")} – {format(slot.endTime, "h:mm a")}
               </Text>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 }}>
                 <Badge label={SESSION_TYPE_LABELS[slot.sessionType] ?? slot.sessionType} variant="purple" size="sm" />
-                <Text style={{ color: "#A3A3A3", fontSize: 12 }}>
+                <Text style={{ color: "#A39C90", fontSize: 12 }}>
                   📍 {slot.location.city}, {slot.location.country}
                 </Text>
               </View>
@@ -303,7 +303,7 @@ export default function AppointmentRequestScreen() {
           </View>
 
           {/* Reference images */}
-          <Text style={{ color: "#A3A3A3", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 }}>
+          <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 }}>
             Reference Images (optional, max 5)
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 20 }}>
@@ -315,7 +315,7 @@ export default function AppointmentRequestScreen() {
               >
                 <Image
                   source={{ uri }}
-                  style={{ width: 72, height: 72, borderRadius: 10, backgroundColor: "#1A1A1A" }}
+                  style={{ width: 72, height: 72, borderRadius: 10, backgroundColor: "#1C1A18" }}
                   resizeMode="cover"
                 />
                 {/* Remove badge */}
@@ -324,7 +324,7 @@ export default function AppointmentRequestScreen() {
                   backgroundColor: "#ef4444", borderRadius: 10, width: 20, height: 20,
                   alignItems: "center", justifyContent: "center",
                 }}>
-                  <Text style={{ color: "#FAFAFA", fontSize: 12, fontWeight: "800" }}>✕</Text>
+                  <Text style={{ color: "#EDE6DA", fontSize: 12, fontWeight: "800" }}>✕</Text>
                 </View>
               </TouchableOpacity>
             ))}
@@ -333,11 +333,11 @@ export default function AppointmentRequestScreen() {
                 onPress={handleAddReference}
                 style={{
                   width: 72, height: 72, borderRadius: 10,
-                  borderWidth: 1.5, borderStyle: "dashed", borderColor: "#2E2E2E",
+                  borderWidth: 1.5, borderStyle: "dashed", borderColor: "#34302B",
                   alignItems: "center", justifyContent: "center",
                 }}
               >
-                <Text style={{ fontSize: 24, color: "#525252" }}>+</Text>
+                <Text style={{ fontSize: 24, color: "#8A8378" }}>+</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -361,7 +361,7 @@ export default function AppointmentRequestScreen() {
           />
 
           {/* Preferred contact channel */}
-          <Text style={{ color: "#A3A3A3", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 }}>
+          <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 }}>
             Preferred contact method
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 32 }}>
@@ -374,11 +374,11 @@ export default function AppointmentRequestScreen() {
                   paddingVertical: 8,
                   borderRadius: 20,
                   borderWidth: 1.5,
-                  borderColor: preferredChannel === channel ? "#9333ea" : "#2E2E2E",
-                  backgroundColor: preferredChannel === channel ? "#2e1065" : "transparent",
+                  borderColor: preferredChannel === channel ? "#E8553F" : "#34302B",
+                  backgroundColor: preferredChannel === channel ? "#3A1D17" : "transparent",
                 }}
               >
-                <Text style={{ color: preferredChannel === channel ? "#c084fc" : "#A3A3A3", fontSize: 13, fontWeight: "600" }}>
+                <Text style={{ color: preferredChannel === channel ? "#F2A595" : "#A39C90", fontSize: 13, fontWeight: "600" }}>
                   {CHANNEL_LABELS[channel]}
                 </Text>
               </TouchableOpacity>

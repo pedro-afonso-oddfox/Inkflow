@@ -160,12 +160,12 @@ export default function PortfolioScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       {/* Header */}
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16 }}>
         <View>
-          <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800" }}>Portfolio</Text>
-          <Text style={{ color: "#A3A3A3", fontSize: 13 }}>{posts?.length ?? 0} posts</Text>
+          <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>Portfolio</Text>
+          <Text style={{ color: "#A39C90", fontSize: 13 }}>{posts?.length ?? 0} posts</Text>
         </View>
         <Button variant="primary" size="sm" onPress={handlePickMedia}>
           + Upload
@@ -189,17 +189,17 @@ export default function PortfolioScreen() {
           contentContainerStyle={{ paddingBottom: 20 }}
           onEndReached={() => { if (hasNextPage && !isFetchingNextPage) fetchNextPage(); }}
           onEndReachedThreshold={0.4}
-          ListFooterComponent={isFetchingNextPage ? <ActivityIndicator color="#9333ea" style={{ marginVertical: 12 }} /> : null}
+          ListFooterComponent={isFetchingNextPage ? <ActivityIndicator color="#E8553F" style={{ marginVertical: 12 }} /> : null}
           renderItem={({ item: post }) => (
             <TouchableOpacity testID="portfolio-grid-item" style={{ width: THUMB, height: THUMB, padding: 1 }} onPress={() => openPost(post)}>
               <Image
                 source={{ uri: post.thumbnailUrl }}
-                style={{ width: "100%", height: "100%", backgroundColor: "#252525" }}
+                style={{ width: "100%", height: "100%", backgroundColor: "#26231F" }}
                 resizeMode="cover"
               />
               {post.mediaType === "video" && (
                 <View style={{ position: "absolute", top: 6, right: 6, backgroundColor: "rgba(0,0,0,0.6)", borderRadius: 4, padding: 3 }}>
-                  <Text style={{ color: "#FAFAFA", fontSize: 11 }}>▶</Text>
+                  <Text style={{ color: "#EDE6DA", fontSize: 11 }}>▶</Text>
                 </View>
               )}
               {!post.isPublic && (
@@ -209,7 +209,7 @@ export default function PortfolioScreen() {
               )}
               {post.likeCount > 0 && (
                 <View style={{ position: "absolute", bottom: 6, right: 6, flexDirection: "row", alignItems: "center", backgroundColor: "rgba(0,0,0,0.6)", borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 }}>
-                  <Text style={{ color: "#FAFAFA", fontSize: 10 }}>❤️ {post.likeCount}</Text>
+                  <Text style={{ color: "#EDE6DA", fontSize: 10 }}>❤️ {post.likeCount}</Text>
                 </View>
               )}
             </TouchableOpacity>
@@ -229,9 +229,9 @@ export default function PortfolioScreen() {
           }
         }}
       >
-        <View style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+        <View style={{ flex: 1, backgroundColor: "#121110" }}>
           {/* Modal header */}
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, borderBottomWidth: 1, borderBottomColor: "#1A1A1A" }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, borderBottomWidth: 1, borderBottomColor: "#1C1A18" }}>
             <TouchableOpacity
               onPress={() => {
                 if (uploadState.phase !== "uploading") {
@@ -240,16 +240,16 @@ export default function PortfolioScreen() {
                 }
               }}
             >
-              <Text style={{ color: "#9333ea", fontSize: 16 }}>Cancel</Text>
+              <Text style={{ color: "#F07A66", fontSize: 16 }}>Cancel</Text>
             </TouchableOpacity>
-            <Text style={{ color: "#FAFAFA", fontSize: 16, fontWeight: "700" }}>New Post</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>New Post</Text>
             <View style={{ width: 60 }} />
           </View>
 
           <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
             {/* Preview */}
             {uploadState.localUri && (
-              <View style={{ height: 240, backgroundColor: "#1A1A1A", borderRadius: 16, overflow: "hidden", marginBottom: 20 }}>
+              <View style={{ height: 240, backgroundColor: "#1C1A18", borderRadius: 16, overflow: "hidden", marginBottom: 20 }}>
                 <Image
                   source={{ uri: uploadState.localUri }}
                   style={{ width: "100%", height: "100%" }}
@@ -269,7 +269,7 @@ export default function PortfolioScreen() {
                 <ProgressBar
                   progress={uploadState.progress}
                   label="Uploading..."
-                  color="#9333ea"
+                  color="#E8553F"
                 />
               </View>
             )}
@@ -298,19 +298,19 @@ export default function PortfolioScreen() {
               name="caption"
               render={({ field: { onChange, onBlur, value } }) => (
                 <View style={{ marginBottom: 16 }}>
-                  <Text style={{ color: "#A3A3A3", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>
+                  <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>
                     Caption
                   </Text>
-                  <View style={{ backgroundColor: "#1A1A1A", borderRadius: 12, borderWidth: 1, borderColor: errors.caption ? "#ef4444" : "#2E2E2E", padding: 12 }}>
+                  <View style={{ backgroundColor: "#1C1A18", borderRadius: 12, borderWidth: 1, borderColor: errors.caption ? "#ef4444" : "#34302B", padding: 12 }}>
                     <TextInput
                       value={value}
                       onChangeText={onChange}
                       onBlur={onBlur}
                       placeholder="Describe this piece..."
-                      placeholderTextColor="#525252"
+                      placeholderTextColor="#8A8378"
                       multiline
                       numberOfLines={3}
-                      style={{ color: "#FAFAFA", fontSize: 15, minHeight: 70, textAlignVertical: "top" }}
+                      style={{ color: "#EDE6DA", fontSize: 15, minHeight: 70, textAlignVertical: "top" }}
                     />
                   </View>
                   {errors.caption && <Text style={{ color: "#ef4444", fontSize: 12, marginTop: 4 }}>{errors.caption.message}</Text>}
@@ -324,17 +324,17 @@ export default function PortfolioScreen() {
               name="bodyPart"
               render={({ field: { onChange, onBlur, value } }) => (
                 <View style={{ marginBottom: 20 }}>
-                  <Text style={{ color: "#A3A3A3", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>
+                  <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>
                     Body Placement (optional)
                   </Text>
-                  <View style={{ backgroundColor: "#1A1A1A", borderRadius: 12, borderWidth: 1, borderColor: "#2E2E2E", padding: 12 }}>
+                  <View style={{ backgroundColor: "#1C1A18", borderRadius: 12, borderWidth: 1, borderColor: "#34302B", padding: 12 }}>
                     <TextInput
                       value={value}
                       onChangeText={onChange}
                       onBlur={onBlur}
                       placeholder="e.g. Forearm, back, shoulder"
-                      placeholderTextColor="#525252"
-                      style={{ color: "#FAFAFA", fontSize: 15 }}
+                      placeholderTextColor="#8A8378"
+                      style={{ color: "#EDE6DA", fontSize: 15 }}
                     />
                   </View>
                 </View>
@@ -342,7 +342,7 @@ export default function PortfolioScreen() {
             />
 
             {/* Style tags */}
-            <Text style={{ color: "#A3A3A3", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 }}>
+            <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 }}>
               Styles
             </Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
@@ -357,11 +357,11 @@ export default function PortfolioScreen() {
                       paddingVertical: 7,
                       borderRadius: 20,
                       borderWidth: 1.5,
-                      borderColor: selected ? "#9333ea" : "#2E2E2E",
-                      backgroundColor: selected ? "#2e1065" : "transparent",
+                      borderColor: selected ? "#E8553F" : "#34302B",
+                      backgroundColor: selected ? "#3A1D17" : "transparent",
                     }}
                   >
-                    <Text style={{ color: selected ? "#c084fc" : "#A3A3A3", fontSize: 13, fontWeight: "600" }}>
+                    <Text style={{ color: selected ? "#F2A595" : "#A39C90", fontSize: 13, fontWeight: "600" }}>
                       {TATTOO_STYLE_LABELS[style]}
                     </Text>
                   </TouchableOpacity>
@@ -372,8 +372,8 @@ export default function PortfolioScreen() {
             {/* Visibility toggle */}
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 32 }}>
               <View>
-                <Text style={{ color: "#FAFAFA", fontSize: 15 }}>Public Post</Text>
-                <Text style={{ color: "#525252", fontSize: 12 }}>Visible to everyone on your profile</Text>
+                <Text style={{ color: "#EDE6DA", fontSize: 15 }}>Public Post</Text>
+                <Text style={{ color: "#8A8378", fontSize: 12 }}>Visible to everyone on your profile</Text>
               </View>
               <TouchableOpacity
                 onPress={() => setIsPublic((v) => !v)}
@@ -381,7 +381,7 @@ export default function PortfolioScreen() {
                   width: 48,
                   height: 26,
                   borderRadius: 13,
-                  backgroundColor: isPublic ? "#9333ea" : "#2E2E2E",
+                  backgroundColor: isPublic ? "#C8402B" : "#34302B",
                   justifyContent: "center",
                   paddingHorizontal: 2,
                 }}
@@ -390,7 +390,7 @@ export default function PortfolioScreen() {
                   width: 22,
                   height: 22,
                   borderRadius: 11,
-                  backgroundColor: "#FAFAFA",
+                  backgroundColor: "#EDE6DA",
                   alignSelf: isPublic ? "flex-end" : "flex-start",
                 }} />
               </TouchableOpacity>

@@ -119,7 +119,7 @@ export default function ArtistPricingScreen() {
   if (!artist) return null;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
@@ -131,13 +131,13 @@ export default function ArtistPricingScreen() {
           {/* Header */}
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
             <TouchableOpacity onPress={() => router.back()}>
-              <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>
+              <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
             </TouchableOpacity>
-            <Text style={{ color: "#FAFAFA", fontSize: 18, fontWeight: "800" }}>Pricing</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "800" }}>Pricing</Text>
             <View style={{ width: 60 }} />
           </View>
 
-          <Text style={{ color: "#A3A3A3", fontSize: 13, marginBottom: 24, lineHeight: 20 }}>
+          <Text style={{ color: "#A39C90", fontSize: 13, marginBottom: 24, lineHeight: 20 }}>
             Set your price range so clients know what to expect. Shown as "From $X · {currency}" on your public profile.
           </Text>
 
@@ -181,26 +181,26 @@ export default function ArtistPricingScreen() {
 
           {/* Currency picker */}
           <View style={{ marginBottom: 32, marginTop: 4 }}>
-            <Text style={{ color: "#A3A3A3", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
+            <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
               Currency
             </Text>
             <TouchableOpacity
               onPress={() => setShowCurrencyPicker(true)}
               style={{
-                backgroundColor: "#1A1A1A",
+                backgroundColor: "#1C1A18",
                 borderRadius: 12,
                 borderWidth: 1,
-                borderColor: "#2E2E2E",
+                borderColor: "#34302B",
                 padding: 14,
                 flexDirection: "row",
                 justifyContent: "space-between",
                 alignItems: "center",
               }}
             >
-              <Text style={{ color: "#FAFAFA", fontSize: 15 }}>
+              <Text style={{ color: "#EDE6DA", fontSize: 15 }}>
                 {CURRENCIES.find((c) => c.code === currency)?.label ?? currency}
               </Text>
-              <Text style={{ color: "#525252", fontSize: 18 }}>›</Text>
+              <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
             </TouchableOpacity>
           </View>
 
@@ -217,11 +217,11 @@ export default function ArtistPricingScreen() {
         presentationStyle="pageSheet"
         onRequestClose={() => setShowCurrencyPicker(false)}
       >
-        <View style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, borderBottomWidth: 1, borderBottomColor: "#1A1A1A" }}>
-            <Text style={{ color: "#FAFAFA", fontSize: 16, fontWeight: "700" }}>Select Currency</Text>
+        <View style={{ flex: 1, backgroundColor: "#121110" }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, borderBottomWidth: 1, borderBottomColor: "#1C1A18" }}>
+            <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>Select Currency</Text>
             <TouchableOpacity onPress={() => setShowCurrencyPicker(false)}>
-              <Text style={{ color: "#9333ea", fontSize: 16 }}>Done</Text>
+              <Text style={{ color: "#F07A66", fontSize: 16 }}>Done</Text>
             </TouchableOpacity>
           </View>
           <FlatList
@@ -239,12 +239,12 @@ export default function ArtistPricingScreen() {
                   alignItems: "center",
                   padding: 16,
                   borderBottomWidth: 1,
-                  borderBottomColor: "#1A1A1A",
+                  borderBottomColor: "#1C1A18",
                 }}
               >
-                <Text style={{ color: "#FAFAFA", fontSize: 15 }}>{item.label}</Text>
+                <Text style={{ color: "#EDE6DA", fontSize: 15 }}>{item.label}</Text>
                 {currency === item.code && (
-                  <Text style={{ color: "#9333ea", fontSize: 18 }}>✓</Text>
+                  <Text style={{ color: "#F07A66", fontSize: 18 }}>✓</Text>
                 )}
               </TouchableOpacity>
             )}
