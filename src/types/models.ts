@@ -123,6 +123,8 @@ export interface PortfolioPost {
   caption: string;
   styles: TattooStyle[];
   bodyPart: string | null;
+  /** Body map zone (concept A). Older posts lack it; it's guessed from bodyPart. */
+  bodyZone?: "head" | "arm" | "torso" | "leg" | "foot" | null;
   sessionDurationHours: number | null;
   isPublic: boolean;
   likeCount: number;

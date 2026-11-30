@@ -258,5 +258,24 @@
     "dotwork": "Dotwork",
     "new_school": "New school",
     "ornamental": "Ornamental"
+  },
+  "bodyMap": {
+    "title": "Onde vai\nficar?",
+    "subtitle": "Escolhe uma prova no corpo.",
+    "tape": "ZONA DE TATUAGEM · NÃO ULTRAPASSAR · ZONA DE TATUAGEM",
+    "evidence": "Prova {{label}} · {{zone}}",
+    "count_one": "{{count}} trabalho",
+    "count_other": "{{count}} trabalhos",
+    "zones": {
+      "head": "cabeça e pescoço",
+      "arm": "braço e mão",
+      "torso": "peito, costas e costelas",
+      "leg": "perna",
+      "foot": "tornozelo e pé"
+    },
+    "empty": "Ainda não há trabalhos aqui. Os artistas indicam a zona quando publicam.",
+    "seeAll": "Ver artistas",
+    "openMap": "Onde vai ficar?",
+    "openMapSub": "Procura trabalhos por zona do corpo"
   }
 }
