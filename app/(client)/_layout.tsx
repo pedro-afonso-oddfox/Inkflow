@@ -20,6 +20,7 @@ export default function ClientLayout() {
       <Tabs.Screen name="messages/index" options={{ title: "Messages", tabBarIcon: ({ focused, color }) => <TabIcon name="message-circle" color={color} focused={focused} /> }} />
       <Tabs.Screen name="profile/index" options={{ title: "Profile", tabBarIcon: ({ focused, color }) => <TabIcon name="user" color={color} focused={focused} /> }} />
       <Tabs.Screen name="loyalty/index" options={{ href: null }} />
+      <Tabs.Screen name="arrivals/index" options={{ href: null }} />
       <Tabs.Screen name="healing/[appointmentId]" options={{ href: null }} />
       <Tabs.Screen name="messages/[conversationId]" options={{ href: null }} />
       <Tabs.Screen name="appointments/[appointmentId]/index" options={{ href: null }} />

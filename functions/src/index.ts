@@ -13,7 +13,7 @@ import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
-import { onDocumentUpdated, onDocumentCreated } from "firebase-functions/v2/firestore";
+import { onDocumentUpdated, onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
 import { defineSecret, defineInt } from "firebase-functions/params";
 import * as functionsV1 from "firebase-functions/v1";
 import { getStorage } from "firebase-admin/storage";
@@ -1132,6 +1132,53 @@ async function settleFlashClaim(
   }
   return won;
 }
+
+// ─── Arrivals board alerts ────────────────────────────────────────────────────
+
+function normaliseCity(city: string): string {
+  return city.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
+}
+
+/**
+ * When a trip becomes public, push a notification to clients who asked to
+ * hear when an artist of one of this artist's styles comes to that city
+ * (arrivalAlerts, set from the arrivals board).
+ */
+export const onTripPublished = onDocumentWritten("trips/{tripId}", async (event) => {
+  const before = event.data?.before?.data();
+  const after = event.data?.after?.data();
+  if (!after?.isPublic || before?.isPublic) return; // only on becoming public
+
+  const db = getFirestore();
+  const artist = (await db.collection("users").doc(after.artistId).get()).data();
+  const styles: string[] = (artist?.styles ?? []).slice(0, 10);
+  if (!artist || styles.length === 0) return;
+
+  const key = normaliseCity(String(after.destinationCity ?? ""));
+  const alerts = await db
+    .collection("arrivalAlerts")
+    .where("cityKey", "==", key)
+    .where("style", "in", styles)
+    .get();
+  const clientIds = [...new Set(alerts.docs.map((d) => d.data().clientId as string))];
+
+  const start: Date = after.startDate?.toDate?.() ?? new Date(after.startDate);
+  for (const clientId of clientIds) {
+    const { tokens, prefs } = await getUserPushData(clientId);
+    if (tokens.length === 0 || prefs.arrivals === false) continue;
+    const pt = String((await db.collection("users").doc(clientId).get()).data()?.preferences?.language ?? "")
+      .startsWith("pt");
+    const date = start.toLocaleDateString(pt ? "pt-PT" : "en-GB", { day: "numeric", month: "short" });
+    await sendExpoPush(
+      tokens,
+      pt ? `Chegada: ${artist.displayName}` : `Arriving: ${artist.displayName}`,
+      pt
+        ? `Vem a ${after.destinationCity} a ${date}. Reserva antes que esgote.`
+        : `Coming to ${after.destinationCity} on ${date}. Book before it fills up.`,
+      { type: "arrival", tripId: event.params.tripId, artistId: after.artistId }
+    );
+  }
+});
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
