@@ -4,9 +4,9 @@
  * The home screen for artists. Shows:
  * - Personalized greeting with level progress
  * - Pending appointment requests (needs attention!)
- * - Upcoming confirmed appointments
- * - Quick action buttons
- * - Streak & gamification summary
+ * - The next seven days as a page of a studio booking book: sessions inked
+ *   in, open slots pencilled, today in red
+ * - Requests waiting, sessions further ahead, quick actions
  */
 
 import React from "react";
@@ -19,11 +19,21 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { Avatar, Card, Badge, Button } from "@components/ui";
-import { SlotCard } from "@components/artist/SlotCard";
+import { Avatar } from "@components/ui";
+import Feather from "@expo/vector-icons/Feather";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
-import { useAppointmentRequests } from "@hooks/useSlots";
-import { AppointmentStatus } from "@/types/models";
+import { useAppointmentRequests, useArtistSlots } from "@hooks/useSlots";
+import { AppointmentStatus, SlotStatus } from "@/types/models";
+import { buildWeek, laterSessions, AgendaSession, AgendaFree } from "@utils/agenda";
+import { isoWeek } from "@utils/flash";
+import { fonts } from "@theme";
+
+const PAPER = "#EDE6DA";
+const INK = "#121110";
+const MUTED = "#5E574E";
+const RED_ON_PAPER = "#B83A27";
+/** Width of the red-ruled margin that holds the day. */
+const MARGIN = 58;
 import { LEVEL_TITLES } from "@utils/constants";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
@@ -46,7 +56,6 @@ export default function ArtistDashboard() {
   const levelTitle = LEVEL_TITLES[level]
     ? t(`artistHome.levelTitles.${level}`)
     : t("artistHome.levelFallback");
-  const streak = artist?.gamification.streaks.postingStreak ?? 0;
   const hour = new Date().getHours();
   const greeting =
     hour < 12
@@ -54,6 +63,23 @@ export default function ArtistDashboard() {
       : hour < 18
         ? t("artistHome.greetingAfternoon")
         : t("artistHome.greetingEvening");
+
+  // ── Booking book: sessions with a date, and open slots, for the next 7 days ──
+  const { data: slots } = useArtistSlots(artist?.id);
+  const now = new Date();
+  const slotById = new Map((slots ?? []).map((sl) => [sl.id, sl]));
+  const sessions: AgendaSession[] = upcoming.flatMap((r) => {
+    const sl = r.slotId ? slotById.get(r.slotId) : undefined;
+    return sl ? [{ id: r.id, start: sl.startTime, end: sl.endTime, client: r.clientName, title: r.tattooDescription, paid: !!r.depositPaid }] : [];
+  });
+  const free: AgendaFree[] = (slots ?? [])
+    .filter((sl) => sl.status === SlotStatus.AVAILABLE && sl.startTime > now)
+    .map((sl) => ({ id: sl.id, start: sl.startTime, end: sl.endTime }));
+  const week = buildWeek(now, sessions, free);
+  const later = laterSessions(now, sessions).slice(0, 3);
+  const weekSessions = week.reduce((n, d) => n + d.sessions.length, 0);
+  const weekFree = week.reduce((n, d) => n + d.free.length, 0);
+  const loc = dateLocale();
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
@@ -65,167 +91,127 @@ export default function ArtistDashboard() {
       >
         {/* Header */}
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16, paddingBottom: 8 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, flex: 1 }}>
             <TouchableOpacity onPress={() => router.push("/(artist)/settings")}>
               <Avatar uri={artist?.avatarUrl} name={artist?.displayName ?? "A"} size="md" />
             </TouchableOpacity>
-            <View>
-              <Text style={{ color: "#A39C90", fontSize: 13 }}>{greeting} 👋</Text>
-              <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "800" }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: "#A39C90", fontSize: 13 }}>{greeting} · {levelTitle}</Text>
+              <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "800" }} numberOfLines={1}>
                 {artist?.displayName}
               </Text>
             </View>
           </View>
           <TouchableOpacity
             onPress={() => router.push("/(artist)/badges")}
+            accessibilityRole="button"
+            accessibilityLabel={t("artistNav.menu.badges")}
             style={{ backgroundColor: "#1C1A18", borderRadius: 12, padding: 10, borderWidth: 1, borderColor: "#34302B" }}
           >
-            <Text style={{ fontSize: 20 }}>🏆</Text>
+            <Feather name="award" size={20} color="#F2CF7A" />
           </TouchableOpacity>
         </View>
 
-        {/* Stats row */}
-        <View style={{ flexDirection: "row", paddingHorizontal: 16, gap: 10, paddingVertical: 12 }}>
-          {[
-            { emoji: "⏳", value: pending.length, label: t("artistHome.statPending"), color: "#f59e0b" },
-            { emoji: "✅", value: upcoming.length, label: t("artistHome.statConfirmed"), color: "#10b981" },
-            { emoji: "🔥", value: streak, label: t("artistHome.statStreak"), color: "#f97316" },
-            { emoji: "⭐", value: artist?.gamification.level ?? 1, label: levelTitle, color: "#F07A66" },
-          ].map((stat) => (
-            <View
-              key={stat.label}
-              style={{
-                flex: 1,
-                backgroundColor: "#1C1A18",
-                borderRadius: 14,
-                padding: 14,
-                borderWidth: 1,
-                borderColor: "#34302B",
-                alignItems: "center",
-              }}
-            >
-              <Text style={{ fontSize: 22, marginBottom: 4 }}>{stat.emoji}</Text>
-              <Text style={{ color: stat.color, fontSize: 22, fontWeight: "800" }}>
-                {stat.value}
-              </Text>
-              <Text style={{ color: "#A39C90", fontSize: 11, marginTop: 2 }}>{stat.label}</Text>
+        {/* Requests waiting */}
+        {pending.length > 0 && (
+          <TouchableOpacity
+            onPress={() => router.push("/(artist)/appointments")}
+            accessibilityRole="button"
+            style={{ marginHorizontal: 16, marginTop: 8, flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1.5, borderColor: "#E8553F", borderRadius: 10, padding: 14 }}
+          >
+            <Feather name="bell" size={18} color="#F07A66" />
+            <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700", flex: 1 }}>
+              {t("agenda.requests", { count: pending.length })}
+            </Text>
+            <Feather name="chevron-right" size={18} color="#F07A66" />
+          </TouchableOpacity>
+        )}
+
+        {/* The booking book page */}
+        <View style={{ marginHorizontal: 16, marginTop: 16, backgroundColor: PAPER, borderRadius: 4, overflow: "hidden" }}>
+          <View style={{ position: "absolute", top: 0, bottom: 0, left: MARGIN, width: 1.5, backgroundColor: "#D9826F" }} />
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", paddingLeft: MARGIN + 12, paddingRight: 14, paddingTop: 14, paddingBottom: 10, borderBottomWidth: 2, borderColor: INK }}>
+            <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 30, color: INK, textTransform: "uppercase" }}>
+              {t("agenda.week", { week: isoWeek(now).week })}
+            </Text>
+            <Text style={{ fontSize: 13, color: MUTED }}>
+              {format(week[0].date, "d MMM", { locale: loc })} – {format(week[6].date, "d MMM", { locale: loc })}
+            </Text>
+          </View>
+          {week.map((day) => (
+            <View key={day.date.toISOString()} style={{ flexDirection: "row", minHeight: 58, borderBottomWidth: 1, borderColor: "#C9BFAF" }}>
+              <View style={{ width: MARGIN, alignItems: "center", justifyContent: "center", paddingVertical: 6 }}>
+                <Text style={{ fontFamily: fonts.displayBold, fontSize: 13, color: day.isToday ? RED_ON_PAPER : MUTED, textTransform: "uppercase" }}>
+                  {format(day.date, "EEE", { locale: loc }).replace(/\./g, "")}
+                </Text>
+                <Text style={{ fontFamily: fonts.display, fontSize: 24, lineHeight: 26, color: day.isToday ? RED_ON_PAPER : INK }}>
+                  {format(day.date, "d")}
+                </Text>
+              </View>
+              <View style={{ flex: 1, paddingLeft: 12, paddingRight: 10, paddingVertical: 8, gap: 6, justifyContent: "center" }}>
+                {day.sessions.map((sess) => (
+                  <TouchableOpacity key={sess.id} onPress={() => router.push(`/(artist)/appointments/${sess.id}` as any)} accessibilityRole="button" style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
+                    <Text style={{ fontSize: 14, fontWeight: "800", color: INK, width: 44 }}>{format(sess.start, "HH:mm")}</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 14, fontWeight: "700", color: INK }} numberOfLines={1}>{sess.client}</Text>
+                      <Text style={{ fontSize: 12, color: MUTED }} numberOfLines={1}>
+                        {sess.title}{sess.paid ? ` · ${t("agenda.paid")}` : ""}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+                {day.free.length > 0 && (
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                    {day.free.map((f) => (
+                      <View key={f.id} accessibilityLabel={t("agenda.freeA11y", { time: format(f.start, "HH:mm") })} style={{ borderWidth: 1, borderStyle: "dashed", borderColor: "#9A9083", borderRadius: 3, paddingHorizontal: 7, paddingVertical: 2 }}>
+                        <Text style={{ fontSize: 12, color: MUTED }}>{t("agenda.free")} {format(f.start, "HH:mm")}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </View>
             </View>
           ))}
         </View>
+        <Text style={{ color: "#A39C90", fontSize: 13, marginHorizontal: 16, marginTop: 10 }}>
+          {weekSessions === 0 && weekFree === 0
+            ? t("agenda.emptyWeek")
+            : `${t("agenda.sessions", { count: weekSessions })} · ${t("agenda.freeSlots", { count: weekFree })}`}
+        </Text>
 
-        {/* Quick actions */}
-        <View style={{ paddingHorizontal: 16, marginBottom: 20 }}>
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <TouchableOpacity
-              onPress={() => router.push("/(artist)/slots/new")}
-              style={{ flex: 1, backgroundColor: "#C8402B", borderRadius: 14, padding: 16, alignItems: "center" }}
-            >
-              <Text style={{ fontSize: 24, marginBottom: 4 }}>📅</Text>
-              <Text style={{ color: "#EDE6DA", fontSize: 13, fontWeight: "700" }}>{t("artistHome.newSlot")}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => router.push("/(artist)/trips")}
-              style={{ flex: 1, backgroundColor: "#1C1A18", borderRadius: 14, padding: 16, alignItems: "center", borderWidth: 1, borderColor: "#34302B" }}
-            >
-              <Text style={{ fontSize: 24, marginBottom: 4 }}>✈️</Text>
-              <Text style={{ color: "#EDE6DA", fontSize: 13, fontWeight: "700" }}>{t("artistHome.myTrips")}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => router.push("/(artist)/portfolio")}
-              style={{ flex: 1, backgroundColor: "#1C1A18", borderRadius: 14, padding: 16, alignItems: "center", borderWidth: 1, borderColor: "#34302B" }}
-            >
-              <Text style={{ fontSize: 24, marginBottom: 4 }}>🖼️</Text>
-              <Text style={{ color: "#EDE6DA", fontSize: 13, fontWeight: "700" }}>{t("artistHome.portfolio")}</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Pending requests */}
-        {pending.length > 0 && (
-          <View style={{ marginBottom: 24 }}>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 16, marginBottom: 12 }}>
-              <Text style={{ color: "#EDE6DA", fontSize: 17, fontWeight: "700" }}>
-                🔔 {t("artistHome.needsAttention")}
-              </Text>
-              <Badge label={`${pending.length}`} variant="warning" size="sm" />
-            </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
-              {pending.map((req) => (
-                <TouchableOpacity
-                  key={req.id}
-                  onPress={() => router.push("/(artist)/slots")}
-                  style={{
-                    width: 240,
-                    backgroundColor: "#1C1A18",
-                    borderRadius: 14,
-                    padding: 14,
-                    borderWidth: 1,
-                    borderColor: "#f59e0b",
-                  }}
-                >
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 10 }}>
-                    <Avatar uri={req.clientAvatarUrl} name={req.clientName} size="sm" />
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ color: "#EDE6DA", fontSize: 14, fontWeight: "700" }} numberOfLines={1}>
-                        {req.clientName}
-                      </Text>
-                      <Text style={{ color: "#A39C90", fontSize: 11 }}>
-                        {format(req.createdAt, "d MMM, p", { locale: dateLocale() })}
-                      </Text>
-                    </View>
-                  </View>
-                  <Text style={{ color: "#A39C90", fontSize: 12, lineHeight: 18 }} numberOfLines={2}>
-                    {req.tattooDescription}
-                  </Text>
-                  <View style={{ marginTop: 8 }}>
-                    <Badge label={t("artistHome.awaitingResponse")} variant="warning" size="sm" dot />
-                  </View>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
+        {/* Further ahead */}
+        {later.length > 0 && (
+          <View style={{ marginHorizontal: 16, marginTop: 22 }}>
+            <Text style={{ fontFamily: fonts.display, fontSize: 22, color: "#EDE6DA", textTransform: "uppercase", marginBottom: 6 }}>{t("agenda.later")}</Text>
+            {later.map((sess) => (
+              <TouchableOpacity key={sess.id} onPress={() => router.push(`/(artist)/appointments/${sess.id}` as any)} style={{ flexDirection: "row", gap: 12, alignItems: "center", paddingVertical: 10, borderBottomWidth: 1, borderColor: "#26231F" }}>
+                <Text style={{ fontFamily: fonts.display, fontSize: 20, color: "#F07A66", width: 70, textTransform: "uppercase" }}>{format(sess.start, "d MMM", { locale: loc }).replace(/\./g, "")}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: "#EDE6DA", fontSize: 14, fontWeight: "700" }} numberOfLines={1}>{sess.client}</Text>
+                  <Text style={{ color: "#A39C90", fontSize: 12 }} numberOfLines={1}>{format(sess.start, "HH:mm")} · {sess.title}</Text>
+                </View>
+              </TouchableOpacity>
+            ))}
           </View>
         )}
 
-        {/* Upcoming appointments */}
-        <View style={{ paddingHorizontal: 16 }}>
-          <Text style={{ color: "#EDE6DA", fontSize: 17, fontWeight: "700", marginBottom: 12 }}>
-            📅 {t("artistHome.upcomingSessions")}
-          </Text>
-          {upcoming.length === 0 ? (
-            <Card>
-              <View style={{ alignItems: "center", paddingVertical: 20 }}>
-                <Text style={{ fontSize: 32, marginBottom: 8 }}>😴</Text>
-                <Text style={{ color: "#A39C90", textAlign: "center" }}>
-                  {t("artistHome.emptyUpcoming")}
-                </Text>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onPress={() => router.push("/(artist)/slots/new")}
-                  style={{ marginTop: 16 }}
-                >
-                  {t("artistHome.addSlot")}
-                </Button>
-              </View>
-            </Card>
-          ) : (
-            upcoming.slice(0, 5).map((req) => (
-              <Card key={req.id} onPress={() => router.push(`/(artist)/appointments/${req.id}` as any)}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                  <Avatar uri={req.clientAvatarUrl} name={req.clientName} size="md" />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>
-                      {req.clientName}
-                    </Text>
-                    <Text style={{ color: "#A39C90", fontSize: 12 }} numberOfLines={1}>
-                      {req.tattooDescription}
-                    </Text>
-                  </View>
-                  <Badge label={t("artistHome.statConfirmed")} variant="success" size="sm" />
-                </View>
-              </Card>
-            ))
-          )}
+        {/* Quick actions */}
+        <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 22 }}>
+          {[
+            { icon: "plus-square" as const, label: t("artistHome.newSlot"), to: "/(artist)/slots/new", primary: true },
+            { icon: "navigation" as const, label: t("artistHome.myTrips"), to: "/(artist)/trips", primary: false },
+            { icon: "image" as const, label: t("artistHome.portfolio"), to: "/(artist)/portfolio", primary: false },
+          ].map((a) => (
+            <TouchableOpacity
+              key={a.to}
+              onPress={() => router.push(a.to as any)}
+              accessibilityRole="button"
+              style={{ flex: 1, borderRadius: 10, paddingVertical: 14, alignItems: "center", gap: 6, backgroundColor: a.primary ? "#E8553F" : "#1C1A18", borderWidth: a.primary ? 0 : 1, borderColor: "#34302B" }}
+            >
+              <Feather name={a.icon} size={20} color={a.primary ? INK : "#EDE6DA"} />
+              <Text style={{ color: a.primary ? INK : "#EDE6DA", fontSize: 13, fontWeight: "700" }}>{a.label}</Text>
+            </TouchableOpacity>
+          ))}
         </View>
       </ScrollView>
     </SafeAreaView>

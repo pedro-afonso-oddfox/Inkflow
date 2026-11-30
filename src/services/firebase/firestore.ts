@@ -15,6 +15,7 @@
  * - Query: a filtered/sorted collection read
  */
 
+import i18n from "@config/i18n";
 import {
   collection,
   doc,
@@ -564,7 +565,12 @@ export async function sendMessage(
 
   // Update conversation's lastMessage for the inbox preview
   await updateDoc(doc(db, "conversations", conversationId), {
-    lastMessage: message.content || "📷 Photo",
+    lastMessage:
+      message.kind === "sketch"
+        ? i18n.t("sketch.preview", { version: message.sketchVersion })
+        : message.kind === "sketch_approval"
+        ? i18n.t("sketch.approvedPreview", { version: message.sketchVersion })
+        : message.content || "📷 Photo",
     lastMessageAt: serverTimestamp(),
     // Increment unread count for the OTHER party
     ...(message.senderRole === "artist"

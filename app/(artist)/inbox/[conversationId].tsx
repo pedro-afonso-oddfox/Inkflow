@@ -6,7 +6,7 @@
  * appear at the bottom. We also auto-scroll to bottom on new messages.
  */
 
-import React, { useState, useRef, useEffect, memo, useCallback } from "react";
+import React, { useState, useRef, useEffect, memo, useCallback, useMemo } from "react";
 import { useUIStore } from "@stores/uiStore";
 import {
   View, Text, FlatList, TextInput, TouchableOpacity,
@@ -23,6 +23,9 @@ import { ImageMessage } from "@components/messaging/ImageMessage";
 import { STORAGE_PATHS } from "@utils/constants";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Feather from "@expo/vector-icons/Feather";
+import { sketchState, sketchStatus } from "@utils/sketches";
+import { SketchCard, SketchApprovalLine } from "@components/messaging/SketchCard";
 import { dateLocale } from "@utils/dateLocale";
 
 // ─── Memoized message bubble ──────────────────────────────────────────────────
@@ -112,6 +115,8 @@ export default function ConversationScreen() {
     (m) => !confirmedContents.has(m.senderId + m.content)
   );
   const displayMessages = [...messages, ...pendingOptimistic];
+  const sketches = useMemo(() => sketchState(messages), [messages]);
+  const versionById = useMemo(() => new Map(messages.filter((m) => m.kind === "sketch").map((m) => [m.id, m.sketchVersion ?? 0])), [messages]);
 
   useEffect(() => {
     if (displayMessages.length > 0) {
@@ -182,6 +187,37 @@ export default function ConversationScreen() {
     );
   }, [text, artist, conversationId, sendMutation, t]);
 
+  // Send a photo as the next numbered sketch; typed text goes along as the note
+  const handleSendSketch = useCallback(async () => {
+    if (!artist || !conversationId) return;
+    const asset = await pickMedia("images");
+    if (!asset) return;
+    const ext = asset.uri.split(".").pop() ?? "jpg";
+    const storagePath = STORAGE_PATHS.messages(conversationId, `sketch-${Date.now()}.${ext}`);
+    const note = text.trim();
+    try {
+      const url = await uploadToStorage(asset.uri, storagePath, "image/jpeg");
+      setText("");
+      sendMutation.mutate({
+        conversationId,
+        message: {
+          conversationId,
+          senderId: artist.id,
+          senderRole: UserRole.ARTIST,
+          content: note,
+          mediaUrls: [url],
+          channel: MessagingChannel.IN_APP,
+          externalMessageId: null,
+          isRead: false,
+          kind: "sketch",
+          sketchVersion: sketches.nextVersion,
+        },
+      });
+    } catch {
+      Alert.alert(t("artistInbox.uploadFailedTitle"), t("artistInbox.uploadFailedBody"));
+    }
+  }, [artist, conversationId, pickMedia, uploadToStorage, sendMutation, text, sketches.nextVersion, t]);
+
   const handlePickImage = useCallback(async () => {
     if (!artist || !conversationId) return;
     const asset = await pickMedia("images");
@@ -236,16 +272,29 @@ export default function ConversationScreen() {
           removeClippedSubviews
           maxToRenderPerBatch={10}
           windowSize={7}
-          renderItem={({ item }) => (
-            <MessageBubble
-              msg={item}
-              senderId={artist?.id ?? ""}
-              isSeen={item.id === lastSeenMsgId}
-            />
-          )}
+          renderItem={({ item }) =>
+            item.kind === "sketch" ? (
+              <SketchCard
+                version={item.sketchVersion ?? 0}
+                imageUrl={item.mediaUrls[0] ?? null}
+                note={item.content}
+                sentAt={item.sentAt ?? null}
+                status={sketchStatus(item.id, sketches)}
+                viewer="artist"
+                              />
+            ) : item.kind === "sketch_approval" ? (
+              <SketchApprovalLine name={(conversation?.clientName ?? "")} version={versionById.get(item.approvesMessageId ?? "") ?? item.sketchVersion ?? 0} />
+            ) : (
+              <MessageBubble
+                msg={item}
+                senderId={artist?.id ?? ""}
+                isSeen={item.id === lastSeenMsgId}
+              />
+            )
+          }
           ListEmptyComponent={
             <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 80 }}>
-              <Text style={{ fontSize: 40, marginBottom: 12 }}>💬</Text>
+              <Feather name="message-circle" size={36} color="#5E574E" style={{ marginBottom: 12 }} />
               <Text style={{ color: "#A39C90", textAlign: "center" }}>
                 {t("artistInbox.emptyThread")}
               </Text>
@@ -277,8 +326,20 @@ export default function ConversationScreen() {
             {isUploading ? (
               <ActivityIndicator size="small" color="#E8553F" />
             ) : (
-              <Text style={{ fontSize: 20 }}>📷</Text>
+              <Feather name="camera" size={19} color="#EDE6DA" />
             )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            testID="artist-sketch-button"
+            onPress={handleSendSketch}
+            disabled={isUploading}
+            accessibilityRole="button"
+            accessibilityLabel={t("sketch.sendA11y", { version: sketches.nextVersion })}
+            style={{ height: 44, paddingHorizontal: 10, borderRadius: 22, backgroundColor: "#EDE6DA", alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 4 }}
+          >
+            <Feather name="pen-tool" size={15} color="#121110" />
+            <Text style={{ color: "#121110", fontSize: 13, fontWeight: "800" }}>v{sketches.nextVersion}</Text>
           </TouchableOpacity>
 
           <View style={{ flex: 1, backgroundColor: "#1C1A18", borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderColor: "#34302B", minHeight: 44 }}>
@@ -307,7 +368,7 @@ export default function ConversationScreen() {
               justifyContent: "center",
             }}
           >
-            <Text style={{ fontSize: 18 }}>↑</Text>
+            <Feather name="arrow-up" size={20} color="#EDE6DA" />
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>

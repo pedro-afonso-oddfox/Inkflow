@@ -335,7 +335,20 @@ export interface Message {
   isRead: boolean;
   sentAt: Date;
   deliveredAt: Date | null;
+  /** Older messages have no kind: they are plain text/photo messages. */
+  kind?: MessageKind;
+  /** kind "sketch": 1, 2, 3… numbered per conversation by the artist's app. */
+  sketchVersion?: number;
+  /** kind "sketch_approval": the sketch message the client approved. */
+  approvesMessageId?: string;
 }
+
+/**
+ * text: normal message. sketch: a design draft sent by the artist (image in
+ * mediaUrls[0], note in content). sketch_approval: the client approving one
+ * version. Messages are immutable, so approval is its own message.
+ */
+export type MessageKind = "text" | "sketch" | "sketch_approval";
 
 // ─── Integrations ─────────────────────────────────────────────────────────────
 
