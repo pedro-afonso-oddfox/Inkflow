@@ -39,6 +39,8 @@ import { CHANNEL_LABELS, CHANNEL_COLORS, STORAGE_PATHS } from "@utils/constants"
 import { ClientMediaItem } from "@/types/models";
 import { nanoid } from "@/utils/nanoid";
 import { format } from "date-fns";
+import { useTranslation } from "react-i18next";
+import { dateLocale } from "@utils/dateLocale";
 import { formatMoney } from "@utils/money";
 
 const MEDIA_TYPES: Array<ClientMediaItem["type"]> = ["before", "after", "healed", "reference", "design"];
@@ -54,6 +56,7 @@ const MEDIA_TYPE_COLORS: Record<ClientMediaItem["type"], string> = {
 export default function ClientDetailScreen() {
   const { clientId } = useLocalSearchParams<{ clientId: string }>();
   const artist = useAuthStore(selectArtistProfile);
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { pickMedia, uploadToStorage } = useMediaUpload();
 
@@ -118,7 +121,7 @@ export default function ClientDetailScreen() {
       await addMediaMutation.mutateAsync(mediaItem);
     } catch {
       setIsAddingMedia(false);
-      Alert.alert("Upload failed", "Could not upload the photo. Please try again.");
+      Alert.alert(t("artistClients.uploadFailedTitle"), t("artistClients.uploadFailedBody"));
     }
   };
 
@@ -126,7 +129,7 @@ export default function ClientDetailScreen() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ color: "#A39C90" }}>Loading client record...</Text>
+          <Text style={{ color: "#A39C90" }}>{t("artistClients.loadingRecord")}</Text>
         </View>
       </SafeAreaView>
     );
@@ -136,7 +139,7 @@ export default function ClientDetailScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 20 }}>
-          <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
+          <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
         </TouchableOpacity>
 
         {/* Client header */}
@@ -161,8 +164,8 @@ export default function ClientDetailScreen() {
         {/* Stats */}
         <View style={{ flexDirection: "row", gap: 10, marginBottom: 24 }}>
           {[
-            { label: "Sessions", value: record.totalSessions },
-            { label: "Total Spend", value: formatMoney(record.totalSpend ?? 0, artist?.currency) },
+            { label: t("artistClients.sessions"), value: record.totalSessions },
+            { label: t("artistClients.totalSpend"), value: formatMoney(record.totalSpend ?? 0, artist?.currency) },
           ].map((stat) => (
             <Card key={stat.label} style={{ flex: 1, alignItems: "center" as any }}>
               <Text style={{ color: "#F07A66", fontSize: 20, fontWeight: "800" }}>
@@ -175,7 +178,7 @@ export default function ClientDetailScreen() {
 
         {/* Contact actions */}
         <Text style={{ color: "#A39C90", fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
-          Contact
+          {t("artistClients.contact")}
         </Text>
         <View style={{ flexDirection: "row", gap: 10, marginBottom: 24 }}>
           <Button
@@ -184,7 +187,7 @@ export default function ClientDetailScreen() {
             style={{ flex: 1 }}
             onPress={() => Linking.openURL(`mailto:${record.clientEmail}`)}
           >
-            📧 Email
+            📧 {t("artistClients.email")}
           </Button>
           {record.clientPhone && (
             <Button
@@ -202,28 +205,28 @@ export default function ClientDetailScreen() {
             style={{ flex: 1 }}
             onPress={() => router.push("/(artist)/inbox/index")}
           >
-            ✉️ Inbox
+            ✉️ {t("artistClients.inbox")}
           </Button>
         </View>
 
         {/* Private notes */}
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
           <Text style={{ color: "#A39C90", fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5 }}>
-            Private Notes
+            {t("artistClients.privateNotes")}
           </Text>
           {!isEditingNotes ? (
             <TouchableOpacity onPress={() => { setNotesValue(record.notes ?? ""); setIsEditingNotes(true); }}>
-              <Text style={{ color: "#F07A66", fontSize: 13 }}>Edit</Text>
+              <Text style={{ color: "#F07A66", fontSize: 13 }}>{t("common.edit")}</Text>
             </TouchableOpacity>
           ) : (
             <View style={{ flexDirection: "row", gap: 12 }}>
               <TouchableOpacity onPress={() => setIsEditingNotes(false)}>
-                <Text style={{ color: "#8A8378", fontSize: 13 }}>Cancel</Text>
+                <Text style={{ color: "#8A8378", fontSize: 13 }}>{t("common.cancel")}</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => saveNotesMutation.mutate()} disabled={saveNotesMutation.isPending}>
                 {saveNotesMutation.isPending
                   ? <ActivityIndicator size="small" color="#E8553F" />
-                  : <Text style={{ color: "#F07A66", fontSize: 13, fontWeight: "700" }}>Save</Text>
+                  : <Text style={{ color: "#F07A66", fontSize: 13, fontWeight: "700" }}>{t("common.save")}</Text>
                 }
               </TouchableOpacity>
             </View>
@@ -235,7 +238,7 @@ export default function ClientDetailScreen() {
             <TextInput
               value={notesValue}
               onChangeText={setNotesValue}
-              placeholder="Add notes about this client's preferences, ideas, or history..."
+              placeholder={t("artistClients.notesPlaceholder")}
               placeholderTextColor="#8A8378"
               multiline
               autoFocus
@@ -246,7 +249,7 @@ export default function ClientDetailScreen() {
             />
           ) : (
             <Text style={{ color: record.notes ? "#EDE6DA" : "#8A8378", fontSize: 14, lineHeight: 22 }}>
-              {record.notes || "No notes yet. Tap Edit to add notes about this client's preferences, ideas, or history."}
+              {record.notes || t("artistClients.notesEmpty")}
             </Text>
           )}
         </Card>
@@ -255,7 +258,7 @@ export default function ClientDetailScreen() {
         {record.healthNotes ? (
           <>
             <Text style={{ color: "#A39C90", fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
-              ⚕️ Health Notes
+              ⚕️ {t("artistClients.healthNotes")}
             </Text>
             <Card style={{ marginBottom: 24, borderColor: "#f59e0b33" }}>
               <Text style={{ color: "#f59e0b", fontSize: 14, lineHeight: 22 }}>
@@ -268,7 +271,7 @@ export default function ClientDetailScreen() {
         {/* Media archive */}
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
           <Text style={{ color: "#A39C90", fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5 }}>
-            Media Archive
+            {t("artistClients.mediaArchive")}
           </Text>
         </View>
 
@@ -291,7 +294,7 @@ export default function ClientDetailScreen() {
                 color: selectedMediaType === type ? MEDIA_TYPE_COLORS[type] : "#8A8378",
                 fontSize: 11, fontWeight: "700", textTransform: "capitalize",
               }}>
-                {type}
+                {t(`artistClients.mediaTypes.${type}`)}
               </Text>
             </TouchableOpacity>
           ))}
@@ -314,7 +317,7 @@ export default function ClientDetailScreen() {
                   borderRadius: 6, paddingHorizontal: 5, paddingVertical: 2,
                 }}>
                   <Text style={{ color: "#EDE6DA", fontSize: 9, fontWeight: "700", textTransform: "capitalize" }}>
-                    {media.type}
+                    {t(`artistClients.mediaTypes.${media.type}`)}
                   </Text>
                 </View>
               </View>
@@ -341,14 +344,14 @@ export default function ClientDetailScreen() {
 
         {record.mediaArchive.filter((m) => m.type === selectedMediaType).length === 0 && (
           <Text style={{ color: "#8A8378", fontSize: 13, marginBottom: 24 }}>
-            No {selectedMediaType} photos yet. Tap + to add one.
+            {t(`artistClients.mediaEmpty.${selectedMediaType}`)}
           </Text>
         )}
 
         {/* Session history */}
         {record.firstSessionDate && (
           <Text style={{ color: "#8A8378", fontSize: 12, textAlign: "center", marginTop: 8 }}>
-            First session: {format(record.firstSessionDate, "MMMM d, yyyy")}
+            {t("artistClients.firstSession", { date: format(record.firstSessionDate, "PPP", { locale: dateLocale() }) })}
           </Text>
         )}
       </ScrollView>

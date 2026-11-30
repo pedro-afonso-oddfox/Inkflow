@@ -147,12 +147,12 @@ describe("ArtistPricingScreen", () => {
   it("renders the currency section and shows the current currency label", () => {
     render(<ArtistPricingScreen />);
     expect(screen.getByText("Currency")).toBeTruthy();
-    expect(screen.getByText("USD — US Dollar")).toBeTruthy();
+    expect(screen.getByText("USD · US Dollar")).toBeTruthy();
   });
 
   it("renders the Save Pricing button", () => {
     render(<ArtistPricingScreen />);
-    expect(screen.getByText("Save Pricing")).toBeTruthy();
+    expect(screen.getByText("Save pricing")).toBeTruthy();
   });
 
   it("shows a validation error when max price is less than min price", async () => {
@@ -162,7 +162,7 @@ describe("ArtistPricingScreen", () => {
     const maxInput = screen.getByDisplayValue("800");
     fireEvent.changeText(maxInput, "50");
 
-    fireEvent.press(screen.getByText("Save Pricing"));
+    fireEvent.press(screen.getByText("Save pricing"));
 
     await waitFor(() => {
       expect(screen.getByText("Max must be ≥ min")).toBeTruthy();
@@ -175,44 +175,44 @@ describe("ArtistPricingScreen", () => {
     render(<ArtistPricingScreen />);
 
     // Modal should not show its title before interaction
-    expect(screen.queryByText("Select Currency")).toBeNull();
+    expect(screen.queryByText("Select currency")).toBeNull();
 
-    fireEvent.press(screen.getByText("USD — US Dollar"));
+    fireEvent.press(screen.getByText("USD · US Dollar"));
 
-    expect(screen.getByText("Select Currency")).toBeTruthy();
+    expect(screen.getByText("Select currency")).toBeTruthy();
   });
 
   it("closes the currency picker modal when Done is pressed", () => {
     render(<ArtistPricingScreen />);
 
-    fireEvent.press(screen.getByText("USD — US Dollar"));
-    expect(screen.getByText("Select Currency")).toBeTruthy();
+    fireEvent.press(screen.getByText("USD · US Dollar"));
+    expect(screen.getByText("Select currency")).toBeTruthy();
 
     fireEvent.press(screen.getByText("Done"));
 
     // The modal header text should no longer be visible
-    expect(screen.queryByText("Select Currency")).toBeNull();
+    expect(screen.queryByText("Select currency")).toBeNull();
   });
 
   it("changes the selected currency when a currency row is tapped", () => {
     render(<ArtistPricingScreen />);
 
     // Open the picker
-    fireEvent.press(screen.getByText("USD — US Dollar"));
+    fireEvent.press(screen.getByText("USD · US Dollar"));
 
     // Select EUR
-    fireEvent.press(screen.getByText("EUR — Euro"));
+    fireEvent.press(screen.getByText("EUR · Euro"));
 
     // The picker closes and the new currency label should appear in the trigger
-    expect(screen.getByText("EUR — Euro")).toBeTruthy();
-    expect(screen.queryByText("Select Currency")).toBeNull();
+    expect(screen.getByText("EUR · Euro")).toBeTruthy();
+    expect(screen.queryByText("Select currency")).toBeNull();
   });
 
   it("calls updateArtistProfile with correct data on valid submission", async () => {
     mockUpdateArtistProfile.mockResolvedValue(undefined);
     render(<ArtistPricingScreen />);
 
-    fireEvent.press(screen.getByText("Save Pricing"));
+    fireEvent.press(screen.getByText("Save pricing"));
 
     await waitFor(() => {
       expect(mockUpdateArtistProfile).toHaveBeenCalledWith(

@@ -20,28 +20,30 @@ import { useAuthStore, selectArtistProfile } from "@stores/authStore";
 import { useAppointmentRequests } from "@hooks/useSlots";
 import { AppointmentStatus } from "@/types/models";
 import { format } from "date-fns";
+import { useTranslation } from "react-i18next";
+import { dateLocale } from "@utils/dateLocale";
 
 type FilterKey = "all" | "requested" | "confirmed" | "completed" | "cancelled";
 
 const STATUS_META: Record<
   AppointmentStatus,
-  { label: string; variant: "warning" | "success" | "info" | "danger" | "default" }
+  { labelKey: string; variant: "warning" | "success" | "info" | "danger" | "default" }
 > = {
-  [AppointmentStatus.REQUESTED]:          { label: "Pending",    variant: "warning" },
-  [AppointmentStatus.CONFIRMED]:          { label: "Confirmed",  variant: "success" },
-  [AppointmentStatus.DEPOSIT_PAID]:       { label: "Dep. Paid",  variant: "success" },
-  [AppointmentStatus.COMPLETED]:          { label: "Done",       variant: "info"    },
-  [AppointmentStatus.CANCELLED_BY_ARTIST]:{ label: "Cancelled",  variant: "danger"  },
-  [AppointmentStatus.CANCELLED_BY_CLIENT]:{ label: "Cancelled",  variant: "danger"  },
-  [AppointmentStatus.NO_SHOW]:            { label: "No-show",    variant: "danger"  },
+  [AppointmentStatus.REQUESTED]:          { labelKey: "artistAppointments.status.pending",    variant: "warning" },
+  [AppointmentStatus.CONFIRMED]:          { labelKey: "artistAppointments.status.confirmed",  variant: "success" },
+  [AppointmentStatus.DEPOSIT_PAID]:       { labelKey: "artistAppointments.status.depositPaid",  variant: "success" },
+  [AppointmentStatus.COMPLETED]:          { labelKey: "artistAppointments.status.done",       variant: "info"    },
+  [AppointmentStatus.CANCELLED_BY_ARTIST]:{ labelKey: "artistAppointments.status.cancelled",  variant: "danger"  },
+  [AppointmentStatus.CANCELLED_BY_CLIENT]:{ labelKey: "artistAppointments.status.cancelled",  variant: "danger"  },
+  [AppointmentStatus.NO_SHOW]:            { labelKey: "artistAppointments.status.noShow",    variant: "danger"  },
 };
 
-const FILTERS: { key: FilterKey; label: string }[] = [
-  { key: "all",       label: "All"       },
-  { key: "requested", label: "Pending"   },
-  { key: "confirmed", label: "Confirmed" },
-  { key: "completed", label: "Done"      },
-  { key: "cancelled", label: "Cancelled" },
+const FILTERS: { key: FilterKey; labelKey: string }[] = [
+  { key: "all",       labelKey: "artistAppointments.filters.all"       },
+  { key: "requested", labelKey: "artistAppointments.filters.pending"   },
+  { key: "confirmed", labelKey: "artistAppointments.filters.confirmed" },
+  { key: "completed", labelKey: "artistAppointments.filters.done"      },
+  { key: "cancelled", labelKey: "artistAppointments.filters.cancelled" },
 ];
 
 const CANCELLED_STATUSES = [
@@ -52,6 +54,7 @@ const CANCELLED_STATUSES = [
 
 export default function AppointmentsScreen() {
   const artist = useAuthStore(selectArtistProfile);
+  const { t } = useTranslation();
   const [filter, setFilter] = useState<FilterKey>("all");
   const { data: requests, isRefetching, refetch } = useAppointmentRequests(artist?.id);
 
@@ -72,10 +75,10 @@ export default function AppointmentsScreen() {
       {/* Header */}
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, paddingBottom: 8 }}>
         <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>
-          Appointments
+          {t("artistAppointments.title")}
         </Text>
         <Button variant="secondary" size="sm" onPress={() => router.push("/(artist)/slots/index" as any)}>
-          Manage Slots
+          {t("artistAppointments.manageSlots")}
         </Button>
       </View>
 
@@ -106,7 +109,7 @@ export default function AppointmentsScreen() {
                 fontWeight: "600",
               }}
             >
-              {f.label}
+              {t(f.labelKey)}
             </Text>
           </TouchableOpacity>
         ))}
@@ -122,8 +125,8 @@ export default function AppointmentsScreen() {
         {filtered.length === 0 ? (
           <EmptyState
             emoji="📋"
-            title="No appointments"
-            subtitle="Nothing here yet for this filter."
+            title={t("artistAppointments.emptyTitle")}
+            subtitle={t("artistAppointments.emptySubtitle")}
           />
         ) : (
           filtered.map((req) => {
@@ -172,10 +175,10 @@ export default function AppointmentsScreen() {
                       {req.tattooDescription}
                     </Text>
                     <Text style={{ color: "#8A8378", fontSize: 11, marginTop: 2 }}>
-                      {format(req.createdAt, "MMM d, yyyy")}
+                      {format(req.createdAt, "d MMM yyyy", { locale: dateLocale() })}
                     </Text>
                   </View>
-                  <Badge label={meta.label} variant={meta.variant} size="sm" />
+                  <Badge label={t(meta.labelKey)} variant={meta.variant} size="sm" />
                 </View>
               </TouchableOpacity>
             );

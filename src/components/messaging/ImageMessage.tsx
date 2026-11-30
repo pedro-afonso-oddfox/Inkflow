@@ -17,6 +17,7 @@ import {
   ActivityIndicator,
   StyleSheet,
 } from "react-native";
+import { useTranslation } from "react-i18next";
 
 const SCREEN = Dimensions.get("window");
 
@@ -27,6 +28,7 @@ interface ImageMessageProps {
 }
 
 export function ImageMessage({ uri, size = 200 }: ImageMessageProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -36,6 +38,8 @@ export function ImageMessage({ uri, size = 200 }: ImageMessageProps) {
         testID="image-message-thumbnail"
         activeOpacity={0.85}
         onPress={() => setOpen(true)}
+        accessibilityRole="imagebutton"
+        accessibilityLabel={t("ui.image.openA11y")}
         style={[styles.thumbnail, { width: size, height: size }]}
       >
         <Image
@@ -68,6 +72,8 @@ export function ImageMessage({ uri, size = 200 }: ImageMessageProps) {
               testID="image-message-close"
               onPress={() => setOpen(false)}
               style={styles.closeBtn}
+              accessibilityRole="button"
+              accessibilityLabel={t("common.close")}
             >
               <Text style={styles.closeText}>✕</Text>
             </TouchableOpacity>

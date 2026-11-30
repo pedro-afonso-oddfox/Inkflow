@@ -15,6 +15,7 @@ import { Card } from "@components/ui";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
 import { LEVEL_TITLES, XP_REWARDS } from "@utils/constants";
 import { BadgeRarity } from "@/types/models";
+import { useTranslation } from "react-i18next";
 
 const RARITY_COLORS: Record<BadgeRarity, { bg: string; text: string; border: string }> = {
   common: { bg: "#1C1A18", text: "#A39C90", border: "#34302B" },
@@ -30,18 +31,19 @@ const XP_EVENT_LIST = Object.entries(XP_REWARDS).map(([key, xp]) => ({
 }));
 
 export default function BadgesScreen() {
+  const { t } = useTranslation();
   const artist = useAuthStore(selectArtistProfile);
   if (!artist) return null;
 
   const { level, currentXP, xpToNextLevel, badges, streaks } = artist.gamification;
-  const levelTitle = LEVEL_TITLES[level] ?? "Artist";
+  const levelTitle = t(`artistBadges.levels.${level}`, { defaultValue: LEVEL_TITLES[level] ?? t("artistBadges.defaultLevelTitle") });
   const progress = Math.min(currentXP / xpToNextLevel, 1);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       <ScrollView testID="badges-scroll" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 20 }}>
-          <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
+          <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
         </TouchableOpacity>
 
         {/* Level card */}
@@ -62,7 +64,7 @@ export default function BadgesScreen() {
             </Text>
           </View>
           <Text style={{ color: "#F07A66", fontSize: 13, fontWeight: "700", textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 }}>
-            Level {level}
+            {t("artistBadges.level", { level })}
           </Text>
           <Text style={{ color: "#EDE6DA", fontSize: 24, fontWeight: "800", marginBottom: 16 }}>
             {levelTitle}
@@ -75,42 +77,42 @@ export default function BadgesScreen() {
             </View>
           </View>
           <Text style={{ color: "#A39C90", fontSize: 13 }}>
-            {currentXP} / {xpToNextLevel} XP to Level {level + 1}
+            {t("artistBadges.xpToNext", { current: currentXP, target: xpToNextLevel, next: level + 1 })}
           </Text>
         </View>
 
         {/* Streaks */}
         <Text style={{ color: "#EDE6DA", fontSize: 17, fontWeight: "700", marginBottom: 12 }}>
-          🔥 Streaks
+          {t("artistBadges.streaks")}
         </Text>
         <View style={{ flexDirection: "row", gap: 10, marginBottom: 24 }}>
           <Card style={{ flex: 1, alignItems: "center" as any }}>
             <Text style={{ color: "#f97316", fontSize: 28, fontWeight: "800" }}>
               {streaks.postingStreak}
             </Text>
-            <Text style={{ color: "#A39C90", fontSize: 12 }}>Day posting streak</Text>
+            <Text style={{ color: "#A39C90", fontSize: 12 }}>{t("artistBadges.postingStreak")}</Text>
             <Text style={{ color: "#8A8378", fontSize: 11, marginTop: 2 }}>
-              Best: {streaks.longestPostingStreak}
+              {t("artistBadges.best", { count: streaks.longestPostingStreak })}
             </Text>
           </Card>
           <Card style={{ flex: 1, alignItems: "center" as any }}>
             <Text style={{ color: "#10b981", fontSize: 28, fontWeight: "800" }}>
               {streaks.bookingStreak}
             </Text>
-            <Text style={{ color: "#A39C90", fontSize: 12 }}>Week booking streak</Text>
+            <Text style={{ color: "#A39C90", fontSize: 12 }}>{t("artistBadges.bookingStreak")}</Text>
           </Card>
         </View>
 
         {/* Badges */}
         <Text style={{ color: "#EDE6DA", fontSize: 17, fontWeight: "700", marginBottom: 12 }}>
-          🏆 Badges ({badges.length})
+          {t("artistBadges.badgesHeading", { count: badges.length })}
         </Text>
         {badges.length === 0 ? (
           <Card style={{ marginBottom: 24 }}>
             <View style={{ alignItems: "center", paddingVertical: 20 }}>
               <Text style={{ fontSize: 40, marginBottom: 8 }}>🎯</Text>
               <Text style={{ color: "#A39C90", textAlign: "center" }}>
-                Complete appointments, post your work, and connect integrations to earn badges!
+                {t("artistBadges.emptyBadges")}
               </Text>
             </View>
           </Card>
@@ -133,7 +135,7 @@ export default function BadgesScreen() {
                 >
                   <Text style={{ fontSize: 32, marginBottom: 6 }}>{badge.iconUrl}</Text>
                   <Text style={{ color: rarity.text, fontSize: 12, fontWeight: "700", textAlign: "center" }}>
-                    {badge.name}
+                    {t(`artistBadges.badgeNames.${badge.slug}`, { defaultValue: badge.name })}
                   </Text>
                 </View>
               );
@@ -160,10 +162,10 @@ export default function BadgesScreen() {
             <Text style={{ fontSize: 24 }}>🏆</Text>
             <View>
               <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>
-                XP Leaderboard
+                {t("artistBadges.leaderboardTitle")}
               </Text>
               <Text style={{ color: "#8A8378", fontSize: 12 }}>
-                See how you rank vs. other artists
+                {t("artistBadges.leaderboardSubtitle")}
               </Text>
             </View>
           </View>
@@ -172,7 +174,7 @@ export default function BadgesScreen() {
 
         {/* How to earn XP */}
         <Text style={{ color: "#EDE6DA", fontSize: 17, fontWeight: "700", marginBottom: 12 }}>
-          ⚡ How to Earn XP
+          {t("artistBadges.howToEarn")}
         </Text>
         <Card>
           {XP_EVENT_LIST.map((event, i) => (
@@ -186,9 +188,9 @@ export default function BadgesScreen() {
                 borderBottomColor: "#26231F",
               }}
             >
-              <Text style={{ color: "#A39C90", fontSize: 13, flex: 1 }}>{event.label}</Text>
+              <Text style={{ color: "#A39C90", fontSize: 13, flex: 1 }}>{t(`artistBadges.xpEvents.${event.key}`, { defaultValue: event.label })}</Text>
               <Text style={{ color: "#F07A66", fontSize: 13, fontWeight: "700" }}>
-                +{event.xp} XP
+                {t("artistBadges.xpAmount", { xp: event.xp })}
               </Text>
             </View>
           ))}

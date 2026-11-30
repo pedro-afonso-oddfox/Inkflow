@@ -20,6 +20,7 @@ import {
   TouchableOpacity,
   TextInputProps,
 } from "react-native";
+import { useTranslation } from "react-i18next";
 import { colors, spacing, radii, typography } from "@theme";
 
 interface InputProps extends TextInputProps {
@@ -41,6 +42,7 @@ export function Input({
   style,
   ...props
 }: InputProps) {
+  const { t } = useTranslation();
   const [isFocused, setIsFocused] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -105,10 +107,10 @@ export function Input({
             onPress={() => setShowPassword((v) => !v)}
             style={{ padding: 4 }}
             accessibilityRole="button"
-            accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+            accessibilityLabel={showPassword ? t("ui.hidePassword") : t("ui.showPassword")}
           >
             <Text style={{ color: colors.textSecondary, fontSize: typography.base }}>
-              {showPassword ? "Hide" : "Show"}
+              {showPassword ? t("ui.hide") : t("ui.show")}
             </Text>
           </TouchableOpacity>
         ) : (

@@ -90,12 +90,12 @@ import ArtistNotificationsScreen from "../../app/(artist)/settings/notifications
 // ─── Expected toggle rows ─────────────────────────────────────────────────────
 
 const EXPECTED_LABELS = [
-  "New Booking Request",
-  "Booking Confirmed",
-  "New Message",
-  "Session Reminder",
-  "Trip Engagement",
-  "InkFlow Updates",
+  "New booking request",
+  "Booking confirmed",
+  "New message",
+  "Session reminder",
+  "Trip engagement",
+  "Inkflow updates",
 ];
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
@@ -124,7 +124,7 @@ describe("ArtistNotificationsScreen", () => {
 
   it("renders the Save Preferences button", () => {
     render(<ArtistNotificationsScreen />);
-    expect(screen.getByText("Save Preferences")).toBeTruthy();
+    expect(screen.getByText("Save preferences")).toBeTruthy();
   });
 
   it("newBookingRequest toggle starts enabled by default", () => {

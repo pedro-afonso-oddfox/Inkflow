@@ -28,12 +28,14 @@ import { DeleteAccountModal } from "@components/ui/DeleteAccountModal";
 import { updateClientProfile } from "@services/firebase/firestore";
 import { useMediaUpload } from "@hooks/useMediaUpload";
 import { TattooStyle } from "@/types/models";
-import { TATTOO_STYLE_LABELS, STORAGE_PATHS } from "@utils/constants";
+import { STORAGE_PATHS } from "@utils/constants";
+import { useTranslation } from "react-i18next";
 import { openLegal } from "@utils/legal";
 
 const ALL_STYLES = Object.values(TattooStyle);
 
 export default function ClientProfileScreen() {
+  const { t } = useTranslation();
   const client = useAuthStore(selectClientProfile);
   const { clearUser, setUser, user } = useAuthStore();
   const { pickMedia, uploadToStorage } = useMediaUpload();
@@ -60,7 +62,7 @@ export default function ClientProfileScreen() {
       await updateClientProfile(client.id, { avatarUrl: url });
       if (user) setUser({ ...user, avatarUrl: url } as typeof user);
     } catch {
-      Alert.alert("Upload failed", "Could not update profile photo.");
+      Alert.alert(t("clientProfile.uploadFailedTitle"), t("clientProfile.uploadFailedBody"));
     } finally {
       setAvatarUploading(false);
     }
@@ -81,7 +83,7 @@ export default function ClientProfileScreen() {
       if (user) setUser({ ...user, preferredStyles: selectedStyles } as typeof user);
       setStylesChanged(false);
     } catch {
-      Alert.alert("Error", "Could not save style preferences.");
+      Alert.alert(t("clientProfile.errorTitle"), t("clientProfile.saveStylesError"));
     } finally {
       setSavingStyles(false);
     }
@@ -91,11 +93,11 @@ export default function ClientProfileScreen() {
 
   const handleDeleteAccount = () => {
     Alert.alert(
-      "Delete Account",
-      "This will permanently delete your account and all associated data. This cannot be undone.",
+      t("clientProfile.deleteAccount"),
+      t("clientProfile.deleteAccountBody"),
       [
-        { text: "Cancel", style: "cancel" },
-        { text: "Continue", style: "destructive", onPress: () => setDeleteModalVisible(true) },
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("clientProfile.continue"), style: "destructive", onPress: () => setDeleteModalVisible(true) },
       ]
     );
   };
@@ -107,10 +109,10 @@ export default function ClientProfileScreen() {
   };
 
   const handleSignOut = async () => {
-    Alert.alert("Sign Out", "Are you sure?", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("clientProfile.signOut"), t("clientProfile.signOutConfirm"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Sign Out",
+        text: t("clientProfile.signOut"),
         style: "destructive",
         onPress: async () => {
           await signOut();
@@ -127,7 +129,7 @@ export default function ClientProfileScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["top"]}>
       <ScrollView testID="profile-scroll-view" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 24 }}>
-          My Profile
+          {t("clientProfile.title")}
         </Text>
 
         {/* Avatar — tappable */}
@@ -161,7 +163,7 @@ export default function ClientProfileScreen() {
             <Text style={{ color: "#A39C90", fontSize: 14 }}>{client.email}</Text>
             {client.phone && <Text style={{ color: "#A39C90", fontSize: 14 }}>{client.phone}</Text>}
             <Text style={{ color: "#8A8378", fontSize: 12, marginTop: 4 }}>
-              Tap photo to change it
+              {t("clientProfile.tapPhoto")}
             </Text>
           </View>
         </View>
@@ -174,7 +176,7 @@ export default function ClientProfileScreen() {
               <Text style={{ color: "#f59e0b", fontSize: 20, fontWeight: "800" }}>
                 {client.gamification.loyaltyPoints}
               </Text>
-              <Text style={{ color: "#A39C90", fontSize: 13 }}>Loyalty Points</Text>
+              <Text style={{ color: "#A39C90", fontSize: 13 }}>{t("clientProfile.loyaltyPoints")}</Text>
             </View>
           </Card>
         )}
@@ -182,13 +184,13 @@ export default function ClientProfileScreen() {
         {/* Preferred Styles */}
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
           <Text style={{ color: "#A39C90", fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5 }}>
-            Preferred Styles
+            {t("clientProfile.preferredStyles")}
           </Text>
           {stylesChanged && (
             <TouchableOpacity onPress={saveStyles} disabled={savingStyles}>
               {savingStyles
                 ? <ActivityIndicator size="small" color="#E8553F" />
-                : <Text style={{ color: "#F07A66", fontSize: 13, fontWeight: "700" }}>Save</Text>
+                : <Text style={{ color: "#F07A66", fontSize: 13, fontWeight: "700" }}>{t("common.save")}</Text>
               }
             </TouchableOpacity>
           )}
@@ -208,7 +210,7 @@ export default function ClientProfileScreen() {
                 }}
               >
                 <Text style={{ color: selected ? "#F2A595" : "#A39C90", fontSize: 13, fontWeight: "600" }}>
-                  {TATTOO_STYLE_LABELS[style]}
+                  {t(`styleNames.${style}`)}
                 </Text>
               </TouchableOpacity>
             );
@@ -222,7 +224,7 @@ export default function ClientProfileScreen() {
             style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#26231F", flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => router.push("/(client)/profile/edit" as any)}
           >
-            <Text style={{ color: "#EDE6DA", fontSize: 15 }}>✏️  Edit Display Name & Phone</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 15 }}>✏️  {t("clientProfile.editNamePhone")}</Text>
             <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -230,7 +232,7 @@ export default function ClientProfileScreen() {
             style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#26231F", flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => router.push("/(client)/profile/notifications" as any)}
           >
-            <Text style={{ color: "#EDE6DA", fontSize: 15 }}>🔔  Notifications</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 15 }}>🔔  {t("clientProfile.notifications")}</Text>
             <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -238,7 +240,7 @@ export default function ClientProfileScreen() {
             style={{ paddingVertical: 14, flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => router.push("/(client)/loyalty")}
           >
-            <Text style={{ color: "#EDE6DA", fontSize: 15 }}>⭐  Loyalty & Rewards</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 15 }}>⭐  {t("clientProfile.loyaltyRewards")}</Text>
             <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
         </Card>
@@ -250,7 +252,7 @@ export default function ClientProfileScreen() {
             style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#26231F", flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => openLegal("privacy")}
           >
-            <Text style={{ color: "#EDE6DA", fontSize: 15 }}>🔒  Privacy Policy</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 15 }}>🔒  {t("clientProfile.privacyPolicy")}</Text>
             <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -258,7 +260,7 @@ export default function ClientProfileScreen() {
             style={{ paddingVertical: 14, flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => openLegal("terms")}
           >
-            <Text style={{ color: "#EDE6DA", fontSize: 15 }}>📄  Terms of Service</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 15 }}>📄  {t("clientProfile.termsOfService")}</Text>
             <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
         </Card>
@@ -268,7 +270,7 @@ export default function ClientProfileScreen() {
           onPress={handleSignOut}
           style={{ backgroundColor: "#450a0a", borderRadius: 14, padding: 16, alignItems: "center", marginBottom: 12 }}
         >
-          <Text style={{ color: "#ef4444", fontSize: 15, fontWeight: "700" }}>Sign Out</Text>
+          <Text style={{ color: "#ef4444", fontSize: 15, fontWeight: "700" }}>{t("clientProfile.signOut")}</Text>
         </TouchableOpacity>
 
         {/* Delete account */}
@@ -276,7 +278,7 @@ export default function ClientProfileScreen() {
           onPress={handleDeleteAccount}
           style={{ padding: 16, alignItems: "center" }}
         >
-          <Text style={{ color: "#8A8378", fontSize: 13 }}>Delete Account</Text>
+          <Text style={{ color: "#8A8378", fontSize: 13 }}>{t("clientProfile.deleteAccount")}</Text>
         </TouchableOpacity>
       </ScrollView>
       <DeleteAccountModal

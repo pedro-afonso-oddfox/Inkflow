@@ -482,3 +482,6 @@ jest.mock("@expo/vector-icons/Feather", () => {
   return { __esModule: true, default: Feather };
 });
 jest.mock("expo-font", () => ({ useFonts: () => [true, null], loadAsync: jest.fn() }));
+
+// Initialise i18n (English) so screens render real strings instead of keys.
+require("./src/config/i18n");

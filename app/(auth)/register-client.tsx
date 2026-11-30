@@ -22,6 +22,8 @@ import {
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Input, Checkbox } from "@components/ui";
@@ -29,23 +31,25 @@ import { registerClient } from "@services/firebase/auth";
 import { useAuthStore } from "@stores/authStore";
 import { openLegal } from "@utils/legal";
 
-const schema = z
-  .object({
-    displayName: z.string().min(2, "Name must be at least 2 characters"),
-    email: z.string().email("Please enter a valid email"),
-    password: z.string().min(8, "Password must be at least 8 characters"),
-    confirmPassword: z.string(),
-    // InkFlow is 18+ (tattoo services). Stored as ageConfirmedAt on the profile.
-    ageConfirmed: z.boolean().refine((v) => v, "You must be 18 or older to use InkFlow"),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
-    path: ["confirmPassword"],
-  });
+const makeSchema = (t: TFunction) =>
+  z
+    .object({
+      displayName: z.string().min(2, t("signup.nameMin")),
+      email: z.string().email(t("signup.invalidEmail")),
+      password: z.string().min(8, t("signup.passwordMin")),
+      confirmPassword: z.string(),
+      // Inkflow is 18+ (tattoo services). Stored as ageConfirmedAt on the profile.
+      ageConfirmed: z.boolean().refine((v) => v, t("signup.ageRequired")),
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+      message: t("signup.passwordMismatch"),
+      path: ["confirmPassword"],
+    });
 
-type FormData = z.infer<typeof schema>;
+type FormData = z.infer<ReturnType<typeof makeSchema>>;
 
 export default function RegisterClientScreen() {
+  const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
   const { setUser } = useAuthStore();
 
@@ -54,7 +58,7 @@ export default function RegisterClientScreen() {
     handleSubmit,
     formState: { errors },
   } = useForm<FormData>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(makeSchema(t)),
     defaultValues: { displayName: "", email: "", password: "", confirmPassword: "", ageConfirmed: false },
   });
 
@@ -69,11 +73,11 @@ export default function RegisterClientScreen() {
         err.code === "app/role-already-exists"
           ? err.message
           : err.code === "auth/weak-password"
-            ? "Password is too weak. Use at least 8 characters."
+            ? t("signup.weakPassword")
             : err.code === "auth/network-request-failed"
-              ? "Network error. Check your connection and try again."
-              : err.message ?? "Registration failed. Please try again.";
-      Alert.alert("Registration Failed", msg);
+              ? t("signup.networkError")
+              : err.message ?? t("signup.failedGeneric");
+      Alert.alert(t("signup.failedTitle"), msg);
     } finally {
       setIsLoading(false);
     }
@@ -92,16 +96,16 @@ export default function RegisterClientScreen() {
         >
           {/* Back */}
           <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 32 }}>
-            <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
+            <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
           </TouchableOpacity>
 
           {/* Header */}
           <Text style={{ fontSize: 60, marginBottom: 16 }}>🎨</Text>
           <Text style={{ color: "#EDE6DA", fontSize: 28, fontWeight: "800", marginBottom: 8 }}>
-            Create your account
+            {t("signup.client.title")}
           </Text>
           <Text style={{ color: "#A39C90", fontSize: 15, lineHeight: 22, marginBottom: 32 }}>
-            Browse artists, book appointments, and track your tattoo journey.
+            {t("signup.client.subtitle")}
           </Text>
 
           {/* Form */}
@@ -111,8 +115,8 @@ export default function RegisterClientScreen() {
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
                 testID="reg-name"
-                label="Your Name"
-                placeholder="Alex Johnson"
+                label={t("signup.client.nameLabel")}
+                placeholder={t("signup.client.namePlaceholder")}
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
@@ -128,7 +132,7 @@ export default function RegisterClientScreen() {
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
                 testID="reg-email"
-                label="Email"
+                label={t("auth.email")}
                 placeholder="you@example.com"
                 value={value}
                 onChangeText={onChange}
@@ -146,8 +150,8 @@ export default function RegisterClientScreen() {
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
                 testID="reg-password"
-                label="Password"
-                placeholder="At least 8 characters"
+                label={t("auth.password")}
+                placeholder={t("signup.passwordPlaceholder")}
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
@@ -163,8 +167,8 @@ export default function RegisterClientScreen() {
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
                 testID="reg-confirm-password"
-                label="Confirm Password"
-                placeholder="Repeat your password"
+                label={t("signup.confirmPassword")}
+                placeholder={t("signup.confirmPasswordPlaceholder")}
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
@@ -180,7 +184,7 @@ export default function RegisterClientScreen() {
             render={({ field: { onChange, value } }) => (
               <Checkbox
                 testID="reg-age-confirm"
-                label="I confirm I am 18 or older"
+                label={t("signup.ageConfirm")}
                 checked={value}
                 onChange={onChange}
                 error={errors.ageConfirmed?.message}
@@ -197,27 +201,27 @@ export default function RegisterClientScreen() {
             onPress={handleSubmit(onSubmit)}
             style={{ marginTop: 8 }}
           >
-            Create Account
+            {t("signup.client.submit")}
           </Button>
 
           {/* Terms note */}
           <Text style={{ color: "#8A8378", fontSize: 12, textAlign: "center", marginTop: 16, lineHeight: 18 }}>
-            By creating an account you agree to our{" "}
+            {t("signup.termsPrefix")}{" "}
             <Text testID="terms-link" style={{ color: "#A39C90", textDecorationLine: "underline" }} onPress={() => openLegal("terms")}>
-              Terms of Service
+              {t("signup.termsLink")}
             </Text>{" "}
-            and{" "}
+            {t("signup.termsAnd")}{" "}
             <Text testID="privacy-link" style={{ color: "#A39C90", textDecorationLine: "underline" }} onPress={() => openLegal("privacy")}>
-              Privacy Policy
+              {t("signup.privacyLink")}
             </Text>
             .
           </Text>
 
           {/* Login link */}
           <View style={{ flexDirection: "row", justifyContent: "center", marginTop: 24, gap: 4 }}>
-            <Text style={{ color: "#A39C90", fontSize: 14 }}>Already have an account?</Text>
+            <Text style={{ color: "#A39C90", fontSize: 14 }}>{t("auth.alreadyHaveAccount")}</Text>
             <TouchableOpacity onPress={() => router.push("/(auth)/login")}>
-              <Text style={{ color: "#F07A66", fontSize: 14, fontWeight: "700" }}>Log in</Text>
+              <Text style={{ color: "#F07A66", fontSize: 14, fontWeight: "700" }}>{t("auth.login")}</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>

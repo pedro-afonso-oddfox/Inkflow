@@ -16,6 +16,8 @@ import { Badge } from "@components/ui";
 import { SESSION_TYPES } from "@utils/constants";
 import { formatMoney } from "@utils/money";
 import { format } from "date-fns";
+import { useTranslation } from "react-i18next";
+import { dateLocale } from "@utils/dateLocale";
 
 interface SlotCardProps {
   slot: AvailabilitySlot;
@@ -24,11 +26,11 @@ interface SlotCardProps {
   testID?: string;
 }
 
-const STATUS_BADGE: Record<SlotStatus, { label: string; variant: "success" | "warning" | "error" | "neutral" }> = {
-  [SlotStatus.AVAILABLE]: { label: "Available", variant: "success" },
-  [SlotStatus.PENDING]: { label: "Pending", variant: "warning" },
-  [SlotStatus.BOOKED]: { label: "Booked", variant: "error" },
-  [SlotStatus.BLOCKED]: { label: "Blocked", variant: "neutral" },
+const STATUS_BADGE: Record<SlotStatus, { labelKey: string; variant: "success" | "warning" | "error" | "neutral" }> = {
+  [SlotStatus.AVAILABLE]: { labelKey: "artistSlots.status.available", variant: "success" },
+  [SlotStatus.PENDING]: { labelKey: "artistSlots.status.pending", variant: "warning" },
+  [SlotStatus.BOOKED]: { labelKey: "artistSlots.status.booked", variant: "error" },
+  [SlotStatus.BLOCKED]: { labelKey: "artistSlots.status.blocked", variant: "neutral" },
 };
 
 const SESSION_EMOJI: Record<string, string> = {
@@ -39,6 +41,7 @@ const SESSION_EMOJI: Record<string, string> = {
 };
 
 export function SlotCard({ slot, onPress, showLocation = false, testID }: SlotCardProps) {
+  const { t } = useTranslation();
   const statusInfo = STATUS_BADGE[slot.status];
   const sessionInfo = SESSION_TYPES[slot.sessionType];
   const emoji = SESSION_EMOJI[slot.sessionType] ?? "📅";
@@ -68,20 +71,20 @@ export function SlotCard({ slot, onPress, showLocation = false, testID }: SlotCa
         }}
       >
         <Text style={{ fontSize: 10, color: "#F07A66", fontWeight: "700", textTransform: "uppercase" }}>
-          {format(slot.startTime, "MMM")}
+          {format(slot.startTime, "MMM", { locale: dateLocale() })}
         </Text>
         <Text style={{ fontSize: 22, color: "#EDE6DA", fontWeight: "800", lineHeight: 26 }}>
-          {format(slot.startTime, "d")}
+          {format(slot.startTime, "d", { locale: dateLocale() })}
         </Text>
       </View>
 
       {/* Info */}
       <View style={{ flex: 1 }}>
         <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700", marginBottom: 2 }}>
-          {emoji} {sessionInfo.label}
+          {emoji} {t(`artistSlots.sessionTypes.${slot.sessionType}`)}
         </Text>
         <Text style={{ color: "#A39C90", fontSize: 13 }}>
-          {format(slot.startTime, "EEE, h:mm a")} · {sessionInfo.hours}h
+          {format(slot.startTime, "EEE, p", { locale: dateLocale() })} · {t("artistSlots.hours", { hours: sessionInfo.hours })}
         </Text>
         {showLocation && (
           <Text style={{ color: "#8A8378", fontSize: 12, marginTop: 2 }}>
@@ -92,10 +95,10 @@ export function SlotCard({ slot, onPress, showLocation = false, testID }: SlotCa
 
       {/* Status + Price */}
       <View style={{ alignItems: "flex-end", gap: 6 }}>
-        <Badge label={statusInfo.label} variant={statusInfo.variant} size="sm" dot />
+        <Badge label={t(statusInfo.labelKey)} variant={statusInfo.variant} size="sm" dot />
         {slot.depositRequired && (
           <Text style={{ color: "#A39C90", fontSize: 11 }}>
-            {formatMoney(slot.depositRequired, slot.currency)} deposit
+            {t("artistSlots.depositAmount", { amount: formatMoney(slot.depositRequired, slot.currency) })}
           </Text>
         )}
       </View>

@@ -27,6 +27,8 @@ import {
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Input } from "@components/ui";
@@ -36,14 +38,16 @@ import { UserRole } from "@/types/models";
 
 // ─── Validation Schema ────────────────────────────────────────────────────────
 
-const loginSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-});
+const makeLoginSchema = (t: TFunction) =>
+  z.object({
+    email: z.string().email(t("login.invalidEmail")),
+    password: z.string().min(6, t("login.passwordMin", { count: 6 })),
+  });
 
-type LoginFormData = z.infer<typeof loginSchema>;
+type LoginFormData = z.infer<ReturnType<typeof makeLoginSchema>>;
 
 export default function LoginScreen() {
+  const { t } = useTranslation();
   const { role } = useLocalSearchParams<{ role?: string }>();
   const registerHref =
     role === "artist" ? "/(auth)/register-artist" : "/(auth)/register-client";
@@ -57,7 +61,7 @@ export default function LoginScreen() {
     handleSubmit,
     formState: { errors },
   } = useForm<LoginFormData>({
-    resolver: zodResolver(loginSchema),
+    resolver: zodResolver(makeLoginSchema(t)),
     defaultValues: { email: "", password: "" },
   });
 
@@ -70,7 +74,7 @@ export default function LoginScreen() {
     try {
       const profile = await fetchUserProfile(pendingUid, role);
       if (!profile) {
-        Alert.alert("Error", "Profile not found. Please contact support.");
+        Alert.alert(t("login.errorTitle"), t("login.profileNotFound"));
         return;
       }
       setUser(profile);
@@ -78,7 +82,7 @@ export default function LoginScreen() {
       setAvailableRoles([]);
       router.replace(routeForRole(role) as any);
     } catch (error: any) {
-      Alert.alert("Error", error.message ?? "Something went wrong.");
+      Alert.alert(t("login.errorTitle"), error.message ?? t("login.somethingWrong"));
     } finally {
       setIsLoading(false);
     }
@@ -91,7 +95,7 @@ export default function LoginScreen() {
       const roles = await getUserRoles(firebaseUser.uid);
 
       if (roles.length === 0) {
-        Alert.alert("Error", "Account data not found. Please contact support.");
+        Alert.alert(t("login.errorTitle"), t("login.accountNotFound"));
         return;
       }
 
@@ -105,7 +109,7 @@ export default function LoginScreen() {
       // Single role — go straight in
       const profile = await fetchUserProfile(firebaseUser.uid, roles[0]);
       if (!profile) {
-        Alert.alert("Error", "Account data not found. Please contact support.");
+        Alert.alert(t("login.errorTitle"), t("login.accountNotFound"));
         return;
       }
       setUser(profile);
@@ -113,11 +117,11 @@ export default function LoginScreen() {
     } catch (error: any) {
       const message =
         error.code === "auth/invalid-credential"
-          ? "Invalid email or password."
+          ? t("login.invalidCredential")
           : error.code === "auth/too-many-requests"
-            ? "Too many attempts. Please try again later."
-            : "Something went wrong. Please try again.";
-      Alert.alert("Login Failed", message);
+            ? t("login.tooManyRequests")
+            : t("login.genericError");
+      Alert.alert(t("login.failedTitle"), message);
     } finally {
       setIsLoading(false);
     }
@@ -162,7 +166,7 @@ export default function LoginScreen() {
                 textAlign: "center",
               }}
             >
-              Which account?
+              {t("login.whichAccount")}
             </Text>
             <Text
               style={{
@@ -172,7 +176,7 @@ export default function LoginScreen() {
                 marginBottom: 8,
               }}
             >
-              You have both an artist and a client account with this email.
+              {t("login.bothAccounts")}
             </Text>
 
             <Button
@@ -182,7 +186,7 @@ export default function LoginScreen() {
               isLoading={isLoading}
               onPress={() => handleRoleSelect(UserRole.ARTIST)}
             >
-              Enter as Artist
+              {t("login.enterAsArtist")}
             </Button>
             <Button
               variant="secondary"
@@ -191,7 +195,7 @@ export default function LoginScreen() {
               isLoading={isLoading}
               onPress={() => handleRoleSelect(UserRole.CLIENT)}
             >
-              Enter as Client
+              {t("login.enterAsClient")}
             </Button>
           </View>
         </View>
@@ -210,7 +214,7 @@ export default function LoginScreen() {
             onPress={() => router.back()}
             style={{ marginBottom: 32 }}
           >
-            <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
+            <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
           </TouchableOpacity>
 
           <Text
@@ -221,12 +225,12 @@ export default function LoginScreen() {
               marginBottom: 8,
             }}
           >
-            Welcome back
+            {t("login.title")}
           </Text>
           <Text
             style={{ color: "#A39C90", fontSize: 16, marginBottom: 40 }}
           >
-            Sign in to your InkFlow account
+            {t("login.subtitle")}
           </Text>
 
           <Controller
@@ -235,7 +239,7 @@ export default function LoginScreen() {
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
                 testID="email-input"
-                label="Email"
+                label={t("auth.email")}
                 placeholder="artist@studio.com"
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -254,7 +258,7 @@ export default function LoginScreen() {
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
                 testID="password-input"
-                label="Password"
+                label={t("auth.password")}
                 placeholder="••••••••"
                 isPassword
                 value={value}
@@ -270,7 +274,7 @@ export default function LoginScreen() {
             style={{ alignSelf: "flex-end", marginTop: -8, marginBottom: 32 }}
           >
             <Text style={{ color: "#F07A66", fontSize: 14 }}>
-              Forgot password?
+              {t("auth.forgotPassword")}
             </Text>
           </TouchableOpacity>
 
@@ -281,7 +285,7 @@ export default function LoginScreen() {
             isLoading={isLoading}
             onPress={handleSubmit(onSubmit)}
           >
-            Sign In
+            {t("login.signIn")}
           </Button>
 
           <View
@@ -292,7 +296,7 @@ export default function LoginScreen() {
             }}
           >
             <Text style={{ color: "#A39C90", fontSize: 14 }}>
-              Don't have an account?{" "}
+              {t("login.noAccount")}{" "}
             </Text>
             <TouchableOpacity
               onPress={() => router.push(registerHref as any)}
@@ -300,7 +304,7 @@ export default function LoginScreen() {
               <Text
                 style={{ color: "#F07A66", fontSize: 14, fontWeight: "600" }}
               >
-                Sign up
+                {t("login.signUp")}
               </Text>
             </TouchableOpacity>
           </View>

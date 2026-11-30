@@ -16,6 +16,7 @@ import { router } from "expo-router";
 import { useAuthStore, selectClientProfile } from "@stores/authStore";
 import { updateClientProfile } from "@services/firebase/firestore";
 import { Button } from "@components/ui";
+import { useTranslation } from "react-i18next";
 
 interface Prefs {
   bookingConfirmed: boolean;
@@ -35,16 +36,17 @@ const DEFAULT_PREFS: Prefs = {
   marketingUpdates: false,
 };
 
-const ROWS: { key: keyof Prefs; label: string; subtitle: string }[] = [
-  { key: "bookingConfirmed",  label: "Booking Confirmed",    subtitle: "When an artist confirms your request" },
-  { key: "bookingReminder",   label: "Session Reminder",     subtitle: "1 hour before an upcoming session" },
-  { key: "newMessage",        label: "New Message",          subtitle: "When an artist sends you a message" },
-  { key: "artistTripNearby",  label: "Artist Nearby",        subtitle: "When a saved artist announces a trip near you" },
-  { key: "loyaltyReward",     label: "Loyalty Rewards",      subtitle: "When you earn points or unlock a reward" },
-  { key: "marketingUpdates",  label: "InkFlow Updates",      subtitle: "New features and announcements" },
+const ROWS: { key: keyof Prefs; labelKey: string; subtitleKey: string }[] = [
+  { key: "bookingConfirmed",  labelKey: "clientProfile.notif.bookingConfirmed",  subtitleKey: "clientProfile.notif.bookingConfirmedSub" },
+  { key: "bookingReminder",   labelKey: "clientProfile.notif.bookingReminder",   subtitleKey: "clientProfile.notif.bookingReminderSub" },
+  { key: "newMessage",        labelKey: "clientProfile.notif.newMessage",        subtitleKey: "clientProfile.notif.newMessageSub" },
+  { key: "artistTripNearby",  labelKey: "clientProfile.notif.artistTripNearby",  subtitleKey: "clientProfile.notif.artistTripNearbySub" },
+  { key: "loyaltyReward",     labelKey: "clientProfile.notif.loyaltyReward",     subtitleKey: "clientProfile.notif.loyaltyRewardSub" },
+  { key: "marketingUpdates",  labelKey: "clientProfile.notif.marketingUpdates",  subtitleKey: "clientProfile.notif.marketingUpdatesSub" },
 ];
 
 export default function ClientNotificationsScreen() {
+  const { t } = useTranslation();
   const client = useAuthStore(selectClientProfile);
   const { setUser, user } = useAuthStore();
 
@@ -63,7 +65,7 @@ export default function ClientNotificationsScreen() {
       if (user) setUser({ ...user, notificationPreferences: prefs } as unknown as typeof user);
       router.back();
     } catch (err: any) {
-      Alert.alert("Save failed", err.message ?? "Could not save preferences.");
+      Alert.alert(t("clientProfile.saveFailedTitle"), err.message ?? t("clientProfile.savePrefsError"));
     } finally {
       setIsSaving(false);
     }
@@ -74,14 +76,14 @@ export default function ClientNotificationsScreen() {
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 48 }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
           <TouchableOpacity onPress={() => router.back()}>
-            <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
+            <Text style={{ color: "#F07A66", fontSize: 16 }}>{t("clientProfile.back")}</Text>
           </TouchableOpacity>
-          <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "800" }}>Notifications</Text>
+          <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "800" }}>{t("clientProfile.notifications")}</Text>
           <View style={{ width: 60 }} />
         </View>
 
         <View style={{ backgroundColor: "#1C1A18", borderRadius: 14, borderWidth: 1, borderColor: "#34302B", marginBottom: 24 }}>
-          {ROWS.map(({ key, label, subtitle }, i) => (
+          {ROWS.map(({ key, labelKey, subtitleKey }, i) => (
             <View
               key={key}
               style={{
@@ -93,8 +95,8 @@ export default function ClientNotificationsScreen() {
               }}
             >
               <View style={{ flex: 1, marginRight: 12 }}>
-                <Text style={{ color: "#EDE6DA", fontSize: 15 }}>{label}</Text>
-                <Text style={{ color: "#8A8378", fontSize: 12, marginTop: 2 }}>{subtitle}</Text>
+                <Text style={{ color: "#EDE6DA", fontSize: 15 }}>{t(labelKey)}</Text>
+                <Text style={{ color: "#8A8378", fontSize: 12, marginTop: 2 }}>{t(subtitleKey)}</Text>
               </View>
               <Switch
                 value={prefs[key]}
@@ -107,7 +109,7 @@ export default function ClientNotificationsScreen() {
         </View>
 
         <Button variant="primary" size="lg" fullWidth isLoading={isSaving} onPress={handleSave}>
-          Save Preferences
+          {t("clientProfile.savePreferences")}
         </Button>
       </ScrollView>
     </SafeAreaView>

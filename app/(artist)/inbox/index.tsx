@@ -16,14 +16,16 @@ import { useConversations } from "@hooks/useMessages";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
 import { Conversation } from "@/types/models";
 import { format, isToday } from "date-fns";
+import { useTranslation } from "react-i18next";
+import { dateLocale } from "@utils/dateLocale";
 
 // ─── Memoized conversation row ────────────────────────────────────────────────
 
 const ConversationRow = memo(function ConversationRow({ convo }: { convo: Conversation }) {
   const timeStr = convo.lastMessageAt
     ? isToday(convo.lastMessageAt)
-      ? format(convo.lastMessageAt, "h:mm a")
-      : format(convo.lastMessageAt, "MMM d")
+      ? format(convo.lastMessageAt, "p", { locale: dateLocale() })
+      : format(convo.lastMessageAt, "d MMM", { locale: dateLocale() })
     : "";
 
   return (
@@ -70,6 +72,7 @@ const ConversationRow = memo(function ConversationRow({ convo }: { convo: Conver
 
 export default function ArtistInboxScreen() {
   const artist = useAuthStore(selectArtistProfile);
+  const { t } = useTranslation();
   const [search, setSearch] = useState("");
 
   const { conversations, isLoading } = useConversations(artist?.id, "artist");
@@ -93,7 +96,7 @@ export default function ArtistInboxScreen() {
       <View style={{ padding: 16 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
           <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>
-            Inbox {totalUnread > 0 && (
+            {t("artistInbox.title")} {totalUnread > 0 && (
               <Text style={{ color: "#F07A66" }}> · {totalUnread}</Text>
             )}
           </Text>
@@ -103,7 +106,7 @@ export default function ArtistInboxScreen() {
         <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: "#1C1A18", borderRadius: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: "#34302B", marginBottom: 12 }}>
           <Text style={{ marginRight: 8 }}>🔍</Text>
           <TextInput
-            placeholder="Search conversations..."
+            placeholder={t("artistInbox.searchPlaceholder")}
             placeholderTextColor="#8A8378"
             value={search}
             onChangeText={setSearch}
@@ -126,8 +129,8 @@ export default function ArtistInboxScreen() {
           isLoading ? null : (
             <EmptyState
               emoji="💬"
-              title="No messages yet"
-              subtitle="When clients message you or you confirm appointments, conversations will appear here."
+              title={t("artistInbox.emptyTitle")}
+              subtitle={t("artistInbox.emptySubtitle")}
             />
           )
         }

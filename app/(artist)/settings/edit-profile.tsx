@@ -25,33 +25,34 @@ import { Input, Button, Badge } from "@components/ui";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
 import { updateArtistProfile } from "@services/firebase/firestore";
 import { TattooStyle } from "@/types/models";
-import { TATTOO_STYLE_LABELS } from "@utils/constants";
+import { useTranslation } from "react-i18next";
 
 // ─── Schema ────────────────────────────────────────────────────────────────────
 // maxLength values mirror the Firestore security rules
+// Messages are i18n keys, translated at display.
 
 const schema = z.object({
   displayName: z
     .string()
-    .min(2, "Name must be at least 2 characters")
-    .max(100, "Name must be under 100 characters"),
-  bio: z.string().max(500, "Bio must be under 500 characters").optional(),
+    .min(2, "artistSettings.editProfile.nameMin")
+    .max(100, "artistSettings.editProfile.nameMax"),
+  bio: z.string().max(500, "artistSettings.editProfile.bioMax").optional(),
   priceRangeMin: z
     .string()
-    .regex(/^\d*$/, "Must be a number")
+    .regex(/^\d*$/, "artistSettings.editProfile.mustBeNumber")
     .optional(),
   priceRangeMax: z
     .string()
-    .regex(/^\d*$/, "Must be a number")
+    .regex(/^\d*$/, "artistSettings.editProfile.mustBeNumber")
     .optional(),
-  instagramHandle: z.string().max(60, "Too long").optional(),
-  tiktokHandle: z.string().max(60, "Too long").optional(),
+  instagramHandle: z.string().max(60, "artistSettings.tooLong").optional(),
+  tiktokHandle: z.string().max(60, "artistSettings.tooLong").optional(),
   websiteUrl: z
     .string()
-    .max(200, "Too long")
+    .max(200, "artistSettings.tooLong")
     .refine(
       (v) => !v || v.startsWith("http://") || v.startsWith("https://"),
-      "URL must start with http:// or https://"
+      "artistSettings.editProfile.urlScheme"
     )
     .optional(),
 });
@@ -63,6 +64,8 @@ const ALL_STYLES = Object.values(TattooStyle);
 // ─── Screen ────────────────────────────────────────────────────────────────────
 
 export default function EditProfileScreen() {
+  const { t } = useTranslation();
+  const tErr = (m?: string) => (m ? t(m) : undefined);
   const artist = useAuthStore(selectArtistProfile);
   const { setUser, user } = useAuthStore();
   const [selectedStyles, setSelectedStyles] = useState<TattooStyle[]>(
@@ -118,7 +121,7 @@ export default function EditProfileScreen() {
 
       router.back();
     } catch (err: any) {
-      Alert.alert("Save failed", err.message ?? "Could not save profile. Please try again.");
+      Alert.alert(t("artistSettings.saveFailed"), err.message ?? t("artistSettings.editProfile.saveError"));
     } finally {
       setIsSaving(false);
     }
@@ -140,9 +143,9 @@ export default function EditProfileScreen() {
           {/* Header */}
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
             <TouchableOpacity onPress={() => router.back()}>
-              <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
+              <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
             </TouchableOpacity>
-            <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "800" }}>Edit Profile</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "800" }}>{t("artistSettings.editProfile.title")}</Text>
             <View style={{ width: 60 }} />
           </View>
 
@@ -152,12 +155,12 @@ export default function EditProfileScreen() {
             name="displayName"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
-                label="Artist / Studio Name"
-                placeholder="e.g. Ink by Mario"
+                label={t("artistSettings.editProfile.displayName")}
+                placeholder={t("artistSettings.editProfile.displayNamePlaceholder")}
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
-                error={errors.displayName?.message}
+                error={tErr(errors.displayName?.message)}
                 maxLength={100}
               />
             )}
@@ -171,14 +174,14 @@ export default function EditProfileScreen() {
               <>
                 <Input
                   testID="edit-bio"
-                  label="Bio"
-                  placeholder="Tell clients about your style and background..."
+                  label={t("artistSettings.editProfile.bio")}
+                  placeholder={t("artistSettings.editProfile.bioPlaceholder")}
                   multiline
                   numberOfLines={4}
                   value={value}
                   onChangeText={onChange}
                   onBlur={onBlur}
-                  error={errors.bio?.message}
+                  error={tErr(errors.bio?.message)}
                   maxLength={500}
                   style={{ height: 100, textAlignVertical: "top" }}
                 />
@@ -191,7 +194,7 @@ export default function EditProfileScreen() {
 
           {/* Tattoo styles */}
           <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
-            Your Styles
+            {t("artistSettings.editProfile.yourStyles")}
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 24 }}>
             {ALL_STYLES.map((style) => {
@@ -210,7 +213,7 @@ export default function EditProfileScreen() {
                   }}
                 >
                   <Text style={{ color: isSelected ? "#F2A595" : "#A39C90", fontSize: 13, fontWeight: "600" }}>
-                    {TATTOO_STYLE_LABELS[style]}
+                    {t(`styleNames.${style}`)}
                   </Text>
                 </TouchableOpacity>
               );
@@ -219,7 +222,7 @@ export default function EditProfileScreen() {
 
           {/* Price range */}
           <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
-            Price Range ({artist.currency})
+            {t("artistSettings.editProfile.priceRange", { currency: artist.currency })}
           </Text>
           <View style={{ flexDirection: "row", gap: 12, marginBottom: 24 }}>
             <View style={{ flex: 1 }}>
@@ -228,13 +231,13 @@ export default function EditProfileScreen() {
                 name="priceRangeMin"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label="From"
-                    placeholder="e.g. 150"
+                    label={t("artistSettings.editProfile.from")}
+                    placeholder={t("artistSettings.editProfile.fromPlaceholder")}
                     keyboardType="numeric"
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
-                    error={errors.priceRangeMin?.message}
+                    error={tErr(errors.priceRangeMin?.message)}
                   />
                 )}
               />
@@ -245,13 +248,13 @@ export default function EditProfileScreen() {
                 name="priceRangeMax"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label="To"
-                    placeholder="e.g. 800"
+                    label={t("artistSettings.editProfile.to")}
+                    placeholder={t("artistSettings.editProfile.toPlaceholder")}
                     keyboardType="numeric"
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
-                    error={errors.priceRangeMax?.message}
+                    error={tErr(errors.priceRangeMax?.message)}
                   />
                 )}
               />
@@ -260,20 +263,20 @@ export default function EditProfileScreen() {
 
           {/* Social handles */}
           <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
-            Social & Web
+            {t("artistSettings.editProfile.socialWeb")}
           </Text>
           <Controller
             control={control}
             name="instagramHandle"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
-                label="Instagram handle"
-                placeholder="@yourhandle"
+                label={t("artistSettings.editProfile.instagram")}
+                placeholder={t("artistSettings.editProfile.handlePlaceholder")}
                 autoCapitalize="none"
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
-                error={errors.instagramHandle?.message}
+                error={tErr(errors.instagramHandle?.message)}
                 maxLength={60}
               />
             )}
@@ -283,13 +286,13 @@ export default function EditProfileScreen() {
             name="tiktokHandle"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
-                label="TikTok handle"
-                placeholder="@yourhandle"
+                label={t("artistSettings.editProfile.tiktok")}
+                placeholder={t("artistSettings.editProfile.handlePlaceholder")}
                 autoCapitalize="none"
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
-                error={errors.tiktokHandle?.message}
+                error={tErr(errors.tiktokHandle?.message)}
                 maxLength={60}
               />
             )}
@@ -299,14 +302,14 @@ export default function EditProfileScreen() {
             name="websiteUrl"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
-                label="Website"
-                placeholder="https://yourstudio.com"
+                label={t("artistSettings.editProfile.website")}
+                placeholder={t("artistSettings.editProfile.websitePlaceholder")}
                 autoCapitalize="none"
                 keyboardType="url"
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
-                error={errors.websiteUrl?.message}
+                error={tErr(errors.websiteUrl?.message)}
                 maxLength={200}
               />
             )}
@@ -320,7 +323,7 @@ export default function EditProfileScreen() {
             onPress={handleSubmit(onSubmit)}
             style={{ marginTop: 8 }}
           >
-            Save Changes
+            {t("artistSettings.editProfile.save")}
           </Button>
         </ScrollView>
       </KeyboardAvoidingView>

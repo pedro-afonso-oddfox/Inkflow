@@ -14,6 +14,8 @@ import { TypingIndicator } from "@components/messaging/TypingIndicator";
 import { ImageMessage } from "@components/messaging/ImageMessage";
 import { STORAGE_PATHS } from "@utils/constants";
 import { format } from "date-fns";
+import { useTranslation } from "react-i18next";
+import { dateLocale } from "@utils/dateLocale";
 
 // ─── Memoized message bubble ──────────────────────────────────────────────────
 
@@ -26,6 +28,7 @@ const MessageBubble = memo(function MessageBubble({
   senderId: string;
   isSeen: boolean;
 }) {
+  const { t } = useTranslation();
   const isMe = msg.senderId === senderId;
   return (
     <View style={{ alignItems: isMe ? "flex-end" : "flex-start" }}>
@@ -67,14 +70,14 @@ const MessageBubble = memo(function MessageBubble({
             textAlign: isMe ? "right" : "left",
           }}
         >
-          {msg.sentAt ? format(msg.sentAt, "h:mm a") : ""}
+          {msg.sentAt ? format(msg.sentAt, "p", { locale: dateLocale() }) : ""}
         </Text>
       </View>
 
       {/* Read receipt — only on the client's last seen message */}
       {isMe && isSeen && (
         <Text style={{ color: "#F07A66", fontSize: 10, marginTop: 2, marginRight: 4 }}>
-          Seen
+          {t("messaging.seen")}
         </Text>
       )}
     </View>
@@ -84,6 +87,7 @@ const MessageBubble = memo(function MessageBubble({
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function ClientConversationScreen() {
+  const { t } = useTranslation();
   const { conversationId } = useLocalSearchParams<{ conversationId: string }>();
   const client = useAuthStore(selectClientProfile);
   const { data: conversation } = useConversation(conversationId);
@@ -171,11 +175,11 @@ export default function ClientConversationScreen() {
       {
         onError: () => {
           setOptimistic((prev) => prev.filter((m) => m.id !== optimisticMsg.id));
-          Alert.alert("Failed to send", "Your message could not be sent. Please try again.");
+          Alert.alert(t("clientMessages.sendFailedTitle"), t("clientMessages.sendFailedBody"));
         },
       }
     );
-  }, [text, client, conversationId, sendMutation]);
+  }, [text, client, conversationId, sendMutation, t]);
 
   const handlePickImage = useCallback(async () => {
     if (!client || !conversationId) return;
@@ -202,9 +206,9 @@ export default function ClientConversationScreen() {
         },
       });
     } catch {
-      Alert.alert("Upload failed", "Could not upload the image. Please try again.");
+      Alert.alert(t("clientMessages.uploadFailedTitle"), t("clientMessages.uploadFailedBody"));
     }
-  }, [client, conversationId, pickMedia, uploadToStorage, sendMutation]);
+  }, [client, conversationId, pickMedia, uploadToStorage, sendMutation, t]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
@@ -214,7 +218,7 @@ export default function ClientConversationScreen() {
           <Text style={{ color: "#F07A66", fontSize: 22 }}>←</Text>
         </TouchableOpacity>
         <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700", flex: 1 }}>
-          {conversation?.artistName ?? "Artist"}
+          {conversation?.artistName ?? t("clientMessages.artistFallback")}
         </Text>
       </View>
 
@@ -241,7 +245,7 @@ export default function ClientConversationScreen() {
             <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 80 }}>
               <Text style={{ fontSize: 40, marginBottom: 12 }}>💬</Text>
               <Text style={{ color: "#A39C90", textAlign: "center" }}>
-                No messages yet. Start the conversation!
+                {t("clientMessages.noMessagesYet")}
               </Text>
             </View>
           }
@@ -278,7 +282,7 @@ export default function ClientConversationScreen() {
           <View style={{ flex: 1, backgroundColor: "#1C1A18", borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderColor: "#34302B", minHeight: 44 }}>
             <TextInput
               testID="message-input"
-              placeholder="Message..."
+              placeholder={t("clientMessages.inputPlaceholder")}
               placeholderTextColor="#8A8378"
               value={text}
               onChangeText={(v) => { setText(v); startTyping(); }}
@@ -290,7 +294,7 @@ export default function ClientConversationScreen() {
             testID="send-button"
             onPress={handleSend}
             disabled={!text.trim() || sendMutation.isPending || isOffline}
-            accessibilityLabel={isOffline ? "Cannot send — no internet connection" : "Send message"}
+            accessibilityLabel={isOffline ? t("clientMessages.cannotSendOffline") : t("clientMessages.sendA11y")}
             accessibilityRole="button"
             style={{
               width: 44,

@@ -8,14 +8,16 @@ import { useAuthStore, selectClientProfile } from "@stores/authStore";
 import { Conversation } from "@/types/models";
 import { CHANNEL_COLORS } from "@utils/constants";
 import { format, isToday } from "date-fns";
+import { useTranslation } from "react-i18next";
+import { dateLocale } from "@utils/dateLocale";
 
 // ─── Memoized row ─────────────────────────────────────────────────────────────
 
 const ConversationRow = memo(function ConversationRow({ convo }: { convo: Conversation }) {
   const timeStr = convo.lastMessageAt
     ? isToday(convo.lastMessageAt)
-      ? format(convo.lastMessageAt, "h:mm a")
-      : format(convo.lastMessageAt, "MMM d")
+      ? format(convo.lastMessageAt, "p", { locale: dateLocale() })
+      : format(convo.lastMessageAt, "d MMM", { locale: dateLocale() })
     : "";
 
   return (
@@ -59,13 +61,14 @@ const ConversationRow = memo(function ConversationRow({ convo }: { convo: Conver
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function ClientMessagesScreen() {
+  const { t } = useTranslation();
   const client = useAuthStore(selectClientProfile);
   const { conversations, isLoading } = useConversations(client?.id, "client");
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       <View style={{ padding: 16 }}>
-        <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>Messages</Text>
+        <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>{t("navigation.messages")}</Text>
       </View>
 
       <FlatList
@@ -80,8 +83,8 @@ export default function ClientMessagesScreen() {
           isLoading ? null : (
             <EmptyState
               emoji="💬"
-              title="No messages"
-              subtitle="Once you request an appointment, you can chat with the artist here."
+              title={t("clientMessages.emptyTitle")}
+              subtitle={t("clientMessages.emptySubtitle")}
             />
           )
         }

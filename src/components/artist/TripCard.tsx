@@ -8,6 +8,8 @@ import { View, Text, Image, TouchableOpacity } from "react-native";
 import { Trip } from "@/types/models";
 import { Badge } from "@components/ui";
 import { format, isAfter, isBefore } from "date-fns";
+import { useTranslation } from "react-i18next";
+import { dateLocale } from "@utils/dateLocale";
 
 interface TripCardProps {
   trip: Trip;
@@ -15,14 +17,15 @@ interface TripCardProps {
   availableSlotsCount?: number;
 }
 
-function getTripStatus(trip: Trip): { label: string; variant: "success" | "info" | "neutral" } {
+function getTripStatus(trip: Trip): { labelKey: string; variant: "success" | "info" | "neutral" } {
   const now = new Date();
-  if (isAfter(now, trip.endDate)) return { label: "Past", variant: "neutral" };
-  if (isBefore(now, trip.startDate)) return { label: "Upcoming", variant: "info" };
-  return { label: "In Progress", variant: "success" };
+  if (isAfter(now, trip.endDate)) return { labelKey: "artistTrips.card.past", variant: "neutral" };
+  if (isBefore(now, trip.startDate)) return { labelKey: "artistTrips.card.upcoming", variant: "info" };
+  return { labelKey: "artistTrips.card.inProgress", variant: "success" };
 }
 
 export function TripCard({ trip, onPress, availableSlotsCount = 0 }: TripCardProps) {
+  const { t } = useTranslation();
   const status = getTripStatus(trip);
 
   const content = (
@@ -56,7 +59,7 @@ export function TripCard({ trip, onPress, availableSlotsCount = 0 }: TripCardPro
           <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700", flex: 1, marginRight: 8 }} numberOfLines={1}>
             {trip.title}
           </Text>
-          <Badge label={status.label} variant={status.variant} size="sm" dot />
+          <Badge label={t(status.labelKey)} variant={status.variant} size="sm" dot />
         </View>
 
         <Text style={{ color: "#A39C90", fontSize: 13, marginBottom: 6 }}>
@@ -64,7 +67,7 @@ export function TripCard({ trip, onPress, availableSlotsCount = 0 }: TripCardPro
         </Text>
 
         <Text style={{ color: "#8A8378", fontSize: 12 }}>
-          {format(trip.startDate, "MMM d")} – {format(trip.endDate, "MMM d, yyyy")}
+          {format(trip.startDate, "d MMM", { locale: dateLocale() })} – {format(trip.endDate, "d MMM yyyy", { locale: dateLocale() })}
         </Text>
 
         {trip.studioName && (
@@ -87,7 +90,7 @@ export function TripCard({ trip, onPress, availableSlotsCount = 0 }: TripCardPro
           >
             <Text style={{ fontSize: 14 }}>📅</Text>
             <Text style={{ color: "#10b981", fontSize: 13, fontWeight: "600" }}>
-              {availableSlotsCount} slot{availableSlotsCount !== 1 ? "s" : ""} available
+              {t("artistTrips.card.slotsAvailable", { count: availableSlotsCount })}
             </Text>
           </View>
         )}

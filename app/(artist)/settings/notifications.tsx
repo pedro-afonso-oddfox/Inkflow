@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
 import { updateArtistProfile } from "@services/firebase/firestore";
 import { Button } from "@components/ui";
@@ -37,16 +38,17 @@ const DEFAULT_PREFS: Prefs = {
   marketingUpdates: false,
 };
 
-const ROWS: { key: keyof Prefs; label: string; subtitle: string }[] = [
-  { key: "newBookingRequest", label: "New Booking Request", subtitle: "When a client requests to book a slot" },
-  { key: "bookingConfirmed",  label: "Booking Confirmed",   subtitle: "When you confirm a client request" },
-  { key: "newMessage",        label: "New Message",         subtitle: "When a client sends you a message" },
-  { key: "sessionReminder",   label: "Session Reminder",    subtitle: "1 hour before an upcoming session" },
-  { key: "tripLikes",         label: "Trip Engagement",     subtitle: "When clients interact with your trips" },
-  { key: "marketingUpdates",  label: "InkFlow Updates",     subtitle: "New features and announcements" },
+const ROWS: { key: keyof Prefs; labelKey: string; subtitleKey: string }[] = [
+  { key: "newBookingRequest", labelKey: "artistSettings.notifications.newBookingRequest", subtitleKey: "artistSettings.notifications.newBookingRequestSubtitle" },
+  { key: "bookingConfirmed", labelKey: "artistSettings.notifications.bookingConfirmed", subtitleKey: "artistSettings.notifications.bookingConfirmedSubtitle" },
+  { key: "newMessage", labelKey: "artistSettings.notifications.newMessage", subtitleKey: "artistSettings.notifications.newMessageSubtitle" },
+  { key: "sessionReminder", labelKey: "artistSettings.notifications.sessionReminder", subtitleKey: "artistSettings.notifications.sessionReminderSubtitle" },
+  { key: "tripLikes", labelKey: "artistSettings.notifications.tripLikes", subtitleKey: "artistSettings.notifications.tripLikesSubtitle" },
+  { key: "marketingUpdates", labelKey: "artistSettings.notifications.marketingUpdates", subtitleKey: "artistSettings.notifications.marketingUpdatesSubtitle" },
 ];
 
 export default function ArtistNotificationsScreen() {
+  const { t } = useTranslation();
   const artist = useAuthStore(selectArtistProfile);
   const { setUser, user } = useAuthStore();
 
@@ -66,7 +68,7 @@ export default function ArtistNotificationsScreen() {
       if (user) setUser({ ...user, notificationPreferences: prefs } as unknown as typeof user);
       router.back();
     } catch (err: any) {
-      Alert.alert("Save failed", err.message ?? "Could not save preferences.");
+      Alert.alert(t("artistSettings.saveFailed"), err.message ?? t("artistSettings.notifications.saveError"));
     } finally {
       setIsSaving(false);
     }
@@ -77,14 +79,14 @@ export default function ArtistNotificationsScreen() {
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 48 }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
           <TouchableOpacity onPress={() => router.back()}>
-            <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
+            <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
           </TouchableOpacity>
-          <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "800" }}>Notifications</Text>
+          <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "800" }}>{t("artistSettings.notifications.title")}</Text>
           <View style={{ width: 60 }} />
         </View>
 
         <View style={{ backgroundColor: "#1C1A18", borderRadius: 14, borderWidth: 1, borderColor: "#34302B", marginBottom: 24 }}>
-          {ROWS.map(({ key, label, subtitle }, i) => (
+          {ROWS.map(({ key, labelKey, subtitleKey }, i) => (
             <View
               key={key}
               style={{
@@ -96,8 +98,8 @@ export default function ArtistNotificationsScreen() {
               }}
             >
               <View style={{ flex: 1, marginRight: 12 }}>
-                <Text style={{ color: "#EDE6DA", fontSize: 15 }}>{label}</Text>
-                <Text style={{ color: "#8A8378", fontSize: 12, marginTop: 2 }}>{subtitle}</Text>
+                <Text style={{ color: "#EDE6DA", fontSize: 15 }}>{t(labelKey)}</Text>
+                <Text style={{ color: "#8A8378", fontSize: 12, marginTop: 2 }}>{t(subtitleKey)}</Text>
               </View>
               <Switch
                 value={prefs[key]}
@@ -110,7 +112,7 @@ export default function ArtistNotificationsScreen() {
         </View>
 
         <Button variant="primary" size="lg" fullWidth isLoading={isSaving} onPress={handleSave}>
-          Save Preferences
+          {t("artistSettings.notifications.savePreferences")}
         </Button>
       </ScrollView>
     </SafeAreaView>

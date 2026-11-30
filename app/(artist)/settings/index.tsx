@@ -94,7 +94,7 @@ export default function ArtistSettingsScreen() {
       // Update Zustand so the header avatar refreshes immediately
       if (user) setUser({ ...user, avatarUrl: url } as typeof user);
     } catch (err: any) {
-      Alert.alert("Upload failed", err.message ?? "Could not update profile photo");
+      Alert.alert(t("artistSettings.index.uploadFailed"), err.message ?? t("artistSettings.index.avatarError"));
     } finally {
       setAvatarUploading(false);
     }
@@ -115,7 +115,7 @@ export default function ArtistSettingsScreen() {
       await updateArtistProfile(artist.id, { coverImageUrl: url });
       if (user) setUser({ ...user, coverImageUrl: url } as typeof user);
     } catch (err: any) {
-      Alert.alert("Upload failed", err.message ?? "Could not update cover photo");
+      Alert.alert(t("artistSettings.index.uploadFailed"), err.message ?? t("artistSettings.index.coverError"));
     } finally {
       setCoverUploading(false);
     }
@@ -125,11 +125,11 @@ export default function ArtistSettingsScreen() {
 
   const handleDeleteAccount = () => {
     Alert.alert(
-      "Delete Account",
-      "This will permanently delete your account and all associated data. This cannot be undone.",
+      t("artistSettings.index.deleteAccountTitle"),
+      t("artistSettings.index.deleteAccountBody"),
       [
-        { text: "Cancel", style: "cancel" },
-        { text: "Continue", style: "destructive", onPress: () => setDeleteModalVisible(true) },
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("artistSettings.index.continue"), style: "destructive", onPress: () => setDeleteModalVisible(true) },
       ]
     );
   };
@@ -141,10 +141,10 @@ export default function ArtistSettingsScreen() {
   };
 
   const handleSignOut = async () => {
-    Alert.alert("Sign Out", "Are you sure you want to sign out?", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("artistSettings.index.signOutTitle"), t("artistSettings.index.signOutBody"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Sign Out",
+        text: t("artistSettings.index.signOut"),
         style: "destructive",
         onPress: async () => {
           await signOut();
@@ -163,7 +163,7 @@ export default function ArtistSettingsScreen() {
       await updateArtistProfile(artist.id, { isAcceptingRequests: next });
       if (user) setUser({ ...user, isAcceptingRequests: next } as typeof user);
     } catch (err: any) {
-      Alert.alert("Update failed", err.message ?? "Could not update booking availability");
+      Alert.alert(t("artistSettings.index.updateFailed"), err.message ?? t("artistSettings.index.bookingError"));
     } finally {
       setBookingToggling(false);
     }
@@ -176,7 +176,7 @@ export default function ArtistSettingsScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       <ScrollView testID="settings-scroll-view" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 24 }}>
-          Settings
+          {t("artistSettings.index.title")}
         </Text>
 
         {/* Profile header — tap avatar to change it */}
@@ -219,26 +219,26 @@ export default function ArtistSettingsScreen() {
         <Card style={{ marginBottom: 16 }}>
           <SettingRow
             emoji="👤"
-            label="Edit Profile"
-            subtitle="Name, bio, styles, price range"
+            label={t("artistSettings.index.editProfile")}
+            subtitle={t("artistSettings.index.editProfileSubtitle")}
             onPress={() => router.push("/(artist)/settings/edit-profile" as any)}
           />
           <SettingRow
             emoji="🖼️"
-            label="Cover Photo"
-            subtitle={coverUploading ? "Uploading..." : "Shown at the top of your public profile"}
+            label={t("artistSettings.index.coverPhoto")}
+            subtitle={coverUploading ? t("artistSettings.index.uploading") : t("artistSettings.index.coverPhotoSubtitle")}
             onPress={coverUploading ? undefined : handleCoverUpload}
             rightElement={coverUploading ? <ActivityIndicator color="#E8553F" size="small" /> : undefined}
           />
           <SettingRow
             emoji="📍"
-            label="Base Location"
+            label={t("artistSettings.index.baseLocation")}
             subtitle={`${artist.baseCity}, ${artist.baseCountry}`}
             onPress={() => router.push("/(artist)/settings/base-location" as any)}
           />
           <SettingRow
             emoji="💰"
-            label="Pricing"
+            label={t("artistSettings.index.pricing")}
             subtitle={`${formatMoney(artist.priceRangeMin, artist.currency)}–${formatMoney(artist.priceRangeMax, artist.currency)}`}
             onPress={() => router.push("/(artist)/settings/pricing" as any)}
           />
@@ -248,7 +248,7 @@ export default function ArtistSettingsScreen() {
             subtitle={t(artist.depositsEnabled ? "payouts.rowSubtitle.ready" : "payouts.rowSubtitle.none")}
             onPress={() => router.push("/(artist)/settings/payouts" as any)}
             rightElement={
-              <Badge label={artist.depositsEnabled ? "On" : "Off"} variant={artist.depositsEnabled ? "success" : "neutral"} size="sm" />
+              <Badge label={artist.depositsEnabled ? t("artistSettings.index.on") : t("artistSettings.index.off")} variant={artist.depositsEnabled ? "success" : "neutral"} size="sm" />
             }
           />
         </Card>
@@ -257,7 +257,7 @@ export default function ArtistSettingsScreen() {
         <Card style={{ marginBottom: 16 }}>
           <View style={{ paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: "#26231F" }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-              <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>Calendar</Text>
+              <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>{t("artistSettings.index.calendar")}</Text>
             </View>
           </View>
           {/* Only Google Calendar is live. WhatsApp, Instagram, TikTok, Google Chat and
@@ -265,16 +265,16 @@ export default function ArtistSettingsScreen() {
               (app store reviewers reject features that do nothing). */}
           <SettingRow
             emoji="📅"
-            label="Google Calendar"
-            subtitle={calendarConnected ? "Connected ✓" : "Not connected"}
+            label={t("artistSettings.index.googleCalendar")}
+            subtitle={calendarConnected ? t("artistSettings.index.connected") : t("artistSettings.index.notConnected")}
             onPress={() => {
               if (calendarConnected) {
                 Alert.alert(
-                  "Disconnect Google Calendar?",
-                  "Your slots will no longer sync.",
+                  t("artistSettings.index.disconnectCalendarTitle"),
+                  t("artistSettings.index.disconnectCalendarBody"),
                   [
-                    { text: "Cancel", style: "cancel" },
-                    { text: "Disconnect", style: "destructive", onPress: disconnectGoogleCalendar },
+                    { text: t("common.cancel"), style: "cancel" },
+                    { text: t("artistSettings.index.disconnect"), style: "destructive", onPress: disconnectGoogleCalendar },
                   ]
                 );
               } else {
@@ -282,7 +282,7 @@ export default function ArtistSettingsScreen() {
               }
             }}
             rightElement={
-              <Badge label={calendarConnected ? "On" : "Off"} variant={calendarConnected ? "success" : "neutral"} size="sm" />
+              <Badge label={calendarConnected ? t("artistSettings.index.on") : t("artistSettings.index.off")} variant={calendarConnected ? "success" : "neutral"} size="sm" />
             }
           />
         </Card>
@@ -291,8 +291,8 @@ export default function ArtistSettingsScreen() {
         <Card style={{ marginBottom: 16 }}>
           <SettingRow
             emoji="📬"
-            label="Accept Bookings"
-            subtitle={bookingToggling ? "Updating..." : "Toggle your availability"}
+            label={t("artistSettings.index.acceptBookings")}
+            subtitle={bookingToggling ? t("artistSettings.index.updating") : t("artistSettings.index.acceptBookingsSubtitle")}
             rightElement={
               <Switch
                 value={artist.isAcceptingRequests}
@@ -305,12 +305,12 @@ export default function ArtistSettingsScreen() {
           />
           <SettingRow
             emoji="🔔"
-            label="Notifications"
+            label={t("artistSettings.index.notifications")}
             onPress={() => router.push("/(artist)/settings/notifications" as any)}
           />
           <SettingRow
             emoji="🌐"
-            label="Language"
+            label={t("artistSettings.index.language")}
             onPress={() => router.push("/(artist)/settings/language" as any)}
           />
         </Card>
@@ -319,12 +319,12 @@ export default function ArtistSettingsScreen() {
         <Card style={{ marginBottom: 16 }}>
           <SettingRow
             emoji="🔒"
-            label="Privacy Policy"
+            label={t("artistSettings.index.privacyPolicy")}
             onPress={() => openLegal("privacy")}
           />
           <SettingRow
             emoji="📄"
-            label="Terms of Service"
+            label={t("artistSettings.index.terms")}
             onPress={() => openLegal("terms")}
           />
         </Card>
@@ -336,7 +336,7 @@ export default function ArtistSettingsScreen() {
           style={{ backgroundColor: "#450a0a", borderRadius: 14, padding: 16, alignItems: "center", marginBottom: 12 }}
         >
           <Text style={{ color: "#ef4444", fontSize: 15, fontWeight: "700" }}>
-            Sign Out
+            {t("artistSettings.index.signOut")}
           </Text>
         </TouchableOpacity>
 
@@ -346,7 +346,7 @@ export default function ArtistSettingsScreen() {
           style={{ padding: 16, alignItems: "center" }}
         >
           <Text style={{ color: "#8A8378", fontSize: 13 }}>
-            Delete Account
+            {t("artistSettings.index.deleteAccount")}
           </Text>
         </TouchableOpacity>
       </ScrollView>

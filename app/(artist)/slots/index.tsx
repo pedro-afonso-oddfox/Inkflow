@@ -18,6 +18,8 @@ import { useArtistSlots, useAppointmentRequests, useConfirmAppointment } from "@
 import { useGamification } from "@hooks/useGamification";
 import { AppointmentStatus, SlotStatus } from "@/types/models";
 import { format } from "date-fns";
+import { useTranslation } from "react-i18next";
+import { dateLocale } from "@utils/dateLocale";
 import { updateAppointmentStatus, updateSlot } from "@services/firebase/firestore";
 import { showLocalNotification } from "@services/notifications";
 
@@ -25,6 +27,7 @@ type FilterKey = "all" | "available" | "pending" | "booked";
 
 export default function SlotsScreen() {
   const artist = useAuthStore(selectArtistProfile);
+  const { t } = useTranslation();
   const [filter, setFilter] = useState<FilterKey>("all");
   const { data: slots, isLoading, refetch, isRefetching } = useArtistSlots(artist?.id);
   const { data: requests, refetch: refetchRequests } = useAppointmentRequests(artist?.id);
@@ -32,10 +35,10 @@ export default function SlotsScreen() {
   const { award } = useGamification();
 
   const FILTERS: { key: FilterKey; label: string }[] = [
-    { key: "all", label: "All" },
-    { key: "available", label: "Available" },
-    { key: "pending", label: "Requests" },
-    { key: "booked", label: "Booked" },
+    { key: "all", label: t("artistSlots.filters.all") },
+    { key: "available", label: t("artistSlots.filters.available") },
+    { key: "pending", label: t("artistSlots.filters.requests") },
+    { key: "booked", label: t("artistSlots.filters.booked") },
   ];
 
   const filteredSlots = slots?.filter((s) => {
@@ -49,12 +52,12 @@ export default function SlotsScreen() {
 
   const handleConfirm = async (requestId: string, slotId: string, clientName: string) => {
     Alert.alert(
-      "Confirm Appointment",
-      `Confirm booking with ${clientName}?`,
+      t("artistAppointments.confirmTitle"),
+      t("artistAppointments.confirmBody", { name: clientName }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Confirm",
+          text: t("common.confirm"),
           style: "default",
           onPress: async () => {
             try {
@@ -64,15 +67,15 @@ export default function SlotsScreen() {
               // Notify the client their booking is confirmed
               // (in production a Cloud Function sends this to the client's device)
               showLocalNotification(
-                "Booking Confirmed! 🎉",
-                `${artist!.displayName} confirmed your appointment.`,
+                `${t("artistAppointments.notifConfirmedTitle")} 🎉`,
+                t("artistAppointments.notifConfirmedBody", { name: artist!.displayName }),
                 { type: "booking_confirmed" }
               );
-              Alert.alert("✅ Confirmed!", `${clientName}'s appointment is confirmed.`);
+              Alert.alert(`✅ ${t("artistAppointments.confirmedTitle")}`, t("artistAppointments.confirmedBody", { name: clientName }));
               refetch();
               refetchRequests();
             } catch {
-              Alert.alert("Error", "Could not confirm. Please try again.");
+              Alert.alert(t("artistAppointments.errorTitle"), t("artistAppointments.confirmError"));
             }
           },
         },
@@ -81,10 +84,10 @@ export default function SlotsScreen() {
   };
 
   const handleReject = async (requestId: string, slotId: string) => {
-    Alert.alert("Decline Request", "Are you sure you want to decline this request?", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("artistAppointments.declineTitle"), t("artistAppointments.declineBody"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Decline",
+        text: t("artistAppointments.declineAction"),
         style: "destructive",
         onPress: async () => {
           await updateAppointmentStatus(requestId, AppointmentStatus.CANCELLED_BY_ARTIST);
@@ -101,10 +104,10 @@ export default function SlotsScreen() {
       {/* Header */}
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16 }}>
         <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>
-          My Slots
+          {t("artistSlots.title")}
         </Text>
         <Button variant="primary" size="sm" onPress={() => router.push("/(artist)/slots/new")}>
-          + New Slot
+          {t("artistSlots.newSlotButton")}
         </Button>
       </View>
 
@@ -143,7 +146,7 @@ export default function SlotsScreen() {
         {pendingRequests.length > 0 && (filter === "all" || filter === "pending") && (
           <View style={{ marginBottom: 24 }}>
             <Text style={{ color: "#f59e0b", fontSize: 14, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
-              🔔 {pendingRequests.length} Request{pendingRequests.length !== 1 ? "s" : ""} Awaiting Response
+              🔔 {t("artistSlots.pendingHeader", { count: pendingRequests.length })}
             </Text>
             {pendingRequests.map((req) => (
               <View
@@ -157,10 +160,10 @@ export default function SlotsScreen() {
                       {req.clientName}
                     </Text>
                     <Text style={{ color: "#A39C90", fontSize: 12 }}>
-                      {format(req.createdAt, "MMM d, h:mm a")}
+                      {format(req.createdAt, "d MMM, p", { locale: dateLocale() })}
                     </Text>
                   </View>
-                  <Badge label="New" variant="warning" size="sm" dot />
+                  <Badge label={t("artistSlots.newBadge")} variant="warning" size="sm" dot />
                 </View>
                 <Text style={{ color: "#A39C90", fontSize: 13, lineHeight: 20, marginBottom: 8 }}>
                   📍 {req.bodyPlacement}
@@ -176,7 +179,7 @@ export default function SlotsScreen() {
                     isLoading={confirmMutation.isPending}
                     onPress={() => handleConfirm(req.id, req.slotId, req.clientName)}
                   >
-                    ✅ Confirm
+                    ✅ {t("common.confirm")}
                   </Button>
                   <Button
                     variant="danger"
@@ -184,7 +187,7 @@ export default function SlotsScreen() {
                     style={{ flex: 1 }}
                     onPress={() => handleReject(req.id, req.slotId)}
                   >
-                    ✕ Decline
+                    ✕ {t("artistAppointments.declineAction")}
                   </Button>
                   <Button
                     variant="ghost"
@@ -201,14 +204,14 @@ export default function SlotsScreen() {
 
         {/* Slots list */}
         <Text style={{ color: "#A39C90", fontSize: 14, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
-          Slots
+          {t("artistSlots.slotsHeading")}
         </Text>
         {filteredSlots.length === 0 ? (
           <EmptyState
             emoji="📅"
-            title="No slots yet"
-            subtitle="Create available time slots so clients can book appointments with you."
-            actionLabel="Create a Slot"
+            title={t("artistSlots.emptyTitle")}
+            subtitle={t("artistSlots.emptySubtitle")}
+            actionLabel={t("artistSlots.emptyAction")}
             onAction={() => router.push("/(artist)/slots/new")}
           />
         ) : (

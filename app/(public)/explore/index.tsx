@@ -31,14 +31,14 @@ import { ArtistCardSkeleton } from "@components/ui/Skeleton";
 import { EmptyState } from "@components/ui";
 import { useExploreArtists } from "@hooks/useArtistProfile";
 import { TattooStyle } from "@/types/models";
-import { TATTOO_STYLE_LABELS } from "@utils/constants";
+import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@stores/authStore";
 import { fonts } from "@theme";
 
 const STYLE_FILTERS = [
-  { label: "All", value: undefined },
+  { labelKey: "explore.allStyles", value: undefined },
   ...Object.values(TattooStyle).map((s) => ({
-    label: TATTOO_STYLE_LABELS[s],
+    labelKey: `styleNames.${s}`,
     value: s,
   })),
 ];
@@ -55,6 +55,7 @@ function useDebounce<T>(value: T, delayMs = 300): T {
 }
 
 export default function ExploreScreen() {
+  const { t } = useTranslation();
   const { isAuthenticated } = useAuthStore();
   const [selectedStyle, setSelectedStyle] = useState<TattooStyle | undefined>(undefined);
   const [searchQuery, setSearchQuery] = useState("");
@@ -119,7 +120,7 @@ export default function ExploreScreen() {
               Inkflow
             </Text>
             <Text style={{ color: "#A39C90", fontSize: 13 }}>
-              Discover tattoo artists worldwide
+              {t("explore.tagline")}
             </Text>
           </View>
           {!isAuthenticated && (
@@ -133,7 +134,7 @@ export default function ExploreScreen() {
               }}
             >
               <Text style={{ color: "#EDE6DA", fontSize: 13, fontWeight: "700" }}>
-                Sign In
+                {t("explore.signIn")}
               </Text>
             </TouchableOpacity>
           )}
@@ -154,7 +155,7 @@ export default function ExploreScreen() {
         >
           <Text style={{ marginRight: 8 }}>🔍</Text>
           <TextInput
-            placeholder="Search artists..."
+            placeholder={t("explore.searchPlaceholder")}
             placeholderTextColor="#8A8378"
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -183,7 +184,7 @@ export default function ExploreScreen() {
           >
             <Text style={{ marginRight: 8 }}>📍</Text>
             <TextInput
-              placeholder="Filter by city..."
+              placeholder={t("explore.cityPlaceholder")}
               placeholderTextColor="#8A8378"
               value={cityInput}
               onChangeText={setCityInput}
@@ -242,7 +243,7 @@ export default function ExploreScreen() {
             const isSelected = selectedStyle === f.value;
             return (
               <TouchableOpacity
-                key={f.label}
+                key={f.labelKey}
                 onPress={() => setSelectedStyle(f.value as TattooStyle | undefined)}
                 style={{
                   paddingHorizontal: 14,
@@ -260,7 +261,7 @@ export default function ExploreScreen() {
                     fontWeight: "600",
                   }}
                 >
-                  {f.label}
+                  {t(f.labelKey)}
                 </Text>
               </TouchableOpacity>
             );
@@ -271,7 +272,7 @@ export default function ExploreScreen() {
         {hasActiveFilters && (
           <TouchableOpacity onPress={clearAllFilters} style={{ marginTop: 10, alignSelf: "flex-start" }}>
             <Text style={{ color: "#F07A66", fontSize: 13, fontWeight: "600" }}>
-              Clear all filters ×
+              {t("explore.clearAllFilters")} ×
             </Text>
           </TouchableOpacity>
         )}
@@ -309,13 +310,13 @@ export default function ExploreScreen() {
           ListEmptyComponent={
             <EmptyState
               emoji="🎨"
-              title="No artists found"
+              title={t("explore.emptyTitle")}
               subtitle={
                 cityFilter
-                  ? `No artists accepting bookings in ${cityFilter}. Try a different city.`
-                  : "Try a different style or search term"
+                  ? t("explore.emptyCity", { city: cityFilter })
+                  : t("explore.emptySubtitle")
               }
-              actionLabel="Clear filters"
+              actionLabel={t("explore.clearFilters")}
               onAction={clearAllFilters}
             />
           }

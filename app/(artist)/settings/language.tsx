@@ -25,13 +25,13 @@ import { colors, spacing, radii, typography } from "@theme";
 interface LangOption {
   code: SupportedLang;
   nativeName: string;
-  englishName: string;
+  englishNameKey: string;
   flag: string;
 }
 
 const LANGUAGES: LangOption[] = [
-  { code: "en", nativeName: "English",   englishName: "English",    flag: "🇬🇧" },
-  { code: "pt", nativeName: "Português", englishName: "Portuguese", flag: "🇵🇹" },
+  { code: "en", nativeName: "English",   englishNameKey: "language.english",    flag: "🇬🇧" },
+  { code: "pt", nativeName: "Português", englishNameKey: "language.portuguese", flag: "🇵🇹" },
 ];
 
 export default function LanguageScreen() {
@@ -51,7 +51,7 @@ export default function LanguageScreen() {
         await updateArtistProfile(artist.id, { "preferences.language": code } as any);
       }
     } catch {
-      Alert.alert("Error", "Could not save language preference.");
+      Alert.alert(t("common.error"), t("artistSettings.language.saveError"));
     } finally {
       setSaving(false);
     }
@@ -66,7 +66,7 @@ export default function LanguageScreen() {
         borderBottomWidth: 1, borderBottomColor: colors.bgBorder,
       }}>
         <TouchableOpacity onPress={() => router.back()} style={{ marginRight: spacing.md }}>
-          <Text style={{ color: colors.textSecondary, fontSize: typography.md }}>← Back</Text>
+          <Text style={{ color: colors.textSecondary, fontSize: typography.md }}>← {t("common.back")}</Text>
         </TouchableOpacity>
         <Text style={{ color: colors.textPrimary, fontSize: typography.xl, fontWeight: typography.bold }}>
           {t("language.title")}
@@ -85,7 +85,7 @@ export default function LanguageScreen() {
                 disabled={saving}
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
-                accessibilityLabel={`${lang.nativeName} — ${lang.englishName}`}
+                accessibilityLabel={`${lang.nativeName}, ${t(lang.englishNameKey)}`}
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
@@ -106,7 +106,7 @@ export default function LanguageScreen() {
                     {lang.nativeName}
                   </Text>
                   <Text style={{ color: colors.textSecondary, fontSize: typography.sm }}>
-                    {lang.englishName}
+                    {t(lang.englishNameKey)}
                   </Text>
                 </View>
                 {selected && (
@@ -121,7 +121,7 @@ export default function LanguageScreen() {
           color: colors.textTertiary, fontSize: typography.sm,
           marginTop: spacing.xl, textAlign: "center",
         }}>
-          The app language changes immediately.
+          {t("artistSettings.language.changesImmediately")}
         </Text>
       </ScrollView>
     </SafeAreaView>

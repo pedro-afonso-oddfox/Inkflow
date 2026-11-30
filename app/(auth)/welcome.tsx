@@ -24,6 +24,7 @@ import {
   Animated,
 } from "react-native";
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@components/ui";
 import { colors, spacing, radii, typography, fonts } from "@theme";
@@ -33,21 +34,18 @@ const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const SLIDES = [
   {
     emoji: "🖋️",
-    title: "Your Tattoo Studio,\nIn Your Pocket",
-    subtitle:
-      "Manage appointments, showcase your art, and grow your client base — all from one app.",
+    titleKey: "onboarding.slide1Title",
+    subtitleKey: "onboarding.slide1Subtitle",
   },
   {
     emoji: "📅",
-    title: "Scheduling Made\nEffortless",
-    subtitle:
-      "Publish available slots, sync with Google Calendar, and let clients book from anywhere in the world.",
+    titleKey: "onboarding.slide2Title",
+    subtitleKey: "onboarding.slide2Subtitle",
   },
   {
     emoji: "✈️",
-    title: "Take Your Art\nEverywhere",
-    subtitle:
-      "Plan guest spots, share your travel schedule, and fill your books before you even land.",
+    titleKey: "onboarding.slide3Title",
+    subtitleKey: "onboarding.slide3Subtitle",
   },
 ];
 
@@ -86,6 +84,7 @@ function PaginationDot({ active }: { active: boolean }) {
 }
 
 export default function WelcomeScreen() {
+  const { t } = useTranslation();
   const scrollRef = useRef<ScrollView>(null);
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -111,11 +110,11 @@ export default function WelcomeScreen() {
           testID="skip-button"
           onPress={() => router.replace("/(public)/explore")}
           accessibilityRole="button"
-          accessibilityLabel="Skip onboarding and browse artists"
+          accessibilityLabel={t("onboarding.skipA11y")}
           style={{ padding: spacing.sm }}
         >
           <Text style={{ color: colors.textTertiary, fontSize: typography.md }}>
-            Skip
+            {t("auth.skip")}
           </Text>
         </TouchableOpacity>
       </View>
@@ -130,7 +129,7 @@ export default function WelcomeScreen() {
         onMomentumScrollEnd={handleScroll}
         style={{ flex: 1 }}
         // Announce slide changes to screen readers
-        accessibilityLabel={`Slide ${activeIndex + 1} of ${SLIDES.length}: ${currentSlide.title}`}
+        accessibilityLabel={t("onboarding.slideA11y", { current: activeIndex + 1, total: SLIDES.length, title: t(currentSlide.titleKey) })}
       >
         {SLIDES.map((slide, index) => (
           <View
@@ -144,7 +143,7 @@ export default function WelcomeScreen() {
             }}
             // Each slide is accessible as a unit; screen reader announces title + subtitle
             accessible
-            accessibilityLabel={`${slide.title}. ${slide.subtitle}`}
+            accessibilityLabel={`${t(slide.titleKey)}. ${t(slide.subtitleKey)}`}
           >
             {/* Decorative background circle — hidden from screen readers */}
             <View
@@ -179,7 +178,7 @@ export default function WelcomeScreen() {
                 marginBottom: spacing.lg,
               }}
             >
-              {slide.title}
+              {t(slide.titleKey)}
             </Text>
             <Text
               accessible={false}
@@ -190,7 +189,7 @@ export default function WelcomeScreen() {
                 lineHeight: 24,
               }}
             >
-              {slide.subtitle}
+              {t(slide.subtitleKey)}
             </Text>
 
             {/* Swipe hint — visible on first slide only */}
@@ -204,7 +203,7 @@ export default function WelcomeScreen() {
                   letterSpacing: 0.5,
                 }}
               >
-                Swipe to explore →
+                {t("onboarding.swipeHint")}
               </Text>
             )}
           </View>
@@ -220,7 +219,7 @@ export default function WelcomeScreen() {
           marginBottom: spacing.xxl,
         }}
         accessible
-        accessibilityLabel={`Step ${activeIndex + 1} of ${SLIDES.length}`}
+        accessibilityLabel={t("onboarding.stepA11y", { current: activeIndex + 1, total: SLIDES.length })}
         accessibilityRole="progressbar"
       >
         {SLIDES.map((_, i) => (
@@ -235,10 +234,10 @@ export default function WelcomeScreen() {
           size="lg"
           fullWidth
           onPress={() => router.push("/(auth)/login?role=artist")}
-          accessibilityLabel="I'm a Tattoo Artist — sign up or log in as an artist"
-          accessibilityHint="Takes you to the artist sign in page"
+          accessibilityLabel={t("onboarding.artistA11y")}
+          accessibilityHint={t("onboarding.artistHint")}
         >
-          I'm a Tattoo Artist
+          {t("auth.artistCta")}
         </Button>
 
         <Button
@@ -246,10 +245,10 @@ export default function WelcomeScreen() {
           size="lg"
           fullWidth
           onPress={() => router.push("/(auth)/login?role=client")}
-          accessibilityLabel="I'm Looking for an Artist — sign up or log in as a client"
-          accessibilityHint="Takes you to the client sign in page"
+          accessibilityLabel={t("onboarding.clientA11y")}
+          accessibilityHint={t("onboarding.clientHint")}
         >
-          I'm Looking for an Artist
+          {t("auth.clientCta")}
         </Button>
 
         <TouchableOpacity
@@ -257,11 +256,11 @@ export default function WelcomeScreen() {
           onPress={() => router.push("/(auth)/login")}
           style={{ alignItems: "center", paddingVertical: spacing.sm }}
           accessibilityRole="link"
-          accessibilityLabel="Already have an account? Log in"
+          accessibilityLabel={t("onboarding.loginA11y")}
         >
           <Text style={{ color: colors.textSecondary, fontSize: typography.md }}>
-            Already have an account?{" "}
-            <Text style={{ color: colors.accent }}>Log in</Text>
+            {t("auth.alreadyHaveAccount")}{" "}
+            <Text style={{ color: colors.accent }}>{t("auth.login")}</Text>
           </Text>
         </TouchableOpacity>
 
@@ -269,10 +268,10 @@ export default function WelcomeScreen() {
           onPress={() => router.replace("/(public)/explore")}
           style={{ alignItems: "center", paddingVertical: spacing.xs }}
           accessibilityRole="button"
-          accessibilityLabel="Just browsing — explore artists without an account"
+          accessibilityLabel={t("onboarding.justBrowsingA11y")}
         >
           <Text style={{ color: colors.textTertiary, fontSize: typography.md }}>
-            Just browsing →
+            {t("auth.justBrowsing")}
           </Text>
         </TouchableOpacity>
       </View>

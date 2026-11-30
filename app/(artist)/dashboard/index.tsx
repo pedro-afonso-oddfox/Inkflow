@@ -26,9 +26,12 @@ import { useAppointmentRequests } from "@hooks/useSlots";
 import { AppointmentStatus } from "@/types/models";
 import { LEVEL_TITLES } from "@utils/constants";
 import { format } from "date-fns";
+import { useTranslation } from "react-i18next";
+import { dateLocale } from "@utils/dateLocale";
 
 export default function ArtistDashboard() {
   const artist = useAuthStore(selectArtistProfile);
+  const { t } = useTranslation();
   const { data: allRequests, isLoading, refetch, isRefetching } = useAppointmentRequests(artist?.id);
 
   const pending = allRequests?.filter(
@@ -38,10 +41,18 @@ export default function ArtistDashboard() {
     (r) => r.status === AppointmentStatus.CONFIRMED
   ) ?? [];
 
-  const levelTitle = LEVEL_TITLES[artist?.gamification.level ?? 1] ?? "Artist";
+  const level = artist?.gamification.level ?? 1;
+  const levelTitle = LEVEL_TITLES[level]
+    ? t(`artistHome.levelTitles.${level}`)
+    : t("artistHome.levelFallback");
   const streak = artist?.gamification.streaks.postingStreak ?? 0;
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const greeting =
+    hour < 12
+      ? t("artistHome.greetingMorning")
+      : hour < 18
+        ? t("artistHome.greetingAfternoon")
+        : t("artistHome.greetingEvening");
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
@@ -75,9 +86,9 @@ export default function ArtistDashboard() {
         {/* Stats row */}
         <View style={{ flexDirection: "row", paddingHorizontal: 16, gap: 10, paddingVertical: 12 }}>
           {[
-            { emoji: "⏳", value: pending.length, label: "Pending", color: "#f59e0b" },
-            { emoji: "✅", value: upcoming.length, label: "Confirmed", color: "#10b981" },
-            { emoji: "🔥", value: streak, label: "Day Streak", color: "#f97316" },
+            { emoji: "⏳", value: pending.length, label: t("artistHome.statPending"), color: "#f59e0b" },
+            { emoji: "✅", value: upcoming.length, label: t("artistHome.statConfirmed"), color: "#10b981" },
+            { emoji: "🔥", value: streak, label: t("artistHome.statStreak"), color: "#f97316" },
             { emoji: "⭐", value: artist?.gamification.level ?? 1, label: levelTitle, color: "#F07A66" },
           ].map((stat) => (
             <View
@@ -109,21 +120,21 @@ export default function ArtistDashboard() {
               style={{ flex: 1, backgroundColor: "#C8402B", borderRadius: 14, padding: 16, alignItems: "center" }}
             >
               <Text style={{ fontSize: 24, marginBottom: 4 }}>📅</Text>
-              <Text style={{ color: "#EDE6DA", fontSize: 13, fontWeight: "700" }}>New Slot</Text>
+              <Text style={{ color: "#EDE6DA", fontSize: 13, fontWeight: "700" }}>{t("artistHome.newSlot")}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => router.push("/(artist)/trips")}
               style={{ flex: 1, backgroundColor: "#1C1A18", borderRadius: 14, padding: 16, alignItems: "center", borderWidth: 1, borderColor: "#34302B" }}
             >
               <Text style={{ fontSize: 24, marginBottom: 4 }}>✈️</Text>
-              <Text style={{ color: "#EDE6DA", fontSize: 13, fontWeight: "700" }}>My Trips</Text>
+              <Text style={{ color: "#EDE6DA", fontSize: 13, fontWeight: "700" }}>{t("artistHome.myTrips")}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => router.push("/(artist)/portfolio")}
               style={{ flex: 1, backgroundColor: "#1C1A18", borderRadius: 14, padding: 16, alignItems: "center", borderWidth: 1, borderColor: "#34302B" }}
             >
               <Text style={{ fontSize: 24, marginBottom: 4 }}>🖼️</Text>
-              <Text style={{ color: "#EDE6DA", fontSize: 13, fontWeight: "700" }}>Portfolio</Text>
+              <Text style={{ color: "#EDE6DA", fontSize: 13, fontWeight: "700" }}>{t("artistHome.portfolio")}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -133,7 +144,7 @@ export default function ArtistDashboard() {
           <View style={{ marginBottom: 24 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 16, marginBottom: 12 }}>
               <Text style={{ color: "#EDE6DA", fontSize: 17, fontWeight: "700" }}>
-                🔔 Needs Your Attention
+                🔔 {t("artistHome.needsAttention")}
               </Text>
               <Badge label={`${pending.length}`} variant="warning" size="sm" />
             </View>
@@ -158,7 +169,7 @@ export default function ArtistDashboard() {
                         {req.clientName}
                       </Text>
                       <Text style={{ color: "#A39C90", fontSize: 11 }}>
-                        {format(req.createdAt, "MMM d, h:mm a")}
+                        {format(req.createdAt, "d MMM, p", { locale: dateLocale() })}
                       </Text>
                     </View>
                   </View>
@@ -166,7 +177,7 @@ export default function ArtistDashboard() {
                     {req.tattooDescription}
                   </Text>
                   <View style={{ marginTop: 8 }}>
-                    <Badge label="Awaiting response" variant="warning" size="sm" dot />
+                    <Badge label={t("artistHome.awaitingResponse")} variant="warning" size="sm" dot />
                   </View>
                 </TouchableOpacity>
               ))}
@@ -177,14 +188,14 @@ export default function ArtistDashboard() {
         {/* Upcoming appointments */}
         <View style={{ paddingHorizontal: 16 }}>
           <Text style={{ color: "#EDE6DA", fontSize: 17, fontWeight: "700", marginBottom: 12 }}>
-            📅 Upcoming Sessions
+            📅 {t("artistHome.upcomingSessions")}
           </Text>
           {upcoming.length === 0 ? (
             <Card>
               <View style={{ alignItems: "center", paddingVertical: 20 }}>
                 <Text style={{ fontSize: 32, marginBottom: 8 }}>😴</Text>
                 <Text style={{ color: "#A39C90", textAlign: "center" }}>
-                  No confirmed sessions yet.{"\n"}Add available slots to get bookings!
+                  {t("artistHome.emptyUpcoming")}
                 </Text>
                 <Button
                   variant="primary"
@@ -192,7 +203,7 @@ export default function ArtistDashboard() {
                   onPress={() => router.push("/(artist)/slots/new")}
                   style={{ marginTop: 16 }}
                 >
-                  Add a Slot
+                  {t("artistHome.addSlot")}
                 </Button>
               </View>
             </Card>
@@ -209,7 +220,7 @@ export default function ArtistDashboard() {
                       {req.tattooDescription}
                     </Text>
                   </View>
-                  <Badge label="Confirmed" variant="success" size="sm" />
+                  <Badge label={t("artistHome.statConfirmed")} variant="success" size="sm" />
                 </View>
               </Card>
             ))

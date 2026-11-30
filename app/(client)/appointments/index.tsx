@@ -15,17 +15,20 @@ import { getClientAppointments } from "@services/firebase/firestore";
 import { queryKeys } from "@config/queryClient";
 import { AppointmentRequest, AppointmentStatus } from "@/types/models";
 import { format } from "date-fns";
+import { useTranslation } from "react-i18next";
+import { dateLocale } from "@utils/dateLocale";
 
-const STATUS_INFO: Record<string, { label: string; variant: "success" | "warning" | "error" | "neutral" | "info" }> = {
-  [AppointmentStatus.REQUESTED]: { label: "Pending", variant: "warning" },
-  [AppointmentStatus.CONFIRMED]: { label: "Confirmed ✓", variant: "success" },
-  [AppointmentStatus.DEPOSIT_PAID]: { label: "Deposit Paid", variant: "success" },
-  [AppointmentStatus.COMPLETED]: { label: "Completed", variant: "neutral" },
-  [AppointmentStatus.CANCELLED_BY_ARTIST]: { label: "Cancelled", variant: "error" },
-  [AppointmentStatus.CANCELLED_BY_CLIENT]: { label: "Cancelled", variant: "error" },
+const STATUS_INFO: Record<string, { labelKey: string; variant: "success" | "warning" | "error" | "neutral" | "info" }> = {
+  [AppointmentStatus.REQUESTED]: { labelKey: "clientAppointments.status.pending", variant: "warning" },
+  [AppointmentStatus.CONFIRMED]: { labelKey: "clientAppointments.status.confirmed", variant: "success" },
+  [AppointmentStatus.DEPOSIT_PAID]: { labelKey: "clientAppointments.status.depositPaid", variant: "success" },
+  [AppointmentStatus.COMPLETED]: { labelKey: "clientAppointments.status.completed", variant: "neutral" },
+  [AppointmentStatus.CANCELLED_BY_ARTIST]: { labelKey: "clientAppointments.status.cancelled", variant: "error" },
+  [AppointmentStatus.CANCELLED_BY_CLIENT]: { labelKey: "clientAppointments.status.cancelled", variant: "error" },
 };
 
 export default function ClientAppointmentsScreen() {
+  const { t } = useTranslation();
   const client = useAuthStore(selectClientProfile);
 
   const { data: appointments, isLoading, refetch, isRefetching } = useQuery({
@@ -43,7 +46,7 @@ export default function ClientAppointmentsScreen() {
   ) ?? [];
 
   function renderAppointment({ item: appt }: { item: AppointmentRequest }) {
-    const statusInfo = STATUS_INFO[appt.status] ?? { label: appt.status, variant: "neutral" as const };
+    const statusInfo = STATUS_INFO[appt.status] ?? { labelKey: appt.status, variant: "neutral" as const };
     return (
       <TouchableOpacity
         onPress={() => router.push(`/(client)/appointments/${appt.id}` as any)}
@@ -53,11 +56,11 @@ export default function ClientAppointmentsScreen() {
           <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700", flex: 1, marginRight: 8 }} numberOfLines={1}>
             {appt.tattooDescription.substring(0, 40)}...
           </Text>
-          <Badge label={statusInfo.label} variant={statusInfo.variant} size="sm" dot />
+          <Badge label={t(statusInfo.labelKey)} variant={statusInfo.variant} size="sm" dot />
         </View>
         <Text style={{ color: "#A39C90", fontSize: 13 }}>📍 {appt.bodyPlacement}</Text>
         <Text style={{ color: "#8A8378", fontSize: 12, marginTop: 4 }}>
-          Requested {format(appt.createdAt, "MMM d, yyyy")}
+          {t("clientAppointments.requestedOn", { date: format(appt.createdAt, "d MMM yyyy", { locale: dateLocale() }) })}
         </Text>
       </TouchableOpacity>
     );
@@ -66,8 +69,8 @@ export default function ClientAppointmentsScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["top"]}>
       <View style={{ padding: 16 }}>
-        <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 4 }}>My Appointments</Text>
-        <Text style={{ color: "#A39C90", fontSize: 13 }}>Track your tattoo journey</Text>
+        <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 4 }}>{t("clientAppointments.title")}</Text>
+        <Text style={{ color: "#A39C90", fontSize: 13 }}>{t("clientAppointments.subtitle")}</Text>
       </View>
 
       <FlatList
@@ -78,7 +81,7 @@ export default function ClientAppointmentsScreen() {
         ListHeaderComponent={
           upcoming.length > 0 ? (
             <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 }}>
-              Upcoming ({upcoming.length})
+              {t("clientAppointments.upcomingCount", { count: upcoming.length })}
             </Text>
           ) : null
         }
@@ -86,9 +89,9 @@ export default function ClientAppointmentsScreen() {
           isLoading ? null : (
             <EmptyState
               emoji="🎨"
-              title="No appointments yet"
-              subtitle="Browse artists and request your first tattoo appointment!"
-              actionLabel="Explore Artists"
+              title={t("clientAppointments.emptyTitle")}
+              subtitle={t("clientAppointments.emptySubtitle")}
+              actionLabel={t("clientAppointments.exploreArtists")}
               onAction={() => router.push("/(public)/explore")}
             />
           )

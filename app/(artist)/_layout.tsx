@@ -11,6 +11,7 @@
 import React from "react";
 import { View, Text } from "react-native";
 import { Tabs } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { TabIcon } from "@components/ui/TabIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
@@ -18,6 +19,7 @@ import { useAuthStore, selectArtistProfile } from "@stores/authStore";
 function XPBar() {
   const artist = useAuthStore(selectArtistProfile);
   const { top } = useSafeAreaInsets();
+  const { t } = useTranslation();
   if (!artist) return null;
 
   const { currentXP, xpToNextLevel, level } = artist.gamification;
@@ -36,10 +38,10 @@ function XPBar() {
     >
       <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 4 }}>
         <Text style={{ color: "#F07A66", fontSize: 11, fontWeight: "700" }}>
-          Level {level}
+          {t("artistNav.level", { level })}
         </Text>
         <Text style={{ color: "#8A8378", fontSize: 11 }}>
-          {currentXP} / {xpToNextLevel} XP
+          {t("artistNav.xp", { current: currentXP, max: xpToNextLevel })}
         </Text>
       </View>
       <View style={{ height: 3, backgroundColor: "#1C1A18", borderRadius: 2 }}>
@@ -58,6 +60,7 @@ function XPBar() {
 
 
 export default function ArtistLayout() {
+  const { t } = useTranslation();
   return (
     <View style={{ flex: 1, backgroundColor: "#121110" }}>
       <XPBar />
@@ -77,20 +80,20 @@ export default function ArtistLayout() {
       >
         <Tabs.Screen
           name="dashboard/index"
-          options={{ title: "Home", tabBarIcon: ({ focused, color }) => <TabIcon name="home" color={color} focused={focused} /> }}
+          options={{ title: t("artistNav.home"), tabBarIcon: ({ focused, color }) => <TabIcon name="home" color={color} focused={focused} /> }}
         />
         <Tabs.Screen
           name="appointments/index"
-          options={{ title: "Appointments", tabBarIcon: ({ focused, color }) => <TabIcon name="calendar" color={color} focused={focused} /> }}
+          options={{ title: t("artistNav.appointments"), tabBarIcon: ({ focused, color }) => <TabIcon name="calendar" color={color} focused={focused} /> }}
         />
         <Tabs.Screen
           name="clients/index"
-          options={{ title: "Clients", tabBarIcon: ({ focused, color }) => <TabIcon name="users" color={color} focused={focused} /> }}
+          options={{ title: t("artistNav.clients"), tabBarIcon: ({ focused, color }) => <TabIcon name="users" color={color} focused={focused} /> }}
         />
         <Tabs.Screen
           name="more/index"
           options={{
-            title: "More",
+            title: t("artistNav.more"),
             tabBarIcon: ({ focused }) => (
               <View style={{ flexDirection: "row", gap: 5, alignItems: "center", justifyContent: "center" }}>
                 {[0, 1, 2].map((i) => (

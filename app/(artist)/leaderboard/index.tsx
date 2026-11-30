@@ -15,6 +15,7 @@ import { Avatar } from "@components/ui";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
 import { getLeaderboard, LeaderboardEntry } from "@services/firebase/firestore";
 import { LEVEL_TITLES } from "@utils/constants";
+import { useTranslation } from "react-i18next";
 
 const RANK_COLORS = ["#f59e0b", "#94a3b8", "#b45309"];
 const RANK_EMOJIS = ["🥇", "🥈", "🥉"];
@@ -28,8 +29,11 @@ function EntryRow({
   rank: number;
   isMe: boolean;
 }) {
+  const { t } = useTranslation();
   const isTop3 = rank <= 3;
-  const levelTitle = LEVEL_TITLES[entry.level] ?? `Level ${entry.level}`;
+  const levelTitle = t(`artistBadges.levels.${entry.level}`, {
+    defaultValue: LEVEL_TITLES[entry.level] ?? t("artistLeaderboard.levelFallback", { level: entry.level }),
+  });
 
   return (
     <View
@@ -75,10 +79,10 @@ function EntryRow({
           numberOfLines={1}
         >
           {entry.displayName}
-          {isMe ? " (you)" : ""}
+          {isMe ? t("artistLeaderboard.you") : ""}
         </Text>
         <Text style={{ color: "#8A8378", fontSize: 12 }}>
-          Lv {entry.level} · {levelTitle}
+          {t("artistLeaderboard.levelShort", { level: entry.level, title: levelTitle })}
         </Text>
       </View>
 
@@ -90,11 +94,11 @@ function EntryRow({
             fontWeight: "800",
           }}
         >
-          {entry.totalXP.toLocaleString()} XP
+          {t("artistLeaderboard.xp", { xp: entry.totalXP.toLocaleString() })}
         </Text>
         {entry.badgeCount > 0 && (
           <Text style={{ color: "#8A8378", fontSize: 11 }}>
-            {entry.badgeCount} badge{entry.badgeCount !== 1 ? "s" : ""}
+            {t("artistLeaderboard.badges", { count: entry.badgeCount })}
           </Text>
         )}
       </View>
@@ -103,6 +107,7 @@ function EntryRow({
 }
 
 export default function LeaderboardScreen() {
+  const { t } = useTranslation();
   const me = useAuthStore(selectArtistProfile);
 
   const { data, isLoading, isError } = useQuery({
@@ -115,7 +120,7 @@ export default function LeaderboardScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 20 }}>
-          <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
+          <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
         </TouchableOpacity>
 
         <Text
@@ -126,10 +131,10 @@ export default function LeaderboardScreen() {
             marginBottom: 4,
           }}
         >
-          🏆 XP Leaderboard
+          {t("artistLeaderboard.title")}
         </Text>
         <Text style={{ color: "#8A8378", fontSize: 13, marginBottom: 24 }}>
-          Top artists by total experience points
+          {t("artistLeaderboard.subtitle")}
         </Text>
 
         {isLoading && (
@@ -140,7 +145,7 @@ export default function LeaderboardScreen() {
 
         {isError && (
           <Text style={{ color: "#ef4444", textAlign: "center", marginTop: 40 }}>
-            Could not load leaderboard. Check your connection.
+            {t("artistLeaderboard.loadError")}
           </Text>
         )}
 
@@ -157,7 +162,7 @@ export default function LeaderboardScreen() {
           <View style={{ alignItems: "center", paddingTop: 60 }}>
             <Text style={{ fontSize: 40, marginBottom: 12 }}>🎯</Text>
             <Text style={{ color: "#A39C90", textAlign: "center" }}>
-              No artists on the leaderboard yet.{"\n"}Be the first!
+              {t("artistLeaderboard.empty")}
             </Text>
           </View>
         )}
