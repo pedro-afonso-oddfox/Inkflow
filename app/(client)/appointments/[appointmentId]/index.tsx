@@ -138,9 +138,9 @@ export default function AppointmentDetailScreen() {
 
   if (!appt) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ color: "#A3A3A3" }}>Loading appointment...</Text>
+          <Text style={{ color: "#A39C90" }}>Loading appointment...</Text>
         </View>
       </SafeAreaView>
     );
@@ -160,22 +160,22 @@ export default function AppointmentDetailScreen() {
   const canReview = isCompleted && !alreadyReviewed && !reviewSubmitted;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["top"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["top"]}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 20 }}>
-          <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>
+          <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
         </TouchableOpacity>
 
-        <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800", marginBottom: 4 }}>
+        <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 4 }}>
           Appointment Details
         </Text>
-        <Text style={{ color: "#525252", fontSize: 12, marginBottom: 20 }}>
+        <Text style={{ color: "#8A8378", fontSize: 12, marginBottom: 20 }}>
           Requested {format(appt.createdAt, "MMMM d, yyyy")}
         </Text>
 
         {/* Status */}
         <Card style={{ marginBottom: 16 }}>
-          <Text style={{ color: "#A3A3A3", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
+          <Text style={{ color: "#A39C90", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
             Status
           </Text>
           <Badge
@@ -194,16 +194,16 @@ export default function AppointmentDetailScreen() {
         {/* Slot info */}
         {slot && (
           <Card style={{ marginBottom: 16 }}>
-            <Text style={{ color: "#A3A3A3", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
+            <Text style={{ color: "#A39C90", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
               Session Date & Time
             </Text>
-            <Text style={{ color: "#FAFAFA", fontSize: 16, fontWeight: "700" }}>
+            <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>
               {format(slot.startTime, "EEEE, MMMM d, yyyy")}
             </Text>
-            <Text style={{ color: "#A3A3A3", fontSize: 13, marginTop: 2 }}>
+            <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 2 }}>
               {format(slot.startTime, "h:mm a")} – {format(slot.endTime, "h:mm a")}
             </Text>
-            <Text style={{ color: "#A3A3A3", fontSize: 13, marginTop: 4 }}>
+            <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 4 }}>
               📍 {slot.location.studioName ? `${slot.location.studioName} · ` : ""}{slot.location.city}, {slot.location.country}
             </Text>
           </Card>
@@ -211,23 +211,23 @@ export default function AppointmentDetailScreen() {
 
         {/* Tattoo idea */}
         <Card style={{ marginBottom: 16 }}>
-          <Text style={{ color: "#A3A3A3", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
+          <Text style={{ color: "#A39C90", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
             Your Idea
           </Text>
-          <Text style={{ color: "#FAFAFA", fontSize: 14, lineHeight: 22 }}>{appt.tattooDescription}</Text>
-          <Text style={{ color: "#A3A3A3", fontSize: 13, marginTop: 6 }}>📍 {appt.bodyPlacement}</Text>
+          <Text style={{ color: "#EDE6DA", fontSize: 14, lineHeight: 22 }}>{appt.tattooDescription}</Text>
+          <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 6 }}>📍 {appt.bodyPlacement}</Text>
           {formatTattooSize(appt) && (
-            <Text style={{ color: "#A3A3A3", fontSize: 13, marginTop: 2 }}>📏 {formatTattooSize(appt)}</Text>
+            <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 2 }}>📏 {formatTattooSize(appt)}</Text>
           )}
           {appt.budget && (
-            <Text style={{ color: "#A3A3A3", fontSize: 13, marginTop: 2 }}>💰 Budget: {formatMoney(appt.budget, appt.currency)}</Text>
+            <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 2 }}>💰 Budget: {formatMoney(appt.budget, appt.currency)}</Text>
           )}
         </Card>
 
         {/* Reference images */}
         {appt.referenceImageUrls.length > 0 && (
           <Card style={{ marginBottom: 16 }}>
-            <Text style={{ color: "#A3A3A3", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 }}>
+            <Text style={{ color: "#A39C90", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 }}>
               Reference Images
             </Text>
             <FlatList
@@ -239,7 +239,7 @@ export default function AppointmentDetailScreen() {
               renderItem={({ item: uri }) => (
                 <Image
                   source={{ uri }}
-                  style={{ width: 100, height: 100, borderRadius: 10, backgroundColor: "#252525" }}
+                  style={{ width: 100, height: 100, borderRadius: 10, backgroundColor: "#26231F" }}
                   resizeMode="cover"
                 />
               )}
@@ -249,22 +249,22 @@ export default function AppointmentDetailScreen() {
 
         {/* Artist's response */}
         {appt.artistNotes ? (
-          <Card style={{ marginBottom: 16, borderColor: "#9333ea33" }}>
-            <Text style={{ color: "#9333ea", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
+          <Card style={{ marginBottom: 16, borderColor: "#E8553F33" }}>
+            <Text style={{ color: "#F07A66", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
               Artist's Response
             </Text>
-            <Text style={{ color: "#FAFAFA", fontSize: 14, lineHeight: 22 }}>{appt.artistNotes}</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 14, lineHeight: 22 }}>{appt.artistNotes}</Text>
           </Card>
         ) : null}
 
         {/* Deposit info */}
         {appt.depositAmount && (
           <Card style={{ marginBottom: 16 }}>
-            <Text style={{ color: "#A3A3A3", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
+            <Text style={{ color: "#A39C90", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
               Deposit
             </Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: appt.depositPaid ? 0 : 12 }}>
-              <Text style={{ color: "#FAFAFA", fontSize: 16, fontWeight: "700" }}>
+              <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>
                 {formatMoney(appt.depositAmount, appt.currency)}
               </Text>
               <Badge label={appt.depositPaid ? "Paid" : "Due"} variant={appt.depositPaid ? "success" : "warning"} size="sm" />
@@ -276,13 +276,13 @@ export default function AppointmentDetailScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={`Pay ${formatMoney(appt.depositAmount, appt.currency)} deposit`}
                 style={{
-                  backgroundColor: "#9333ea",
+                  backgroundColor: "#C8402B",
                   borderRadius: 10,
                   paddingVertical: 10,
                   alignItems: "center",
                 }}
               >
-                <Text style={{ color: "#FAFAFA", fontSize: 14, fontWeight: "700" }}>
+                <Text style={{ color: "#EDE6DA", fontSize: 14, fontWeight: "700" }}>
                   Pay {formatMoney(appt.depositAmount, appt.currency)} Deposit
                 </Text>
               </TouchableOpacity>
@@ -300,11 +300,11 @@ export default function AppointmentDetailScreen() {
         )}
 
         {canReview && (
-          <Card style={{ marginBottom: 16, borderColor: "#9333ea33" }}>
-            <Text style={{ color: "#FAFAFA", fontSize: 16, fontWeight: "700", marginBottom: 4 }}>
+          <Card style={{ marginBottom: 16, borderColor: "#E8553F33" }}>
+            <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700", marginBottom: 4 }}>
               How was your experience?
             </Text>
-            <Text style={{ color: "#A3A3A3", fontSize: 13, marginBottom: 16 }}>
+            <Text style={{ color: "#A39C90", fontSize: 13, marginBottom: 16 }}>
               Your review helps other clients and supports the artist.
             </Text>
 
@@ -321,15 +321,15 @@ export default function AppointmentDetailScreen() {
             </Text>
 
             {/* Comment */}
-            <View style={{ backgroundColor: "#1A1A1A", borderRadius: 12, borderWidth: 1, borderColor: "#2E2E2E", padding: 12, marginBottom: 16 }}>
+            <View style={{ backgroundColor: "#1C1A18", borderRadius: 12, borderWidth: 1, borderColor: "#34302B", padding: 12, marginBottom: 16 }}>
               <TextInput
                 value={comment}
                 onChangeText={setComment}
                 placeholder="Tell others about your tattoo experience..."
-                placeholderTextColor="#525252"
+                placeholderTextColor="#8A8378"
                 multiline
                 numberOfLines={4}
-                style={{ color: "#FAFAFA", fontSize: 14, minHeight: 80, textAlignVertical: "top" }}
+                style={{ color: "#EDE6DA", fontSize: 14, minHeight: 80, textAlignVertical: "top" }}
               />
             </View>
 

@@ -68,7 +68,7 @@ export default function ClientEditProfileScreen() {
   if (!client) return null;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
@@ -79,9 +79,9 @@ export default function ClientEditProfileScreen() {
         >
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
             <TouchableOpacity onPress={() => router.back()}>
-              <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>
+              <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
             </TouchableOpacity>
-            <Text style={{ color: "#FAFAFA", fontSize: 18, fontWeight: "800" }}>Edit Profile</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "800" }}>Edit Profile</Text>
             <View style={{ width: 60 }} />
           </View>
 

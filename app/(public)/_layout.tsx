@@ -7,20 +7,12 @@
  * Expo Router's Tabs component reads the files in this directory
  * and creates a tab for each one. The `tabBarIcon` prop controls the icon.
  *
- * We're using emoji as icons for now — in a production app you'd use
- * a library like @expo/vector-icons (already included with Expo).
+ * Icons are Feather stroke icons from @expo/vector-icons (see TabIcon).
  */
 
 import { Tabs } from "expo-router";
-import { Text } from "react-native";
+import { TabIcon } from "@components/ui/TabIcon";
 
-function TabIcon({ emoji, focused }: { emoji: string; focused: boolean }) {
-  return (
-    <Text style={{ fontSize: focused ? 22 : 19, opacity: focused ? 1 : 0.5 }}>
-      {emoji}
-    </Text>
-  );
-}
 
 export default function PublicLayout() {
   return (
@@ -28,13 +20,13 @@ export default function PublicLayout() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: "#0D0D0D",
-          borderTopColor: "#2E2E2E",
+          backgroundColor: "#121110",
+          borderTopColor: "#34302B",
           borderTopWidth: 1,
           paddingBottom: 4,
         },
-        tabBarActiveTintColor: "#9333ea",
-        tabBarInactiveTintColor: "#525252",
+        tabBarActiveTintColor: "#F07A66",
+        tabBarInactiveTintColor: "#8A8378",
         tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
       }}
     >
@@ -42,27 +34,21 @@ export default function PublicLayout() {
         name="explore/index"
         options={{
           title: "Explore",
-          tabBarIcon: ({ focused }) => (
-            <TabIcon emoji="🔍" focused={focused} />
-          ),
+          tabBarIcon: ({ focused, color }) => <TabIcon name="search" color={color} focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="map/index"
         options={{
           title: "Map",
-          tabBarIcon: ({ focused }) => (
-            <TabIcon emoji="🗺️" focused={focused} />
-          ),
+          tabBarIcon: ({ focused, color }) => <TabIcon name="map" color={color} focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="search/index"
         options={{
           title: "Search",
-          tabBarIcon: ({ focused }) => (
-            <TabIcon emoji="✨" focused={focused} />
-          ),
+          tabBarIcon: ({ focused, color }) => <TabIcon name="compass" color={color} focused={focused} />,
         }}
       />
       {/* Hidden screens — navigable but not shown in tab bar */}

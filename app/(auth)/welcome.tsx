@@ -26,7 +26,7 @@ import {
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@components/ui";
-import { colors, spacing, radii, typography } from "@theme";
+import { colors, spacing, radii, typography, fonts } from "@theme";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -171,10 +171,11 @@ export default function WelcomeScreen() {
               accessible={false}
               style={{
                 color: colors.textPrimary,
-                fontSize: typography.h1,
-                fontWeight: typography.extrabold,
+                fontFamily: fonts.display,
+                fontSize: typography.display,
+                textTransform: "uppercase",
                 textAlign: "center",
-                lineHeight: 38,
+                lineHeight: 42,
                 marginBottom: spacing.lg,
               }}
             >
@@ -260,7 +261,7 @@ export default function WelcomeScreen() {
         >
           <Text style={{ color: colors.textSecondary, fontSize: typography.md }}>
             Already have an account?{" "}
-            <Text style={{ color: colors.primary }}>Log in</Text>
+            <Text style={{ color: colors.accent }}>Log in</Text>
           </Text>
         </TouchableOpacity>
 

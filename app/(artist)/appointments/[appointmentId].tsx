@@ -50,10 +50,10 @@ function Row({ label, value }: { label: string; value: string | number | null | 
   if (!value && value !== 0) return null;
   return (
     <View style={{ marginBottom: 14 }}>
-      <Text style={{ color: "#525252", fontSize: 11, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 2 }}>
+      <Text style={{ color: "#8A8378", fontSize: 11, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 2 }}>
         {label}
       </Text>
-      <Text style={{ color: "#FAFAFA", fontSize: 15 }}>{String(value)}</Text>
+      <Text style={{ color: "#EDE6DA", fontSize: 15 }}>{String(value)}</Text>
     </View>
   );
 }
@@ -148,12 +148,12 @@ export default function AppointmentDetailScreen() {
 
   if (isLoading || !req) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
         <TouchableOpacity onPress={() => router.back()} style={{ padding: 16 }}>
-          <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>
+          <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
         </TouchableOpacity>
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ color: "#525252" }}>{isLoading ? "Loading…" : "Appointment not found."}</Text>
+          <Text style={{ color: "#8A8378" }}>{isLoading ? "Loading…" : "Appointment not found."}</Text>
         </View>
       </SafeAreaView>
     );
@@ -166,11 +166,11 @@ export default function AppointmentDetailScreen() {
     req.status === AppointmentStatus.DEPOSIT_PAID;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       {/* Header */}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16 }}>
         <TouchableOpacity onPress={() => router.back()}>
-          <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>
+          <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
         </TouchableOpacity>
         <Badge label={meta.label} variant={meta.variant} size="sm" />
       </View>
@@ -180,10 +180,10 @@ export default function AppointmentDetailScreen() {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 24 }}>
           <Avatar uri={req.clientAvatarUrl} name={req.clientName} size="lg" />
           <View>
-            <Text style={{ color: "#FAFAFA", fontSize: 20, fontWeight: "800" }}>
+            <Text style={{ color: "#EDE6DA", fontSize: 20, fontWeight: "800" }}>
               {req.clientName}
             </Text>
-            <Text style={{ color: "#525252", fontSize: 12 }}>
+            <Text style={{ color: "#8A8378", fontSize: 12 }}>
               Requested {format(req.createdAt, "MMM d, yyyy · h:mm a")}
             </Text>
           </View>
@@ -191,18 +191,18 @@ export default function AppointmentDetailScreen() {
 
         {/* Slot date/time */}
         {slot && (
-          <View style={{ backgroundColor: "#1A1A1A", borderRadius: 12, padding: 14, marginBottom: 20, borderWidth: 1, borderColor: "#2E2E2E" }}>
-            <Text style={{ color: "#9333ea", fontSize: 12, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>
+          <View style={{ backgroundColor: "#1C1A18", borderRadius: 12, padding: 14, marginBottom: 20, borderWidth: 1, borderColor: "#34302B" }}>
+            <Text style={{ color: "#F07A66", fontSize: 12, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>
               Scheduled Slot
             </Text>
-            <Text style={{ color: "#FAFAFA", fontSize: 16, fontWeight: "700" }}>
+            <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>
               {format(slot.startTime, "EEEE, MMMM d, yyyy")}
             </Text>
-            <Text style={{ color: "#A3A3A3", fontSize: 14, marginTop: 2 }}>
+            <Text style={{ color: "#A39C90", fontSize: 14, marginTop: 2 }}>
               {format(slot.startTime, "h:mm a")} – {format(slot.endTime, "h:mm a")}
             </Text>
             {slot.location.studioName && (
-              <Text style={{ color: "#525252", fontSize: 13, marginTop: 4 }}>
+              <Text style={{ color: "#8A8378", fontSize: 13, marginTop: 4 }}>
                 📍 {slot.location.studioName}, {slot.location.city}
               </Text>
             )}
@@ -210,8 +210,8 @@ export default function AppointmentDetailScreen() {
         )}
 
         {/* Tattoo details */}
-        <View style={{ backgroundColor: "#1A1A1A", borderRadius: 12, padding: 14, marginBottom: 20, borderWidth: 1, borderColor: "#2E2E2E" }}>
-          <Text style={{ color: "#9333ea", fontSize: 12, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
+        <View style={{ backgroundColor: "#1C1A18", borderRadius: 12, padding: 14, marginBottom: 20, borderWidth: 1, borderColor: "#34302B" }}>
+          <Text style={{ color: "#F07A66", fontSize: 12, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
             Tattoo Details
           </Text>
           <Row label="Description"   value={req.tattooDescription} />
@@ -224,11 +224,11 @@ export default function AppointmentDetailScreen() {
 
         {/* Artist private notes */}
         {req.artistNotes ? (
-          <View style={{ backgroundColor: "#1A1A1A", borderRadius: 12, padding: 14, marginBottom: 20, borderWidth: 1, borderColor: "#2E2E2E" }}>
-            <Text style={{ color: "#9333ea", fontSize: 12, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
+          <View style={{ backgroundColor: "#1C1A18", borderRadius: 12, padding: 14, marginBottom: 20, borderWidth: 1, borderColor: "#34302B" }}>
+            <Text style={{ color: "#F07A66", fontSize: 12, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
               My Notes (private)
             </Text>
-            <Text style={{ color: "#A3A3A3", fontSize: 14, lineHeight: 20 }}>{req.artistNotes}</Text>
+            <Text style={{ color: "#A39C90", fontSize: 14, lineHeight: 20 }}>{req.artistNotes}</Text>
           </View>
         ) : null}
 

@@ -73,17 +73,17 @@ export default function ArtistNotificationsScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 48 }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
           <TouchableOpacity onPress={() => router.back()}>
-            <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>
+            <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
           </TouchableOpacity>
-          <Text style={{ color: "#FAFAFA", fontSize: 18, fontWeight: "800" }}>Notifications</Text>
+          <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "800" }}>Notifications</Text>
           <View style={{ width: 60 }} />
         </View>
 
-        <View style={{ backgroundColor: "#1A1A1A", borderRadius: 14, borderWidth: 1, borderColor: "#2E2E2E", marginBottom: 24 }}>
+        <View style={{ backgroundColor: "#1C1A18", borderRadius: 14, borderWidth: 1, borderColor: "#34302B", marginBottom: 24 }}>
           {ROWS.map(({ key, label, subtitle }, i) => (
             <View
               key={key}
@@ -92,18 +92,18 @@ export default function ArtistNotificationsScreen() {
                 alignItems: "center",
                 padding: 16,
                 borderBottomWidth: i < ROWS.length - 1 ? 1 : 0,
-                borderBottomColor: "#252525",
+                borderBottomColor: "#26231F",
               }}
             >
               <View style={{ flex: 1, marginRight: 12 }}>
-                <Text style={{ color: "#FAFAFA", fontSize: 15 }}>{label}</Text>
-                <Text style={{ color: "#525252", fontSize: 12, marginTop: 2 }}>{subtitle}</Text>
+                <Text style={{ color: "#EDE6DA", fontSize: 15 }}>{label}</Text>
+                <Text style={{ color: "#8A8378", fontSize: 12, marginTop: 2 }}>{subtitle}</Text>
               </View>
               <Switch
                 value={prefs[key]}
                 onValueChange={() => toggle(key)}
-                trackColor={{ false: "#2E2E2E", true: "#9333ea" }}
-                thumbColor="#FAFAFA"
+                trackColor={{ false: "#34302B", true: "#E8553F" }}
+                thumbColor="#EDE6DA"
               />
             </View>
           ))}

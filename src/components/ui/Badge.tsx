@@ -38,7 +38,7 @@ const VARIANT_STYLES: Record<BadgeVariant, { bg: string; text: string; dot: stri
   error:   { bg: colors.errorBg,   text: colors.error,   dot: colors.error },
   danger:  { bg: colors.errorBg,   text: colors.error,   dot: colors.error },
   info:    { bg: colors.infoBg,    text: colors.info,    dot: colors.info },
-  purple:  { bg: "#2e1065",        text: colors.primaryLight, dot: colors.primaryLight },
+  purple:  { bg: "#3A1D17",        text: colors.primaryLight, dot: colors.primaryLight },
   neutral: { bg: colors.bgCard,    text: colors.textSecondary, dot: colors.textSecondary },
   default: { bg: colors.bgCard,    text: colors.textSecondary, dot: colors.textSecondary },
 };

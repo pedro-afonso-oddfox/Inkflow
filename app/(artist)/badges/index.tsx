@@ -17,9 +17,9 @@ import { LEVEL_TITLES, XP_REWARDS } from "@utils/constants";
 import { BadgeRarity } from "@/types/models";
 
 const RARITY_COLORS: Record<BadgeRarity, { bg: string; text: string; border: string }> = {
-  common: { bg: "#1A1A1A", text: "#A3A3A3", border: "#2E2E2E" },
+  common: { bg: "#1C1A18", text: "#A39C90", border: "#34302B" },
   rare: { bg: "#0c1a2e", text: "#38bdf8", border: "#0284c7" },
-  epic: { bg: "#2e1065", text: "#c084fc", border: "#9333ea" },
+  epic: { bg: "#3A1D17", text: "#F2A595", border: "#E8553F" },
   legendary: { bg: "#422006", text: "#f59e0b", border: "#d97706" },
 };
 
@@ -38,49 +38,49 @@ export default function BadgesScreen() {
   const progress = Math.min(currentXP / xpToNextLevel, 1);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       <ScrollView testID="badges-scroll" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 20 }}>
-          <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>
+          <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
         </TouchableOpacity>
 
         {/* Level card */}
         <View
           style={{
-            backgroundColor: "#1A1A1A",
+            backgroundColor: "#1C1A18",
             borderRadius: 20,
             padding: 20,
             borderWidth: 1,
-            borderColor: "#9333ea33",
+            borderColor: "#E8553F33",
             marginBottom: 20,
             alignItems: "center",
           }}
         >
-          <View style={{ backgroundColor: "#2e1065", borderRadius: 50, width: 80, height: 80, alignItems: "center", justifyContent: "center", marginBottom: 12 }}>
-            <Text style={{ color: "#c084fc", fontSize: 28, fontWeight: "800" }}>
+          <View style={{ backgroundColor: "#3A1D17", borderRadius: 50, width: 80, height: 80, alignItems: "center", justifyContent: "center", marginBottom: 12 }}>
+            <Text style={{ color: "#F2A595", fontSize: 28, fontWeight: "800" }}>
               {level}
             </Text>
           </View>
-          <Text style={{ color: "#9333ea", fontSize: 13, fontWeight: "700", textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 }}>
+          <Text style={{ color: "#F07A66", fontSize: 13, fontWeight: "700", textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 }}>
             Level {level}
           </Text>
-          <Text style={{ color: "#FAFAFA", fontSize: 24, fontWeight: "800", marginBottom: 16 }}>
+          <Text style={{ color: "#EDE6DA", fontSize: 24, fontWeight: "800", marginBottom: 16 }}>
             {levelTitle}
           </Text>
 
           {/* XP bar */}
           <View style={{ width: "100%", marginBottom: 8 }}>
-            <View style={{ height: 8, backgroundColor: "#252525", borderRadius: 4 }}>
-              <View style={{ height: "100%", width: `${progress * 100}%`, backgroundColor: "#9333ea", borderRadius: 4 }} />
+            <View style={{ height: 8, backgroundColor: "#26231F", borderRadius: 4 }}>
+              <View style={{ height: "100%", width: `${progress * 100}%`, backgroundColor: "#C8402B", borderRadius: 4 }} />
             </View>
           </View>
-          <Text style={{ color: "#A3A3A3", fontSize: 13 }}>
+          <Text style={{ color: "#A39C90", fontSize: 13 }}>
             {currentXP} / {xpToNextLevel} XP to Level {level + 1}
           </Text>
         </View>
 
         {/* Streaks */}
-        <Text style={{ color: "#FAFAFA", fontSize: 17, fontWeight: "700", marginBottom: 12 }}>
+        <Text style={{ color: "#EDE6DA", fontSize: 17, fontWeight: "700", marginBottom: 12 }}>
           🔥 Streaks
         </Text>
         <View style={{ flexDirection: "row", gap: 10, marginBottom: 24 }}>
@@ -88,8 +88,8 @@ export default function BadgesScreen() {
             <Text style={{ color: "#f97316", fontSize: 28, fontWeight: "800" }}>
               {streaks.postingStreak}
             </Text>
-            <Text style={{ color: "#A3A3A3", fontSize: 12 }}>Day posting streak</Text>
-            <Text style={{ color: "#525252", fontSize: 11, marginTop: 2 }}>
+            <Text style={{ color: "#A39C90", fontSize: 12 }}>Day posting streak</Text>
+            <Text style={{ color: "#8A8378", fontSize: 11, marginTop: 2 }}>
               Best: {streaks.longestPostingStreak}
             </Text>
           </Card>
@@ -97,19 +97,19 @@ export default function BadgesScreen() {
             <Text style={{ color: "#10b981", fontSize: 28, fontWeight: "800" }}>
               {streaks.bookingStreak}
             </Text>
-            <Text style={{ color: "#A3A3A3", fontSize: 12 }}>Week booking streak</Text>
+            <Text style={{ color: "#A39C90", fontSize: 12 }}>Week booking streak</Text>
           </Card>
         </View>
 
         {/* Badges */}
-        <Text style={{ color: "#FAFAFA", fontSize: 17, fontWeight: "700", marginBottom: 12 }}>
+        <Text style={{ color: "#EDE6DA", fontSize: 17, fontWeight: "700", marginBottom: 12 }}>
           🏆 Badges ({badges.length})
         </Text>
         {badges.length === 0 ? (
           <Card style={{ marginBottom: 24 }}>
             <View style={{ alignItems: "center", paddingVertical: 20 }}>
               <Text style={{ fontSize: 40, marginBottom: 8 }}>🎯</Text>
-              <Text style={{ color: "#A3A3A3", textAlign: "center" }}>
+              <Text style={{ color: "#A39C90", textAlign: "center" }}>
                 Complete appointments, post your work, and connect integrations to earn badges!
               </Text>
             </View>
@@ -148,30 +148,30 @@ export default function BadgesScreen() {
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "space-between",
-            backgroundColor: "#1A1A1A",
+            backgroundColor: "#1C1A18",
             borderRadius: 12,
             padding: 16,
             borderWidth: 1,
-            borderColor: "#2E2E2E",
+            borderColor: "#34302B",
             marginBottom: 24,
           }}
         >
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <Text style={{ fontSize: 24 }}>🏆</Text>
             <View>
-              <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700" }}>
+              <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>
                 XP Leaderboard
               </Text>
-              <Text style={{ color: "#525252", fontSize: 12 }}>
+              <Text style={{ color: "#8A8378", fontSize: 12 }}>
                 See how you rank vs. other artists
               </Text>
             </View>
           </View>
-          <Text style={{ color: "#9333ea", fontSize: 18 }}>›</Text>
+          <Text style={{ color: "#F07A66", fontSize: 18 }}>›</Text>
         </TouchableOpacity>
 
         {/* How to earn XP */}
-        <Text style={{ color: "#FAFAFA", fontSize: 17, fontWeight: "700", marginBottom: 12 }}>
+        <Text style={{ color: "#EDE6DA", fontSize: 17, fontWeight: "700", marginBottom: 12 }}>
           ⚡ How to Earn XP
         </Text>
         <Card>
@@ -183,11 +183,11 @@ export default function BadgesScreen() {
                 justifyContent: "space-between",
                 paddingVertical: 10,
                 borderBottomWidth: i < XP_EVENT_LIST.length - 1 ? 1 : 0,
-                borderBottomColor: "#252525",
+                borderBottomColor: "#26231F",
               }}
             >
-              <Text style={{ color: "#A3A3A3", fontSize: 13, flex: 1 }}>{event.label}</Text>
-              <Text style={{ color: "#9333ea", fontSize: 13, fontWeight: "700" }}>
+              <Text style={{ color: "#A39C90", fontSize: 13, flex: 1 }}>{event.label}</Text>
+              <Text style={{ color: "#F07A66", fontSize: 13, fontWeight: "700" }}>
                 +{event.xp} XP
               </Text>
             </View>

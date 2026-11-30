@@ -11,6 +11,7 @@
 import React from "react";
 import { View, Text } from "react-native";
 import { Tabs } from "expo-router";
+import { TabIcon } from "@components/ui/TabIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
 
@@ -25,28 +26,28 @@ function XPBar() {
   return (
     <View
       style={{
-        backgroundColor: "#0D0D0D",
+        backgroundColor: "#121110",
         paddingHorizontal: 16,
         paddingTop: top + 8,
         paddingBottom: 4,
         borderBottomWidth: 1,
-        borderBottomColor: "#1A1A1A",
+        borderBottomColor: "#1C1A18",
       }}
     >
       <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 4 }}>
-        <Text style={{ color: "#9333ea", fontSize: 11, fontWeight: "700" }}>
+        <Text style={{ color: "#F07A66", fontSize: 11, fontWeight: "700" }}>
           Level {level}
         </Text>
-        <Text style={{ color: "#525252", fontSize: 11 }}>
+        <Text style={{ color: "#8A8378", fontSize: 11 }}>
           {currentXP} / {xpToNextLevel} XP
         </Text>
       </View>
-      <View style={{ height: 3, backgroundColor: "#1A1A1A", borderRadius: 2 }}>
+      <View style={{ height: 3, backgroundColor: "#1C1A18", borderRadius: 2 }}>
         <View
           style={{
             height: "100%",
             width: `${progress * 100}%`,
-            backgroundColor: "#9333ea",
+            backgroundColor: "#C8402B",
             borderRadius: 2,
           }}
         />
@@ -55,43 +56,36 @@ function XPBar() {
   );
 }
 
-function TabIcon({ emoji, focused }: { emoji: string; focused: boolean }) {
-  return (
-    <Text style={{ fontSize: focused ? 22 : 19, opacity: focused ? 1 : 0.5 }}>
-      {emoji}
-    </Text>
-  );
-}
 
 export default function ArtistLayout() {
   return (
-    <View style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+    <View style={{ flex: 1, backgroundColor: "#121110" }}>
       <XPBar />
       <Tabs
         screenOptions={{
           headerShown: false,
           tabBarStyle: {
-            backgroundColor: "#0D0D0D",
-            borderTopColor: "#2E2E2E",
+            backgroundColor: "#121110",
+            borderTopColor: "#34302B",
             borderTopWidth: 1,
             paddingBottom: 4,
           },
-          tabBarActiveTintColor: "#9333ea",
-          tabBarInactiveTintColor: "#525252",
+          tabBarActiveTintColor: "#F07A66",
+          tabBarInactiveTintColor: "#8A8378",
           tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
         }}
       >
         <Tabs.Screen
           name="dashboard/index"
-          options={{ title: "Home", tabBarIcon: ({ focused }) => <TabIcon emoji="🏠" focused={focused} /> }}
+          options={{ title: "Home", tabBarIcon: ({ focused, color }) => <TabIcon name="home" color={color} focused={focused} /> }}
         />
         <Tabs.Screen
           name="appointments/index"
-          options={{ title: "Appointments", tabBarIcon: ({ focused }) => <TabIcon emoji="📅" focused={focused} /> }}
+          options={{ title: "Appointments", tabBarIcon: ({ focused, color }) => <TabIcon name="calendar" color={color} focused={focused} /> }}
         />
         <Tabs.Screen
           name="clients/index"
-          options={{ title: "Clients", tabBarIcon: ({ focused }) => <TabIcon emoji="👥" focused={focused} /> }}
+          options={{ title: "Clients", tabBarIcon: ({ focused, color }) => <TabIcon name="users" color={color} focused={focused} /> }}
         />
         <Tabs.Screen
           name="more/index"
@@ -100,7 +94,7 @@ export default function ArtistLayout() {
             tabBarIcon: ({ focused }) => (
               <View style={{ flexDirection: "row", gap: 5, alignItems: "center", justifyContent: "center" }}>
                 {[0, 1, 2].map((i) => (
-                  <View key={i} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: focused ? "#9333ea" : "#FAFAFA" }} />
+                  <View key={i} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: focused ? "#C8402B" : "#EDE6DA" }} />
                 ))}
               </View>
             ),

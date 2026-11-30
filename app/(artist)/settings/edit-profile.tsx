@@ -127,7 +127,7 @@ export default function EditProfileScreen() {
   if (!artist) return null;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
@@ -140,9 +140,9 @@ export default function EditProfileScreen() {
           {/* Header */}
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
             <TouchableOpacity onPress={() => router.back()}>
-              <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>
+              <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
             </TouchableOpacity>
-            <Text style={{ color: "#FAFAFA", fontSize: 18, fontWeight: "800" }}>Edit Profile</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "800" }}>Edit Profile</Text>
             <View style={{ width: 60 }} />
           </View>
 
@@ -182,7 +182,7 @@ export default function EditProfileScreen() {
                   maxLength={500}
                   style={{ height: 100, textAlignVertical: "top" }}
                 />
-                <Text style={{ color: "#525252", fontSize: 11, textAlign: "right", marginTop: -8, marginBottom: 8 }}>
+                <Text style={{ color: "#8A8378", fontSize: 11, textAlign: "right", marginTop: -8, marginBottom: 8 }}>
                   {bioValue.length}/500
                 </Text>
               </>
@@ -190,7 +190,7 @@ export default function EditProfileScreen() {
           />
 
           {/* Tattoo styles */}
-          <Text style={{ color: "#A3A3A3", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
+          <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
             Your Styles
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 24 }}>
@@ -205,11 +205,11 @@ export default function EditProfileScreen() {
                     paddingVertical: 8,
                     borderRadius: 20,
                     borderWidth: 1.5,
-                    borderColor: isSelected ? "#9333ea" : "#2E2E2E",
-                    backgroundColor: isSelected ? "#2e1065" : "transparent",
+                    borderColor: isSelected ? "#E8553F" : "#34302B",
+                    backgroundColor: isSelected ? "#3A1D17" : "transparent",
                   }}
                 >
-                  <Text style={{ color: isSelected ? "#c084fc" : "#A3A3A3", fontSize: 13, fontWeight: "600" }}>
+                  <Text style={{ color: isSelected ? "#F2A595" : "#A39C90", fontSize: 13, fontWeight: "600" }}>
                     {TATTOO_STYLE_LABELS[style]}
                   </Text>
                 </TouchableOpacity>
@@ -218,7 +218,7 @@ export default function EditProfileScreen() {
           </View>
 
           {/* Price range */}
-          <Text style={{ color: "#A3A3A3", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
+          <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
             Price Range ({artist.currency})
           </Text>
           <View style={{ flexDirection: "row", gap: 12, marginBottom: 24 }}>
@@ -259,7 +259,7 @@ export default function EditProfileScreen() {
           </View>
 
           {/* Social handles */}
-          <Text style={{ color: "#A3A3A3", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
+          <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
             Social & Web
           </Text>
           <Controller

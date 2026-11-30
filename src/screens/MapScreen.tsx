@@ -50,26 +50,26 @@ import {
 } from "@services/googlePlaces";
 
 // ─── Dark map style ────────────────────────────────────────────────────────────
-// Standard Google Maps dark theme tuned for the app's #0D0D0D palette.
+// Standard Google Maps dark theme tuned for the app's #121110 palette.
 // customMapStyle is supported on Android (Google Maps) and silently ignored
 // on iOS (Apple Maps, which respects the system dark mode setting).
 
 const DARK_MAP_STYLE = [
-  { elementType: "geometry",                  stylers: [{ color: "#1a1a1a" }] },
+  { elementType: "geometry",                  stylers: [{ color: "#1C1A18" }] },
   { elementType: "labels.text.fill",          stylers: [{ color: "#757575" }] },
-  { elementType: "labels.text.stroke",        stylers: [{ color: "#0D0D0D" }] },
-  { featureType: "administrative",            elementType: "geometry",            stylers: [{ color: "#525252" }] },
+  { elementType: "labels.text.stroke",        stylers: [{ color: "#121110" }] },
+  { featureType: "administrative",            elementType: "geometry",            stylers: [{ color: "#8A8378" }] },
   { featureType: "administrative.country",    elementType: "labels.text.fill",    stylers: [{ color: "#9e9e9e" }] },
   { featureType: "administrative.locality",   elementType: "labels.text.fill",    stylers: [{ color: "#bdbdbd" }] },
   { featureType: "poi",                       stylers: [{ visibility: "off" }] },
   { featureType: "road",                      elementType: "geometry",            stylers: [{ color: "#262626" }] },
-  { featureType: "road",                      elementType: "geometry.stroke",     stylers: [{ color: "#0D0D0D" }] },
+  { featureType: "road",                      elementType: "geometry.stroke",     stylers: [{ color: "#121110" }] },
   { featureType: "road",                      elementType: "labels.text.fill",    stylers: [{ color: "#8a8a8a" }] },
   { featureType: "road.highway",              elementType: "geometry",            stylers: [{ color: "#3c3c3c" }] },
-  { featureType: "road.highway",              elementType: "geometry.stroke",     stylers: [{ color: "#0D0D0D" }] },
-  { featureType: "road.local",                elementType: "labels.text.fill",    stylers: [{ color: "#525252" }] },
-  { featureType: "transit.line",              elementType: "geometry",            stylers: [{ color: "#2e2e2e" }] },
-  { featureType: "transit.station",           elementType: "geometry",            stylers: [{ color: "#1a1a1a" }] },
+  { featureType: "road.highway",              elementType: "geometry.stroke",     stylers: [{ color: "#121110" }] },
+  { featureType: "road.local",                elementType: "labels.text.fill",    stylers: [{ color: "#8A8378" }] },
+  { featureType: "transit.line",              elementType: "geometry",            stylers: [{ color: "#34302B" }] },
+  { featureType: "transit.station",           elementType: "geometry",            stylers: [{ color: "#1C1A18" }] },
   { featureType: "water",                     elementType: "geometry",            stylers: [{ color: "#000000" }] },
   { featureType: "water",                     elementType: "labels.text.fill",    stylers: [{ color: "#3d3d3d" }] },
 ];
@@ -100,7 +100,7 @@ function PinShape({ emoji, color }: { emoji: string; color: string }) {
         style={{
           width: 40, height: 40, borderRadius: 20,
           backgroundColor: color,
-          borderWidth: 2.5, borderColor: "#FAFAFA",
+          borderWidth: 2.5, borderColor: "#EDE6DA",
           alignItems: "center", justifyContent: "center",
           shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
           shadowOpacity: 0.4, shadowRadius: 4, elevation: 6,
@@ -141,7 +141,7 @@ function MarkerPin({ coordinate, emoji, color, onPress }: MarkerPinProps) {
 // ─── Filter chip ──────────────────────────────────────────────────────────────
 
 function FilterChip({
-  label, active, onPress, accentColor = "#9333ea",
+  label, active, onPress, accentColor = "#E8553F",
 }: { label: string; active: boolean; onPress: () => void; accentColor?: string }) {
   return (
     <TouchableOpacity
@@ -153,7 +153,7 @@ function FilterChip({
         marginRight: 6,
       }}
     >
-      <Text style={{ color: active ? "#FAFAFA" : "#A3A3A3", fontSize: 12, fontWeight: "600" }}>
+      <Text style={{ color: active ? "#EDE6DA" : "#A39C90", fontSize: 12, fontWeight: "600" }}>
         {label}
       </Text>
     </TouchableOpacity>
@@ -392,7 +392,7 @@ export default function MapScreen() {
             key={`home-${artist.id}`}
             coordinate={{ latitude: artist.baseCoordinates!.latitude, longitude: artist.baseCoordinates!.longitude }}
             emoji="🖋️"
-            color="#9333ea"
+            color="#E8553F"
             onPress={() => setSelected({ kind: "artist", artist })}
           />
         ))}
@@ -438,7 +438,7 @@ export default function MapScreen() {
 
           {/* Clear pill — shown when any filter is active */}
           {activeFilterCount > 0 && (
-            <FilterChip label={`✕ Clear (${activeFilterCount})`} active onPress={clearFilters} accentColor="#525252" />
+            <FilterChip label={`✕ Clear (${activeFilterCount})`} active onPress={clearFilters} accentColor="#8A8378" />
           )}
 
           {/* Style chips */}
@@ -456,7 +456,7 @@ export default function MapScreen() {
         {showCityFilters && availableCities.length > 0 && (
           <View style={{
             marginTop: 6, backgroundColor: "rgba(13,13,13,0.95)",
-            borderRadius: 12, borderWidth: 1, borderColor: "#2E2E2E",
+            borderRadius: 12, borderWidth: 1, borderColor: "#34302B",
             paddingVertical: 6, paddingHorizontal: 8, maxHeight: 180,
           }}>
             <ScrollView showsVerticalScrollIndicator={false}>
@@ -466,11 +466,11 @@ export default function MapScreen() {
                   onPress={() => toggleCity(city)}
                   style={{
                     paddingVertical: 9, paddingHorizontal: 6,
-                    borderBottomWidth: 1, borderBottomColor: "#1a1a1a",
+                    borderBottomWidth: 1, borderBottomColor: "#1C1A18",
                     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
                   }}
                 >
-                  <Text style={{ color: activeCity === city ? "#0d9488" : "#FAFAFA", fontSize: 14 }}>
+                  <Text style={{ color: activeCity === city ? "#0d9488" : "#EDE6DA", fontSize: 14 }}>
                     {city}
                   </Text>
                   {activeCity === city && <Text style={{ color: "#0d9488", fontSize: 12 }}>✓</Text>}
@@ -487,13 +487,13 @@ export default function MapScreen() {
         backgroundColor: "rgba(13,13,13,0.85)", borderRadius: 12, padding: 10, gap: 6,
       }}>
         {[
-          { color: "#9333ea", label: "Studio" },
+          { color: "#F07A66", label: "Studio" },
           { color: "#d97706", label: "Travel" },
           { color: "#0d9488", label: "Shop" },
         ].map(({ color, label }) => (
           <View key={label} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color }} />
-            <Text style={{ color: "#FAFAFA", fontSize: 10 }}>{label}</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 10 }}>{label}</Text>
           </View>
         ))}
       </View>
@@ -506,8 +506,8 @@ export default function MapScreen() {
           paddingHorizontal: 16, paddingVertical: 8,
           flexDirection: "row", alignItems: "center", gap: 8,
         }}>
-          <ActivityIndicator color="#9333ea" size="small" />
-          <Text style={{ color: "#FAFAFA", fontSize: 13 }}>
+          <ActivityIndicator color="#E8553F" size="small" />
+          <Text style={{ color: "#EDE6DA", fontSize: 13 }}>
             {shopsLoading ? "Searching nearby shops…" : "Loading artists…"}
           </Text>
         </View>
@@ -520,7 +520,7 @@ export default function MapScreen() {
           backgroundColor: "rgba(13,13,13,0.85)", borderRadius: 12,
           paddingHorizontal: 14, paddingVertical: 8,
         }}>
-          <Text style={{ color: "#A3A3A3", fontSize: 13 }}>
+          <Text style={{ color: "#A39C90", fontSize: 13 }}>
             🔍 Zoom into a city to discover studios
           </Text>
         </View>
@@ -537,7 +537,7 @@ export default function MapScreen() {
           style={{
             position: "absolute", bottom: selected ? 240 : 40, right: 16,
             width: 44, height: 44, borderRadius: 22,
-            backgroundColor: "rgba(13,13,13,0.9)", borderWidth: 1, borderColor: "#2E2E2E",
+            backgroundColor: "rgba(13,13,13,0.9)", borderWidth: 1, borderColor: "#34302B",
             alignItems: "center", justifyContent: "center",
           }}
         >
@@ -549,8 +549,8 @@ export default function MapScreen() {
       <Animated.View style={{ position: "absolute", bottom: 0, left: 0, right: 0, transform: [{ translateY: cardTranslate }] }}>
         {selected && (
           <View style={{
-            backgroundColor: "#0D0D0D", borderTopLeftRadius: 20, borderTopRightRadius: 20,
-            borderTopWidth: 1, borderColor: "#1A1A1A", padding: 20, paddingBottom: 36,
+            backgroundColor: "#121110", borderTopLeftRadius: 20, borderTopRightRadius: 20,
+            borderTopWidth: 1, borderColor: "#1C1A18", padding: 20, paddingBottom: 36,
           }}>
             {/* Artist card */}
             {selected.kind === "artist" && (
@@ -559,12 +559,12 @@ export default function MapScreen() {
                   <Avatar uri={selected.artist.avatarUrl} name={selected.artist.displayName} size="lg" />
                   <View style={{ flex: 1 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 2 }}>
-                      <Text style={{ color: "#FAFAFA", fontSize: 17, fontWeight: "700" }}>{selected.artist.displayName}</Text>
+                      <Text style={{ color: "#EDE6DA", fontSize: 17, fontWeight: "700" }}>{selected.artist.displayName}</Text>
                       {selected.artist.isVerified && <Text style={{ fontSize: 14 }}>✓</Text>}
                     </View>
-                    <Text style={{ color: "#A3A3A3", fontSize: 13 }}>📍 {selected.artist.baseCity}, {selected.artist.baseCountry}</Text>
+                    <Text style={{ color: "#A39C90", fontSize: 13 }}>📍 {selected.artist.baseCity}, {selected.artist.baseCountry}</Text>
                     {selected.artist.styles && selected.artist.styles.length > 0 && (
-                      <Text style={{ color: "#525252", fontSize: 12, marginTop: 2 }} numberOfLines={1}>
+                      <Text style={{ color: "#8A8378", fontSize: 12, marginTop: 2 }} numberOfLines={1}>
                         {selected.artist.styles.map((s) => STYLE_LABELS[s as TattooStyle] ?? s).join(" · ")}
                       </Text>
                     )}
@@ -584,11 +584,11 @@ export default function MapScreen() {
                       disabled={messagingArtistId === selected.artist.id}
                       style={{
                         flex: 1, borderRadius: 12, paddingVertical: 13, alignItems: "center",
-                        borderWidth: 1.5, borderColor: "#9333ea",
+                        borderWidth: 1.5, borderColor: "#E8553F",
                         opacity: messagingArtistId === selected.artist.id ? 0.5 : 1,
                       }}
                     >
-                      <Text style={{ color: "#9333ea", fontSize: 14, fontWeight: "700" }}>
+                      <Text style={{ color: "#F07A66", fontSize: 14, fontWeight: "700" }}>
                         {messagingArtistId === selected.artist.id ? "…" : "Message"}
                       </Text>
                     </TouchableOpacity>
@@ -598,9 +598,9 @@ export default function MapScreen() {
                   {selected.artist.isAcceptingRequests && (
                     <TouchableOpacity
                       onPress={handleBook}
-                      style={{ flex: 1, backgroundColor: "#9333ea", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
+                      style={{ flex: 1, backgroundColor: "#C8402B", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
                     >
-                      <Text style={{ color: "#FAFAFA", fontSize: 14, fontWeight: "700" }}>Book Now</Text>
+                      <Text style={{ color: "#EDE6DA", fontSize: 14, fontWeight: "700" }}>Book Now</Text>
                     </TouchableOpacity>
                   )}
 
@@ -608,9 +608,9 @@ export default function MapScreen() {
                   {!selected.artist.isAcceptingRequests && (
                     <TouchableOpacity
                       onPress={handleViewProfile}
-                      style={{ flex: 1, backgroundColor: "#9333ea", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
+                      style={{ flex: 1, backgroundColor: "#C8402B", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
                     >
-                      <Text style={{ color: "#FAFAFA", fontSize: 14, fontWeight: "700" }}>View Profile</Text>
+                      <Text style={{ color: "#EDE6DA", fontSize: 14, fontWeight: "700" }}>View Profile</Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -618,7 +618,7 @@ export default function MapScreen() {
                 {/* View Profile link when Book Now is the primary CTA */}
                 {selected.artist.isAcceptingRequests && (
                   <TouchableOpacity onPress={handleViewProfile} style={{ alignItems: "center", marginTop: 10 }}>
-                    <Text style={{ color: "#525252", fontSize: 13 }}>View full profile →</Text>
+                    <Text style={{ color: "#8A8378", fontSize: 13 }}>View full profile →</Text>
                   </TouchableOpacity>
                 )}
               </>
@@ -630,8 +630,8 @@ export default function MapScreen() {
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 6 }}>
                   <Text style={{ fontSize: 24 }}>✈️</Text>
                   <View>
-                    <Text style={{ color: "#FAFAFA", fontSize: 17, fontWeight: "700" }}>{selected.artistName}</Text>
-                    <Text style={{ color: "#A3A3A3", fontSize: 13 }}>{selected.trip.destinationCity}, {selected.trip.destinationCountry}</Text>
+                    <Text style={{ color: "#EDE6DA", fontSize: 17, fontWeight: "700" }}>{selected.artistName}</Text>
+                    <Text style={{ color: "#A39C90", fontSize: 13 }}>{selected.trip.destinationCity}, {selected.trip.destinationCountry}</Text>
                   </View>
                 </View>
                 <Text style={{ color: "#d97706", fontSize: 13, marginBottom: 16 }}>
@@ -640,9 +640,9 @@ export default function MapScreen() {
                 </Text>
                 <TouchableOpacity
                   onPress={handleViewProfile}
-                  style={{ backgroundColor: "#9333ea", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
+                  style={{ backgroundColor: "#C8402B", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
                 >
-                  <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700" }}>View Profile</Text>
+                  <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>View Profile</Text>
                 </TouchableOpacity>
               </>
             )}
@@ -653,13 +653,13 @@ export default function MapScreen() {
                 <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, marginBottom: 12 }}>
                   <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: "#0d9488", alignItems: "center", justifyContent: "center" }}>
                     {loadingShopId === selected.place.placeId
-                      ? <ActivityIndicator color="#FAFAFA" size="small" />
+                      ? <ActivityIndicator color="#EDE6DA" size="small" />
                       : <Text style={{ fontSize: 22 }}>🏪</Text>
                     }
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: "#FAFAFA", fontSize: 17, fontWeight: "700" }}>{selected.place.name}</Text>
-                    <Text style={{ color: "#A3A3A3", fontSize: 12, marginTop: 2 }}>{selected.place.address}</Text>
+                    <Text style={{ color: "#EDE6DA", fontSize: 17, fontWeight: "700" }}>{selected.place.name}</Text>
+                    <Text style={{ color: "#A39C90", fontSize: 12, marginTop: 2 }}>{selected.place.address}</Text>
                     {selected.place.rating != null && (
                       <Text style={{ color: "#f59e0b", fontSize: 12, marginTop: 3 }}>
                         ⭐ {selected.place.rating.toFixed(1)}{selected.place.userRatingsTotal ? ` (${selected.place.userRatingsTotal})` : ""}
@@ -681,12 +681,12 @@ export default function MapScreen() {
                       onPress={() => requireAuth(() => Linking.openURL(selected.place.website!))}
                       style={{ flex: 1, backgroundColor: "#0d9488", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
                     >
-                      <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700" }}>🌐 Website</Text>
+                      <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>🌐 Website</Text>
                     </TouchableOpacity>
                   )}
                   {!selected.place.phone && !selected.place.website && (
                     <View style={{ flex: 1, alignItems: "center", paddingVertical: 12 }}>
-                      <Text style={{ color: "#525252", fontSize: 13 }}>No contact info available</Text>
+                      <Text style={{ color: "#8A8378", fontSize: 13 }}>No contact info available</Text>
                     </View>
                   )}
                 </View>

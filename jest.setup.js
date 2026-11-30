@@ -473,3 +473,12 @@ jest.mock("firebase/app-check", () => ({
 jest.mock("expo-localization", () => ({
   getLocales: () => [{ languageCode: "en", languageTag: "en-GB", currencyCode: "EUR", regionCode: "GB" }],
 }));
+
+// Icon fonts and expo-font need native modules; render icons as plain Text in tests.
+jest.mock("@expo/vector-icons/Feather", () => {
+  const React = require("react");
+  const { Text } = require("react-native");
+  const Feather = ({ name }) => React.createElement(Text, null, name);
+  return { __esModule: true, default: Feather };
+});
+jest.mock("expo-font", () => ({ useFonts: () => [true, null], loadAsync: jest.fn() }));

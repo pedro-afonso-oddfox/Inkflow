@@ -68,7 +68,7 @@ export default function BaseLocationScreen() {
   if (!artist) return null;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
@@ -80,13 +80,13 @@ export default function BaseLocationScreen() {
           {/* Header */}
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
             <TouchableOpacity onPress={() => router.back()}>
-              <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>
+              <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
             </TouchableOpacity>
-            <Text style={{ color: "#FAFAFA", fontSize: 18, fontWeight: "800" }}>Base Location</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "800" }}>Base Location</Text>
             <View style={{ width: 60 }} />
           </View>
 
-          <Text style={{ color: "#A3A3A3", fontSize: 14, lineHeight: 20, marginBottom: 24 }}>
+          <Text style={{ color: "#A39C90", fontSize: 14, lineHeight: 20, marginBottom: 24 }}>
             Your base location appears on your public profile and helps clients find artists near them.
           </Text>
 

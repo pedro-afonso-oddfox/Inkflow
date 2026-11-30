@@ -33,6 +33,7 @@ import { useExploreArtists } from "@hooks/useArtistProfile";
 import { TattooStyle } from "@/types/models";
 import { TATTOO_STYLE_LABELS } from "@utils/constants";
 import { useAuthStore } from "@stores/authStore";
+import { fonts } from "@theme";
 
 const STYLE_FILTERS = [
   { label: "All", value: undefined },
@@ -109,15 +110,15 @@ export default function ExploreScreen() {
   const hasActiveFilters = !!selectedStyle || !!cityFilter || !!searchQuery;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
       {/* Header */}
       <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
           <View>
-            <Text style={{ color: "#FAFAFA", fontSize: 26, fontWeight: "800" }}>
-              InkFlow
+            <Text style={{ color: "#EDE6DA", fontSize: 34, fontFamily: fonts.display, textTransform: "uppercase", lineHeight: 36 }}>
+              Inkflow
             </Text>
-            <Text style={{ color: "#A3A3A3", fontSize: 13 }}>
+            <Text style={{ color: "#A39C90", fontSize: 13 }}>
               Discover tattoo artists worldwide
             </Text>
           </View>
@@ -125,13 +126,13 @@ export default function ExploreScreen() {
             <TouchableOpacity
               onPress={() => router.push("/(auth)/welcome")}
               style={{
-                backgroundColor: "#9333ea",
+                backgroundColor: "#C8402B",
                 borderRadius: 10,
                 paddingHorizontal: 14,
                 paddingVertical: 8,
               }}
             >
-              <Text style={{ color: "#FAFAFA", fontSize: 13, fontWeight: "700" }}>
+              <Text style={{ color: "#EDE6DA", fontSize: 13, fontWeight: "700" }}>
                 Sign In
               </Text>
             </TouchableOpacity>
@@ -143,25 +144,25 @@ export default function ExploreScreen() {
           style={{
             flexDirection: "row",
             alignItems: "center",
-            backgroundColor: "#1A1A1A",
+            backgroundColor: "#1C1A18",
             borderRadius: 12,
             paddingHorizontal: 14,
             borderWidth: 1,
-            borderColor: "#2E2E2E",
+            borderColor: "#34302B",
             marginBottom: 12,
           }}
         >
           <Text style={{ marginRight: 8 }}>🔍</Text>
           <TextInput
             placeholder="Search artists..."
-            placeholderTextColor="#525252"
+            placeholderTextColor="#8A8378"
             value={searchQuery}
             onChangeText={setSearchQuery}
-            style={{ flex: 1, color: "#FAFAFA", fontSize: 15, paddingVertical: 12 }}
+            style={{ flex: 1, color: "#EDE6DA", fontSize: 15, paddingVertical: 12 }}
           />
           {searchQuery.length > 0 && (
             <TouchableOpacity onPress={() => setSearchQuery("")}>
-              <Text style={{ color: "#525252", fontSize: 18, paddingLeft: 8 }}>×</Text>
+              <Text style={{ color: "#8A8378", fontSize: 18, paddingLeft: 8 }}>×</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -172,27 +173,27 @@ export default function ExploreScreen() {
             style={{
               flexDirection: "row",
               alignItems: "center",
-              backgroundColor: "#1A1A1A",
+              backgroundColor: "#1C1A18",
               borderRadius: 12,
               paddingHorizontal: 14,
               borderWidth: 1.5,
-              borderColor: cityFilter ? "#9333ea" : "#2E2E2E",
+              borderColor: cityFilter ? "#E8553F" : "#34302B",
               marginBottom: 8,
             }}
           >
             <Text style={{ marginRight: 8 }}>📍</Text>
             <TextInput
               placeholder="Filter by city..."
-              placeholderTextColor="#525252"
+              placeholderTextColor="#8A8378"
               value={cityInput}
               onChangeText={setCityInput}
               onSubmitEditing={() => applyCity(cityInput)}
               returnKeyType="search"
-              style={{ flex: 1, color: "#FAFAFA", fontSize: 15, paddingVertical: 12 }}
+              style={{ flex: 1, color: "#EDE6DA", fontSize: 15, paddingVertical: 12 }}
             />
             {cityInput.length > 0 && (
               <TouchableOpacity onPress={() => { setCityInput(""); setCityFilter(undefined); }}>
-                <Text style={{ color: "#525252", fontSize: 18, paddingLeft: 8 }}>×</Text>
+                <Text style={{ color: "#8A8378", fontSize: 18, paddingLeft: 8 }}>×</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -217,11 +218,11 @@ export default function ExploreScreen() {
                     paddingVertical: 6,
                     borderRadius: 20,
                     borderWidth: 1.5,
-                    borderColor: isSelected ? "#9333ea" : "#2E2E2E",
-                    backgroundColor: isSelected ? "#2e1065" : "transparent",
+                    borderColor: isSelected ? "#E8553F" : "#34302B",
+                    backgroundColor: isSelected ? "#3A1D17" : "transparent",
                   }}
                 >
-                  <Text style={{ color: isSelected ? "#c084fc" : "#A3A3A3", fontSize: 12, fontWeight: "600" }}>
+                  <Text style={{ color: isSelected ? "#F2A595" : "#A39C90", fontSize: 12, fontWeight: "600" }}>
                     {city}
                   </Text>
                 </TouchableOpacity>
@@ -248,13 +249,13 @@ export default function ExploreScreen() {
                   paddingVertical: 7,
                   borderRadius: 20,
                   borderWidth: 1.5,
-                  borderColor: isSelected ? "#9333ea" : "#2E2E2E",
-                  backgroundColor: isSelected ? "#2e1065" : "transparent",
+                  borderColor: isSelected ? "#E8553F" : "#34302B",
+                  backgroundColor: isSelected ? "#3A1D17" : "transparent",
                 }}
               >
                 <Text
                   style={{
-                    color: isSelected ? "#c084fc" : "#A3A3A3",
+                    color: isSelected ? "#F2A595" : "#A39C90",
                     fontSize: 13,
                     fontWeight: "600",
                   }}
@@ -269,7 +270,7 @@ export default function ExploreScreen() {
         {/* Active filter summary + clear */}
         {hasActiveFilters && (
           <TouchableOpacity onPress={clearAllFilters} style={{ marginTop: 10, alignSelf: "flex-start" }}>
-            <Text style={{ color: "#9333ea", fontSize: 13, fontWeight: "600" }}>
+            <Text style={{ color: "#F07A66", fontSize: 13, fontWeight: "600" }}>
               Clear all filters ×
             </Text>
           </TouchableOpacity>
@@ -295,14 +296,14 @@ export default function ExploreScreen() {
             <RefreshControl
               refreshing={isRefetching}
               onRefresh={refetch}
-              tintColor="#9333ea"
+              tintColor="#F07A66"
             />
           }
           onEndReached={onEndReached}
           onEndReachedThreshold={0.3}
           ListFooterComponent={
             isFetchingNextPage
-              ? <ActivityIndicator color="#9333ea" style={{ marginVertical: 16 }} />
+              ? <ActivityIndicator color="#E8553F" style={{ marginVertical: 16 }} />
               : null
           }
           ListEmptyComponent={

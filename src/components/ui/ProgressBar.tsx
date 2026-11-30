@@ -24,7 +24,7 @@ export function ProgressBar({
   progress,
   label,
   showPercent = true,
-  color = "#9333ea",
+  color = "#E8553F",
   height = 6,
 }: ProgressBarProps) {
   const animatedWidth = useRef(new Animated.Value(0)).current;
@@ -53,7 +53,7 @@ export function ProgressBar({
           }}
         >
           {label && (
-            <Text style={{ color: "#A3A3A3", fontSize: 13 }}>{label}</Text>
+            <Text style={{ color: "#A39C90", fontSize: 13 }}>{label}</Text>
           )}
           {showPercent && (
             <Text style={{ color: color, fontSize: 13, fontWeight: "600" }}>
@@ -65,7 +65,7 @@ export function ProgressBar({
       <View
         style={{
           height,
-          backgroundColor: "#252525",
+          backgroundColor: "#26231F",
           borderRadius: height / 2,
           overflow: "hidden",
         }}

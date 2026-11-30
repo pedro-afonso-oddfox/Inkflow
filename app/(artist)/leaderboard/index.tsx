@@ -38,10 +38,10 @@ function EntryRow({
         alignItems: "center",
         paddingVertical: 12,
         paddingHorizontal: 16,
-        backgroundColor: isMe ? "#2e1065" : "#1A1A1A",
+        backgroundColor: isMe ? "#3A1D17" : "#1C1A18",
         borderRadius: 12,
         borderWidth: 1,
-        borderColor: isMe ? "#9333ea" : "#2E2E2E",
+        borderColor: isMe ? "#E8553F" : "#34302B",
         marginBottom: 8,
         gap: 12,
       }}
@@ -53,7 +53,7 @@ function EntryRow({
         ) : (
           <Text
             style={{
-              color: "#525252",
+              color: "#8A8378",
               fontSize: 14,
               fontWeight: "700",
             }}
@@ -68,7 +68,7 @@ function EntryRow({
       <View style={{ flex: 1 }}>
         <Text
           style={{
-            color: isMe ? "#c084fc" : "#FAFAFA",
+            color: isMe ? "#F2A595" : "#EDE6DA",
             fontSize: 15,
             fontWeight: "700",
           }}
@@ -77,7 +77,7 @@ function EntryRow({
           {entry.displayName}
           {isMe ? " (you)" : ""}
         </Text>
-        <Text style={{ color: "#525252", fontSize: 12 }}>
+        <Text style={{ color: "#8A8378", fontSize: 12 }}>
           Lv {entry.level} · {levelTitle}
         </Text>
       </View>
@@ -85,7 +85,7 @@ function EntryRow({
       <View style={{ alignItems: "flex-end" }}>
         <Text
           style={{
-            color: isTop3 ? RANK_COLORS[rank - 1] : "#9333ea",
+            color: isTop3 ? RANK_COLORS[rank - 1] : "#F07A66",
             fontSize: 15,
             fontWeight: "800",
           }}
@@ -93,7 +93,7 @@ function EntryRow({
           {entry.totalXP.toLocaleString()} XP
         </Text>
         {entry.badgeCount > 0 && (
-          <Text style={{ color: "#525252", fontSize: 11 }}>
+          <Text style={{ color: "#8A8378", fontSize: 11 }}>
             {entry.badgeCount} badge{entry.badgeCount !== 1 ? "s" : ""}
           </Text>
         )}
@@ -112,15 +112,15 @@ export default function LeaderboardScreen() {
   });
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 20 }}>
-          <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>
+          <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
         </TouchableOpacity>
 
         <Text
           style={{
-            color: "#FAFAFA",
+            color: "#EDE6DA",
             fontSize: 26,
             fontWeight: "800",
             marginBottom: 4,
@@ -128,13 +128,13 @@ export default function LeaderboardScreen() {
         >
           🏆 XP Leaderboard
         </Text>
-        <Text style={{ color: "#525252", fontSize: 13, marginBottom: 24 }}>
+        <Text style={{ color: "#8A8378", fontSize: 13, marginBottom: 24 }}>
           Top artists by total experience points
         </Text>
 
         {isLoading && (
           <View style={{ alignItems: "center", paddingTop: 60 }}>
-            <ActivityIndicator color="#9333ea" />
+            <ActivityIndicator color="#E8553F" />
           </View>
         )}
 
@@ -156,7 +156,7 @@ export default function LeaderboardScreen() {
         {data?.length === 0 && (
           <View style={{ alignItems: "center", paddingTop: 60 }}>
             <Text style={{ fontSize: 40, marginBottom: 12 }}>🎯</Text>
-            <Text style={{ color: "#A3A3A3", textAlign: "center" }}>
+            <Text style={{ color: "#A39C90", textAlign: "center" }}>
               No artists on the leaderboard yet.{"\n"}Be the first!
             </Text>
           </View>

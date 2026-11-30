@@ -36,7 +36,7 @@ const FONT_SIZE_MAP: Record<AvatarSize, number> = {
 // Generate a deterministic color from the user's name
 function getAvatarColor(name: string): string {
   const colors = [
-    "#7c3aed", "#6d28d9", "#9333ea", "#a855f7",
+    "#C9442F", "#B83A27", "#E8553F", "#F07A66",
     "#c026d3", "#7e22ce", "#4f46e5", "#0ea5e9",
   ];
   const index =
@@ -73,7 +73,7 @@ export function Avatar({
             width: dimension,
             height: dimension,
             borderRadius: dimension / 2,
-            backgroundColor: "#252525",
+            backgroundColor: "#26231F",
           }}
         />
       ) : (
@@ -87,7 +87,7 @@ export function Avatar({
             justifyContent: "center",
           }}
         >
-          <Text style={{ color: "#FAFAFA", fontSize, fontWeight: "700" }}>
+          <Text style={{ color: "#EDE6DA", fontSize, fontWeight: "700" }}>
             {getInitials(name)}
           </Text>
         </View>
@@ -104,7 +104,7 @@ export function Avatar({
             borderRadius: indicatorSize / 2,
             backgroundColor: "#10b981",
             borderWidth: 2,
-            borderColor: "#0D0D0D",
+            borderColor: "#121110",
           }}
         />
       )}

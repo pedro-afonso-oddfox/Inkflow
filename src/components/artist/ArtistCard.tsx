@@ -47,16 +47,16 @@ function ArtistCardComponent({ artist, fullWidth = false }: ArtistCardProps) {
       onPress={handlePress}
       style={{
         width: cardWidth,
-        backgroundColor: "#1A1A1A",
+        backgroundColor: "#1C1A18",
         borderRadius: 16,
         borderWidth: 1,
-        borderColor: "#2E2E2E",
+        borderColor: "#34302B",
         overflow: "hidden",
         marginBottom: 12,
       }}
     >
       {/* Cover image */}
-      <View style={{ height: fullWidth ? 220 : 160, backgroundColor: "#252525" }}>
+      <View style={{ height: fullWidth ? 220 : 160, backgroundColor: "#26231F" }}>
         {artist.coverImageUrl ? (
           <Image
             source={{ uri: artist.coverImageUrl }}
@@ -75,7 +75,7 @@ function ArtistCardComponent({ artist, fullWidth = false }: ArtistCardProps) {
               flex: 1,
               alignItems: "center",
               justifyContent: "center",
-              backgroundColor: "#1A1A1A",
+              backgroundColor: "#1C1A18",
             }}
           >
             <Text style={{ fontSize: 40 }}>🖋️</Text>
@@ -90,7 +90,7 @@ function ArtistCardComponent({ artist, fullWidth = false }: ArtistCardProps) {
             left: 0,
             right: 0,
             height: 60,
-            backgroundColor: "#1A1A1A",
+            backgroundColor: "#1C1A18",
             opacity: 0.5,
           }}
         />
@@ -111,7 +111,7 @@ function ArtistCardComponent({ artist, fullWidth = false }: ArtistCardProps) {
           <View style={{ flex: 1 }}>
             <Text
               style={{
-                color: "#FAFAFA",
+                color: "#EDE6DA",
                 fontSize: fullWidth ? 16 : 14,
                 fontWeight: "700",
               }}
@@ -119,20 +119,20 @@ function ArtistCardComponent({ artist, fullWidth = false }: ArtistCardProps) {
             >
               {artist.displayName}
             </Text>
-            <Text style={{ color: "#A3A3A3", fontSize: 11 }} numberOfLines={1}>
+            <Text style={{ color: "#A39C90", fontSize: 11 }} numberOfLines={1}>
               {artist.baseCity}, {artist.baseCountry}
             </Text>
           </View>
           {/* Level badge */}
           <View
             style={{
-              backgroundColor: "#2e1065",
+              backgroundColor: "#3A1D17",
               borderRadius: 6,
               paddingHorizontal: 6,
               paddingVertical: 2,
             }}
           >
-            <Text style={{ color: "#c084fc", fontSize: 10, fontWeight: "700" }}>
+            <Text style={{ color: "#F2A595", fontSize: 10, fontWeight: "700" }}>
               Lv.{artist.gamification.level}
             </Text>
           </View>

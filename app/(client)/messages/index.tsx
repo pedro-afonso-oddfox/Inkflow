@@ -25,29 +25,29 @@ const ConversationRow = memo(function ConversationRow({ convo }: { convo: Conver
         flexDirection: "row",
         alignItems: "center",
         gap: 14,
-        backgroundColor: "#1A1A1A",
+        backgroundColor: "#1C1A18",
         borderRadius: 14,
         padding: 14,
         borderWidth: 1,
-        borderColor: convo.unreadCountClient > 0 ? "#9333ea33" : "#2E2E2E",
+        borderColor: convo.unreadCountClient > 0 ? "#E8553F33" : "#34302B",
         marginBottom: 8,
       }}
     >
       <Avatar uri={convo.artistAvatarUrl} name={convo.artistName} size="md" />
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 4 }}>
-          <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: convo.unreadCountClient > 0 ? "700" : "400" }}>
+          <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: convo.unreadCountClient > 0 ? "700" : "400" }}>
             {convo.artistName}
           </Text>
-          <Text style={{ color: "#525252", fontSize: 11 }}>{timeStr}</Text>
+          <Text style={{ color: "#8A8378", fontSize: 11 }}>{timeStr}</Text>
         </View>
-        <Text style={{ color: "#A3A3A3", fontSize: 13 }} numberOfLines={1}>
+        <Text style={{ color: "#A39C90", fontSize: 13 }} numberOfLines={1}>
           {convo.lastMessage}
         </Text>
       </View>
       {convo.unreadCountClient > 0 && (
-        <View style={{ backgroundColor: "#9333ea", borderRadius: 10, minWidth: 20, paddingHorizontal: 6, height: 20, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ color: "#FAFAFA", fontSize: 11, fontWeight: "700" }}>
+        <View style={{ backgroundColor: "#C8402B", borderRadius: 10, minWidth: 20, paddingHorizontal: 6, height: 20, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ color: "#EDE6DA", fontSize: 11, fontWeight: "700" }}>
             {convo.unreadCountClient}
           </Text>
         </View>
@@ -63,9 +63,9 @@ export default function ClientMessagesScreen() {
   const { conversations, isLoading } = useConversations(client?.id, "client");
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       <View style={{ padding: 16 }}>
-        <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800" }}>Messages</Text>
+        <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>Messages</Text>
       </View>
 
       <FlatList

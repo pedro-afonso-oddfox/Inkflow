@@ -60,7 +60,7 @@ export function Skeleton({
           width: width as any,
           height,
           borderRadius,
-          backgroundColor: "#2E2E2E",
+          backgroundColor: "#34302B",
           opacity,
         },
         style,
@@ -75,10 +75,10 @@ export function ArtistCardSkeleton() {
   return (
     <View
       style={{
-        backgroundColor: "#1A1A1A",
+        backgroundColor: "#1C1A18",
         borderRadius: 16,
         borderWidth: 1,
-        borderColor: "#2E2E2E",
+        borderColor: "#34302B",
         overflow: "hidden",
         marginBottom: 12,
       }}
@@ -100,11 +100,11 @@ export function SlotCardSkeleton() {
   return (
     <View
       style={{
-        backgroundColor: "#1A1A1A",
+        backgroundColor: "#1C1A18",
         borderRadius: 16,
         padding: 16,
         borderWidth: 1,
-        borderColor: "#2E2E2E",
+        borderColor: "#34302B",
         marginBottom: 10,
         flexDirection: "row",
         alignItems: "center",

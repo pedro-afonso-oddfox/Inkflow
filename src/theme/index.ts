@@ -11,21 +11,25 @@
 // ─── Colors ───────────────────────────────────────────────────────────────────
 
 export const colors = {
-  // Brand
-  primary: "#9333ea",       // Purple — main CTA, active states
-  primaryDim: "#6d28d9",    // Darker purple — disabled primary
-  primaryLight: "#c084fc",  // Light purple — secondary text on purple bg
+  // Brand — "ink & bone": warm black, bone white, flash-sheet red
+  primary: "#C8402B",       // Flash red FILL for buttons and selected states (5.6:1 with bone text)
+  primaryDim: "#7A2A1E",    // Disabled primary fill
+  primaryLight: "#F2A595",  // Soft red text on red-tinted backgrounds
+  accent: "#F07A66",        // Flash red TEXT and icons on dark backgrounds (6.6:1 on bgBase)
+  accentLine: "#E8553F",    // Red borders, dots and focus rings
+  tape: "#F2CF7A",          // Evidence-marker yellow (body map, highlights)
+  onPrimary: "#EDE6DA",     // Text on primary fills
 
   // Backgrounds
-  bgBase: "#0D0D0D",        // Screen background
-  bgCard: "#1A1A1A",        // Card / input background
-  bgCardElevated: "#252525", // Slightly lighter card
-  bgBorder: "#2E2E2E",      // Borders, dividers
+  bgBase: "#121110",        // Screen background
+  bgCard: "#1C1A18",        // Card / input background
+  bgCardElevated: "#26231F", // Slightly lighter card
+  bgBorder: "#34302B",      // Borders, dividers
 
   // Text
-  textPrimary: "#FAFAFA",   // Headings, body text
-  textSecondary: "#A3A3A3", // Labels, hints
-  textTertiary: "#525252",  // Placeholder, muted
+  textPrimary: "#EDE6DA",   // Headings, body text
+  textSecondary: "#A39C90", // Labels, hints
+  textTertiary: "#8A8378",  // Placeholder, muted
 
   // Semantic
   success: "#10b981",
@@ -74,6 +78,7 @@ export const typography = {
   h3: 20,
   h2: 24,
   h1: 32,
+  display: 44,
 
   // Font weights (React Native uses string literals)
   regular: "400" as const,
@@ -81,4 +86,17 @@ export const typography = {
   semibold: "600" as const,
   bold: "700" as const,
   extrabold: "800" as const,
+} as const;
+
+// ─── Fonts ────────────────────────────────────────────────────────────────────
+// Loaded in app/_layout.tsx with expo-font. Display = stencil, for the logo and
+// screen titles only; body text stays Inter for legibility.
+
+export const fonts = {
+  display: "BigShouldersStencilDisplay_900Black",
+  displayBold: "BigShouldersStencilDisplay_700Bold",
+  body: "Inter_400Regular",
+  bodyMedium: "Inter_500Medium",
+  bodySemibold: "Inter_600SemiBold",
+  bodyBold: "Inter_700Bold",
 } as const;

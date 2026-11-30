@@ -105,7 +105,7 @@ export async function registerForPushNotifications(): Promise<string | null> {
       name: "InkFlow",
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 250, 250, 250],
-      lightColor: "#9333ea",
+      lightColor: "#E8553F",
     });
   }
 

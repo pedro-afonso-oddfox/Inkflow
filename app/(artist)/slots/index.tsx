@@ -97,10 +97,10 @@ export default function SlotsScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       {/* Header */}
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16 }}>
-        <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800" }}>
+        <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>
           My Slots
         </Text>
         <Button variant="primary" size="sm" onPress={() => router.push("/(artist)/slots/new")}>
@@ -124,11 +124,11 @@ export default function SlotsScreen() {
               paddingVertical: 8,
               borderRadius: 20,
               borderWidth: 1.5,
-              borderColor: filter === f.key ? "#9333ea" : "#2E2E2E",
-              backgroundColor: filter === f.key ? "#2e1065" : "transparent",
+              borderColor: filter === f.key ? "#E8553F" : "#34302B",
+              backgroundColor: filter === f.key ? "#3A1D17" : "transparent",
             }}
           >
-            <Text style={{ color: filter === f.key ? "#c084fc" : "#A3A3A3", fontSize: 13, fontWeight: "600" }}>
+            <Text style={{ color: filter === f.key ? "#F2A595" : "#A39C90", fontSize: 13, fontWeight: "600" }}>
               {f.label}
             </Text>
           </TouchableOpacity>
@@ -136,7 +136,7 @@ export default function SlotsScreen() {
       </ScrollView>
 
       <ScrollView
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { refetch(); refetchRequests(); }} tintColor="#9333ea" />}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { refetch(); refetchRequests(); }} tintColor="#F07A66" />}
         contentContainerStyle={{ padding: 16, paddingTop: 0 }}
       >
         {/* Pending requests section — always shown at top */}
@@ -148,24 +148,24 @@ export default function SlotsScreen() {
             {pendingRequests.map((req) => (
               <View
                 key={req.id}
-                style={{ backgroundColor: "#1A1A1A", borderRadius: 14, padding: 16, borderWidth: 1, borderColor: "#f59e0b33", marginBottom: 10 }}
+                style={{ backgroundColor: "#1C1A18", borderRadius: 14, padding: 16, borderWidth: 1, borderColor: "#f59e0b33", marginBottom: 10 }}
               >
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 12 }}>
                   <Avatar uri={req.clientAvatarUrl} name={req.clientName} size="md" />
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: "#FAFAFA", fontSize: 15, fontWeight: "700" }}>
+                    <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>
                       {req.clientName}
                     </Text>
-                    <Text style={{ color: "#A3A3A3", fontSize: 12 }}>
+                    <Text style={{ color: "#A39C90", fontSize: 12 }}>
                       {format(req.createdAt, "MMM d, h:mm a")}
                     </Text>
                   </View>
                   <Badge label="New" variant="warning" size="sm" dot />
                 </View>
-                <Text style={{ color: "#A3A3A3", fontSize: 13, lineHeight: 20, marginBottom: 8 }}>
+                <Text style={{ color: "#A39C90", fontSize: 13, lineHeight: 20, marginBottom: 8 }}>
                   📍 {req.bodyPlacement}
                 </Text>
-                <Text style={{ color: "#A3A3A3", fontSize: 13, lineHeight: 20, marginBottom: 14 }} numberOfLines={3}>
+                <Text style={{ color: "#A39C90", fontSize: 13, lineHeight: 20, marginBottom: 14 }} numberOfLines={3}>
                   {req.tattooDescription}
                 </Text>
                 <View style={{ flexDirection: "row", gap: 10 }}>
@@ -200,7 +200,7 @@ export default function SlotsScreen() {
         )}
 
         {/* Slots list */}
-        <Text style={{ color: "#A3A3A3", fontSize: 14, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
+        <Text style={{ color: "#A39C90", fontSize: 14, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
           Slots
         </Text>
         {filteredSlots.length === 0 ? (

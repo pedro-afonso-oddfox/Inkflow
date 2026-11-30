@@ -46,7 +46,7 @@ function ConnectedArtistChip({ artistId }: { artistId: string }) {
     >
       <Avatar uri={artist.avatarUrl} name={artist.displayName} size="lg" />
       <Text
-        style={{ color: "#FAFAFA", fontSize: 11, marginTop: 6, textAlign: "center" }}
+        style={{ color: "#EDE6DA", fontSize: 11, marginTop: 6, textAlign: "center" }}
         numberOfLines={2}
       >
         {artist.displayName}
@@ -90,7 +90,7 @@ export default function ClientBrowseArtistsScreen() {
   ];
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["top"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["top"]}>
       <FlatList
         data={filtered}
         keyExtractor={(item) => item.id}
@@ -98,16 +98,16 @@ export default function ClientBrowseArtistsScreen() {
         columnWrapperStyle={{ gap: 12, paddingHorizontal: 16 }}
         contentContainerStyle={{ paddingBottom: 32 }}
         refreshControl={
-          <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor="#9333ea" />
+          <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor="#F07A66" />
         }
         ListHeaderComponent={
           <View>
             {/* Header */}
             <View style={{ padding: 16, paddingBottom: 12 }}>
-              <Text style={{ color: "#FAFAFA", fontSize: 22, fontWeight: "800", marginBottom: 2 }}>
+              <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 2 }}>
                 Find Artists
               </Text>
-              <Text style={{ color: "#A3A3A3", fontSize: 13 }}>
+              <Text style={{ color: "#A39C90", fontSize: 13 }}>
                 Discover and book amazing talent
               </Text>
             </View>
@@ -115,7 +115,7 @@ export default function ClientBrowseArtistsScreen() {
             {/* My Artists (previously booked) */}
             {connectedIds.length > 0 && (
               <View style={{ marginBottom: 20 }}>
-                <Text style={{ color: "#A3A3A3", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, paddingHorizontal: 16, marginBottom: 12 }}>
+                <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, paddingHorizontal: 16, marginBottom: 12 }}>
                   My Artists
                 </Text>
                 <ScrollView
@@ -133,18 +133,18 @@ export default function ClientBrowseArtistsScreen() {
 
             {/* Search */}
             <View style={{ paddingHorizontal: 16, marginBottom: 12 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: "#1A1A1A", borderRadius: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: "#2E2E2E" }}>
+              <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: "#1C1A18", borderRadius: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: "#34302B" }}>
                 <Text style={{ marginRight: 8 }}>🔍</Text>
                 <TextInput
                   placeholder="Search artists or cities..."
-                  placeholderTextColor="#525252"
+                  placeholderTextColor="#8A8378"
                   value={searchQuery}
                   onChangeText={setSearchQuery}
-                  style={{ flex: 1, color: "#FAFAFA", fontSize: 15, paddingVertical: 12 }}
+                  style={{ flex: 1, color: "#EDE6DA", fontSize: 15, paddingVertical: 12 }}
                 />
                 {searchQuery.length > 0 && (
                   <TouchableOpacity onPress={() => setSearchQuery("")}>
-                    <Text style={{ color: "#525252", fontSize: 18, paddingLeft: 8 }}>×</Text>
+                    <Text style={{ color: "#8A8378", fontSize: 18, paddingLeft: 8 }}>×</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -168,11 +168,11 @@ export default function ClientBrowseArtistsScreen() {
                       paddingVertical: 7,
                       borderRadius: 20,
                       borderWidth: 1.5,
-                      borderColor: isSelected ? "#9333ea" : "#2E2E2E",
-                      backgroundColor: isSelected ? "#2e1065" : "transparent",
+                      borderColor: isSelected ? "#E8553F" : "#34302B",
+                      backgroundColor: isSelected ? "#3A1D17" : "transparent",
                     }}
                   >
-                    <Text style={{ color: isSelected ? "#c084fc" : "#A3A3A3", fontSize: 13, fontWeight: "600" }}>
+                    <Text style={{ color: isSelected ? "#F2A595" : "#A39C90", fontSize: 13, fontWeight: "600" }}>
                       {opt.label}
                     </Text>
                   </TouchableOpacity>
@@ -181,7 +181,7 @@ export default function ClientBrowseArtistsScreen() {
             </ScrollView>
 
             {/* Results label */}
-            <Text style={{ color: "#A3A3A3", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, paddingHorizontal: 16, marginBottom: 12 }}>
+            <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, paddingHorizontal: 16, marginBottom: 12 }}>
               {selectedStyle ? `${TATTOO_STYLE_LABELS[selectedStyle]} Artists` : "All Artists"}{" "}
               {filtered ? `· ${filtered.length}` : ""}
             </Text>

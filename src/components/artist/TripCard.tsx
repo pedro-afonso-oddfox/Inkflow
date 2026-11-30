@@ -28,15 +28,15 @@ export function TripCard({ trip, onPress, availableSlotsCount = 0 }: TripCardPro
   const content = (
     <View
       style={{
-        backgroundColor: "#1A1A1A",
+        backgroundColor: "#1C1A18",
         borderRadius: 16,
         borderWidth: 1,
-        borderColor: "#2E2E2E",
+        borderColor: "#34302B",
         overflow: "hidden",
       }}
     >
       {/* Banner */}
-      <View style={{ height: 100, backgroundColor: "#252525" }}>
+      <View style={{ height: 100, backgroundColor: "#26231F" }}>
         {trip.bannerImageUrl ? (
           <Image
             source={{ uri: trip.bannerImageUrl }}
@@ -53,22 +53,22 @@ export function TripCard({ trip, onPress, availableSlotsCount = 0 }: TripCardPro
       {/* Content */}
       <View style={{ padding: 14 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
-          <Text style={{ color: "#FAFAFA", fontSize: 16, fontWeight: "700", flex: 1, marginRight: 8 }} numberOfLines={1}>
+          <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700", flex: 1, marginRight: 8 }} numberOfLines={1}>
             {trip.title}
           </Text>
           <Badge label={status.label} variant={status.variant} size="sm" dot />
         </View>
 
-        <Text style={{ color: "#A3A3A3", fontSize: 13, marginBottom: 6 }}>
+        <Text style={{ color: "#A39C90", fontSize: 13, marginBottom: 6 }}>
           📍 {trip.destinationCity}, {trip.destinationCountry}
         </Text>
 
-        <Text style={{ color: "#525252", fontSize: 12 }}>
+        <Text style={{ color: "#8A8378", fontSize: 12 }}>
           {format(trip.startDate, "MMM d")} – {format(trip.endDate, "MMM d, yyyy")}
         </Text>
 
         {trip.studioName && (
-          <Text style={{ color: "#525252", fontSize: 12, marginTop: 2 }}>
+          <Text style={{ color: "#8A8378", fontSize: 12, marginTop: 2 }}>
             🏢 {trip.studioName}
           </Text>
         )}

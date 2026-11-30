@@ -65,13 +65,13 @@ const PortfolioThumb = memo(function PortfolioThumb({
     <View style={{ width: THUMB_SIZE, height: THUMB_SIZE, padding: 1 }}>
       {/* Skeleton shown until image fires onLoad */}
       {!loaded && (
-        <View style={{ position: "absolute", inset: 1, backgroundColor: "#252525" }}>
+        <View style={{ position: "absolute", inset: 1, backgroundColor: "#26231F" }}>
           <Skeleton width="100%" height={THUMB_SIZE - 2} borderRadius={0} />
         </View>
       )}
       <Image
         source={{ uri }}
-        style={{ width: "100%", height: "100%", backgroundColor: "#252525" }}
+        style={{ width: "100%", height: "100%", backgroundColor: "#26231F" }}
         resizeMode="cover"
         onLoad={() => setLoaded(true)}
       />
@@ -82,7 +82,7 @@ const PortfolioThumb = memo(function PortfolioThumb({
       )}
       {likeCount > 0 && (
         <View style={{ position: "absolute", bottom: 5, right: 5, backgroundColor: "rgba(0,0,0,0.6)", borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 }}>
-          <Text style={{ color: "#FAFAFA", fontSize: 10 }}>❤️ {likeCount}</Text>
+          <Text style={{ color: "#EDE6DA", fontSize: 10 }}>❤️ {likeCount}</Text>
         </View>
       )}
     </View>
@@ -127,7 +127,7 @@ export default function ArtistProfileScreen() {
 
   if (artistLoading || !artist) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
         <View style={{ padding: 16 }}>
           <Skeleton height={220} borderRadius={0} style={{ marginBottom: 16 }} />
           <Skeleton height={24} width="60%" style={{ marginBottom: 8 }} />
@@ -149,7 +149,7 @@ export default function ArtistProfileScreen() {
   ];
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }} edges={["top"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["top"]}>
       <ScrollView>
         {/* Back button */}
         <TouchableOpacity
@@ -164,11 +164,11 @@ export default function ArtistProfileScreen() {
             padding: 8,
           }}
         >
-          <Text style={{ color: "#FAFAFA", fontSize: 16 }}>←</Text>
+          <Text style={{ color: "#EDE6DA", fontSize: 16 }}>←</Text>
         </TouchableOpacity>
 
         {/* Cover image / hero */}
-        <View style={{ height: 220, backgroundColor: "#1A1A1A" }}>
+        <View style={{ height: 220, backgroundColor: "#1C1A18" }}>
           {(artist.coverImageUrl || artist.portfolioImageUrls[0]) ? (
             <Image
               source={{ uri: artist.coverImageUrl ?? artist.portfolioImageUrls[0] }}
@@ -191,12 +191,12 @@ export default function ArtistProfileScreen() {
             </View>
             <View style={{ flex: 1, paddingTop: 8 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <Text style={{ color: "#FAFAFA", fontSize: 20, fontWeight: "800" }}>
+                <Text style={{ color: "#EDE6DA", fontSize: 20, fontWeight: "800" }}>
                   {artist.displayName}
                 </Text>
                 {artist.isVerified && <Text>✅</Text>}
               </View>
-              <Text style={{ color: "#A3A3A3", fontSize: 13 }}>
+              <Text style={{ color: "#A39C90", fontSize: 13 }}>
                 📍 {artist.baseCity}, {artist.baseCountry}
               </Text>
               {/* Rating */}
@@ -206,15 +206,15 @@ export default function ArtistProfileScreen() {
                   <Text style={{ color: "#f59e0b", fontSize: 13, fontWeight: "700" }}>
                     {avgRating.toFixed(1)}
                   </Text>
-                  <Text style={{ color: "#525252", fontSize: 12 }}>
+                  <Text style={{ color: "#8A8378", fontSize: 12 }}>
                     ({reviewCount} {reviewCount === 1 ? "review" : "reviews"})
                   </Text>
                 </View>
               )}
               {/* Level badge */}
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 }}>
-                <View style={{ backgroundColor: "#2e1065", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-                  <Text style={{ color: "#c084fc", fontSize: 12, fontWeight: "700" }}>
+                <View style={{ backgroundColor: "#3A1D17", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
+                  <Text style={{ color: "#F2A595", fontSize: 12, fontWeight: "700" }}>
                     Lv.{artist.gamification.level} · {levelTitle}
                   </Text>
                 </View>
@@ -227,7 +227,7 @@ export default function ArtistProfileScreen() {
 
           {/* Bio */}
           {artist.bio ? (
-            <Text style={{ color: "#A3A3A3", fontSize: 14, lineHeight: 22, marginBottom: 16 }}>
+            <Text style={{ color: "#A39C90", fontSize: 14, lineHeight: 22, marginBottom: 16 }}>
               {artist.bio}
             </Text>
           ) : null}
@@ -241,7 +241,7 @@ export default function ArtistProfileScreen() {
 
           {/* Price range */}
           {artist.priceRangeMin > 0 && (
-            <Text style={{ color: "#A3A3A3", fontSize: 13, marginBottom: 16 }}>
+            <Text style={{ color: "#A39C90", fontSize: 13, marginBottom: 16 }}>
               💰 From {formatMoney(artist.priceRangeMin, artist.currency)}
             </Text>
           )}
@@ -271,11 +271,11 @@ export default function ArtistProfileScreen() {
                 style={{
                   flex: 1, borderRadius: 12, paddingVertical: 14,
                   alignItems: "center", justifyContent: "center",
-                  borderWidth: 1.5, borderColor: "#9333ea",
+                  borderWidth: 1.5, borderColor: "#E8553F",
                   opacity: messaging ? 0.5 : 1,
                 }}
               >
-                <Text style={{ color: "#9333ea", fontSize: 15, fontWeight: "700" }}>
+                <Text style={{ color: "#F07A66", fontSize: 15, fontWeight: "700" }}>
                   {messaging ? "…" : "Message"}
                 </Text>
               </TouchableOpacity>
@@ -303,10 +303,10 @@ export default function ArtistProfileScreen() {
         <View
           style={{
             flexDirection: "row",
-            backgroundColor: "#1A1A1A",
+            backgroundColor: "#1C1A18",
             borderTopWidth: 1,
             borderBottomWidth: 1,
-            borderColor: "#2E2E2E",
+            borderColor: "#34302B",
           }}
         >
           {[
@@ -322,13 +322,13 @@ export default function ArtistProfileScreen() {
                 alignItems: "center",
                 paddingVertical: 14,
                 borderLeftWidth: i > 0 ? 1 : 0,
-                borderColor: "#2E2E2E",
+                borderColor: "#34302B",
               }}
             >
-              <Text style={{ color: "#FAFAFA", fontSize: 16, fontWeight: "800" }}>
+              <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "800" }}>
                 {stat.value}
               </Text>
-              <Text style={{ color: "#A3A3A3", fontSize: 11 }}>{stat.label}</Text>
+              <Text style={{ color: "#A39C90", fontSize: 11 }}>{stat.label}</Text>
             </View>
           ))}
         </View>
@@ -337,7 +337,7 @@ export default function ArtistProfileScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={{ borderBottomWidth: 1, borderColor: "#2E2E2E", flexGrow: 0 }}
+          style={{ borderBottomWidth: 1, borderColor: "#34302B", flexGrow: 0 }}
           contentContainerStyle={{ flexDirection: "row", alignItems: "center" }}
         >
           {TABS.map((tab) => (
@@ -350,12 +350,12 @@ export default function ArtistProfileScreen() {
                 paddingHorizontal: 16,
                 alignItems: "center",
                 borderBottomWidth: 2,
-                borderBottomColor: activeTab === tab.key ? "#9333ea" : "transparent",
+                borderBottomColor: activeTab === tab.key ? "#E8553F" : "transparent",
               }}
             >
               <Text
                 style={{
-                  color: activeTab === tab.key ? "#9333ea" : "#A3A3A3",
+                  color: activeTab === tab.key ? "#F07A66" : "#A39C90",
                   fontSize: 13,
                   fontWeight: "600",
                 }}
@@ -373,7 +373,7 @@ export default function ArtistProfileScreen() {
             portfolio?.length === 0 ? (
               <View style={{ padding: 40, alignItems: "center" }}>
                 <Text style={{ fontSize: 36, marginBottom: 8 }}>🎨</Text>
-                <Text style={{ color: "#A3A3A3", textAlign: "center" }}>No portfolio posts yet</Text>
+                <Text style={{ color: "#A39C90", textAlign: "center" }}>No portfolio posts yet</Text>
               </View>
             ) : (
               <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
@@ -396,7 +396,7 @@ export default function ArtistProfileScreen() {
               {slots?.length === 0 ? (
                 <View style={{ alignItems: "center", paddingVertical: 40 }}>
                   <Text style={{ fontSize: 36, marginBottom: 8 }}>📅</Text>
-                  <Text style={{ color: "#A3A3A3", textAlign: "center" }}>No available slots right now</Text>
+                  <Text style={{ color: "#A39C90", textAlign: "center" }}>No available slots right now</Text>
                 </View>
               ) : (
                 slots?.map((slot) => (
@@ -421,7 +421,7 @@ export default function ArtistProfileScreen() {
               {trips?.length === 0 ? (
                 <View style={{ alignItems: "center", paddingVertical: 40 }}>
                   <Text style={{ fontSize: 36, marginBottom: 8 }}>✈️</Text>
-                  <Text style={{ color: "#A3A3A3", textAlign: "center" }}>No upcoming trips</Text>
+                  <Text style={{ color: "#A39C90", textAlign: "center" }}>No upcoming trips</Text>
                 </View>
               ) : (
                 trips?.map((trip) => <TripCard key={trip.id} trip={trip} />)
@@ -435,19 +435,19 @@ export default function ArtistProfileScreen() {
               {/* Average rating summary */}
               {avgRating !== null && reviewCount > 0 && (
                 <View style={{
-                  backgroundColor: "#1A1A1A",
+                  backgroundColor: "#1C1A18",
                   borderRadius: 14,
                   padding: 16,
                   alignItems: "center",
                   marginBottom: 16,
                   borderWidth: 1,
-                  borderColor: "#2E2E2E",
+                  borderColor: "#34302B",
                 }}>
                   <Text style={{ color: "#f59e0b", fontSize: 48, fontWeight: "800" }}>
                     {avgRating.toFixed(1)}
                   </Text>
                   <StarRating rating={Math.round(avgRating)} />
-                  <Text style={{ color: "#A3A3A3", fontSize: 13, marginTop: 6 }}>
+                  <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 6 }}>
                     Based on {reviewCount} {reviewCount === 1 ? "review" : "reviews"}
                   </Text>
                 </View>
@@ -457,8 +457,8 @@ export default function ArtistProfileScreen() {
               {reviews?.length === 0 ? (
                 <View style={{ alignItems: "center", paddingVertical: 40 }}>
                   <Text style={{ fontSize: 36, marginBottom: 8 }}>⭐</Text>
-                  <Text style={{ color: "#A3A3A3", textAlign: "center" }}>No reviews yet</Text>
-                  <Text style={{ color: "#525252", fontSize: 12, marginTop: 4, textAlign: "center" }}>
+                  <Text style={{ color: "#A39C90", textAlign: "center" }}>No reviews yet</Text>
+                  <Text style={{ color: "#8A8378", fontSize: 12, marginTop: 4, textAlign: "center" }}>
                     Reviews appear after completed appointments
                   </Text>
                 </View>
@@ -467,33 +467,33 @@ export default function ArtistProfileScreen() {
                   <View
                     key={review.id}
                     style={{
-                      backgroundColor: "#1A1A1A",
+                      backgroundColor: "#1C1A18",
                       borderRadius: 14,
                       padding: 16,
                       marginBottom: 12,
                       borderWidth: 1,
-                      borderColor: "#2E2E2E",
+                      borderColor: "#34302B",
                     }}
                   >
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 10 }}>
                       <Avatar uri={review.clientAvatarUrl} name={review.clientName} size="sm" />
                       <View style={{ flex: 1 }}>
-                        <Text style={{ color: "#FAFAFA", fontSize: 14, fontWeight: "700" }}>
+                        <Text style={{ color: "#EDE6DA", fontSize: 14, fontWeight: "700" }}>
                           {review.clientName}
                         </Text>
-                        <Text style={{ color: "#525252", fontSize: 11 }}>
+                        <Text style={{ color: "#8A8378", fontSize: 11 }}>
                           {format(review.createdAt, "MMMM yyyy")}
                         </Text>
                       </View>
                       <StarRating rating={review.rating} />
                     </View>
                     {review.comment ? (
-                      <Text style={{ color: "#A3A3A3", fontSize: 13, lineHeight: 20 }}>
+                      <Text style={{ color: "#A39C90", fontSize: 13, lineHeight: 20 }}>
                         {review.comment}
                       </Text>
                     ) : null}
                     {review.bodyPlacement && (
-                      <Text style={{ color: "#525252", fontSize: 12, marginTop: 6 }}>
+                      <Text style={{ color: "#8A8378", fontSize: 12, marginTop: 6 }}>
                         📍 {review.bodyPlacement}
                       </Text>
                     )}

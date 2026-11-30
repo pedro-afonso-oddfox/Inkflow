@@ -124,7 +124,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
       {/* ── Role selector modal (shown when user has both artist + client) ── */}
       <Modal
         visible={availableRoles.length > 1}
@@ -146,7 +146,7 @@ export default function LoginScreen() {
         >
           <View
             style={{
-              backgroundColor: "#1A1A1A",
+              backgroundColor: "#1C1A18",
               borderRadius: 16,
               padding: 24,
               width: "100%",
@@ -155,7 +155,7 @@ export default function LoginScreen() {
           >
             <Text
               style={{
-                color: "#FAFAFA",
+                color: "#EDE6DA",
                 fontSize: 20,
                 fontWeight: "700",
                 marginBottom: 4,
@@ -166,7 +166,7 @@ export default function LoginScreen() {
             </Text>
             <Text
               style={{
-                color: "#A3A3A3",
+                color: "#A39C90",
                 fontSize: 14,
                 textAlign: "center",
                 marginBottom: 8,
@@ -210,12 +210,12 @@ export default function LoginScreen() {
             onPress={() => router.back()}
             style={{ marginBottom: 32 }}
           >
-            <Text style={{ color: "#9333ea", fontSize: 16 }}>← Back</Text>
+            <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
           </TouchableOpacity>
 
           <Text
             style={{
-              color: "#FAFAFA",
+              color: "#EDE6DA",
               fontSize: 32,
               fontWeight: "800",
               marginBottom: 8,
@@ -224,7 +224,7 @@ export default function LoginScreen() {
             Welcome back
           </Text>
           <Text
-            style={{ color: "#A3A3A3", fontSize: 16, marginBottom: 40 }}
+            style={{ color: "#A39C90", fontSize: 16, marginBottom: 40 }}
           >
             Sign in to your InkFlow account
           </Text>
@@ -269,7 +269,7 @@ export default function LoginScreen() {
             onPress={() => router.push("/(auth)/forgot-password")}
             style={{ alignSelf: "flex-end", marginTop: -8, marginBottom: 32 }}
           >
-            <Text style={{ color: "#9333ea", fontSize: 14 }}>
+            <Text style={{ color: "#F07A66", fontSize: 14 }}>
               Forgot password?
             </Text>
           </TouchableOpacity>
@@ -291,14 +291,14 @@ export default function LoginScreen() {
               marginTop: 32,
             }}
           >
-            <Text style={{ color: "#A3A3A3", fontSize: 14 }}>
+            <Text style={{ color: "#A39C90", fontSize: 14 }}>
               Don't have an account?{" "}
             </Text>
             <TouchableOpacity
               onPress={() => router.push(registerHref as any)}
             >
               <Text
-                style={{ color: "#9333ea", fontSize: 14, fontWeight: "600" }}
+                style={{ color: "#F07A66", fontSize: 14, fontWeight: "600" }}
               >
                 Sign up
               </Text>
