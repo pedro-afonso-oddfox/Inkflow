@@ -63,6 +63,17 @@ service firebase.storage {
       allow delete: if isSignedIn() && isOwner(artistId);
     }
 
+    // ─── Healing diary photos ─────────────────────────────────────────────────
+    // Path: healing/{clientId}/{appointmentId}/{fileName}
+    // The client uploads; the client and the appointment's artist can view.
+
+    match /healing/{clientId}/{appointmentId}/{fileName} {
+      allow read: if isSignedIn() && (isOwner(clientId) ||
+        firestore.get(/databases/(default)/documents/healingJournals/$(appointmentId)).data.artistId == request.auth.uid);
+      allow write: if isSignedIn() && isOwner(clientId) && isValidImage();
+      allow delete: if isSignedIn() && isOwner(clientId);
+    }
+
     // ─── Trip banners ─────────────────────────────────────────────────────────
     // Path: trips/{artistId}/{tripId}/banner
     // artistId is in the path so ownership can be enforced without a Firestore lookup.

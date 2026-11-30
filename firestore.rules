@@ -210,6 +210,43 @@ service cloud.firestore {
       }
     }
 
+    // ─── Healing Diary ───────────────────────────────────────────────────────
+    // healingJournals/{appointmentId}: created by the client of a COMPLETED
+    // appointment. The artist may read it and write only their note; only the
+    // client adds photos and sets portfolio consent.
+
+    match /healingJournals/{appointmentId} {
+      function appt() {
+        return get(/databases/$(database)/documents/appointments/$(appointmentId)).data;
+      }
+
+      allow read: if isSignedIn() &&
+                     (isOwner(resource.data.clientId) || isOwner(resource.data.artistId));
+      allow create: if isSignedIn() &&
+                       appt().clientId == request.auth.uid &&
+                       appt().status == 'completed' &&
+                       request.resource.data.clientId == request.auth.uid &&
+                       request.resource.data.artistId == appt().artistId &&
+                       request.resource.data.appointmentId == appointmentId;
+      allow update: if (isOwner(resource.data.clientId) &&
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['portfolioConsent', 'portfolioConsentAt'])) ||
+                       (isOwner(resource.data.artistId) &&
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['artistNote', 'artistNoteAt']) &&
+                        (request.resource.data.artistNote == null || request.resource.data.artistNote.size() <= 500));
+      allow delete: if false;
+
+      match /entries/{day} {
+        function journal() {
+          return get(/databases/$(database)/documents/healingJournals/$(appointmentId)).data;
+        }
+        allow read: if isSignedIn() &&
+                       (isOwner(journal().clientId) || isOwner(journal().artistId));
+        allow create, update: if isSignedIn() && isOwner(journal().clientId) &&
+                                 request.resource.data.photoUrl is string;
+        allow delete: if false;
+      }
+    }
+
     // ─── Reviews ─────────────────────────────────────────────────────────────
     // Only the verified client of a COMPLETED appointment may create a review.
     // Reviews are immutable once written — no update or delete.
