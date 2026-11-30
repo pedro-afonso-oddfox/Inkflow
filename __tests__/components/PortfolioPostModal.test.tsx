@@ -150,7 +150,7 @@ describe("PortfolioPostModal", () => {
     const { getByTestId } = render(
       <PortfolioPostModal post={IMAGE_POST} visible={true} onClose={jest.fn()} />
     );
-    expect(getByTestId("portfolio-like-count").props.children).toContain(5);
+    expect(getByTestId("portfolio-like-count").props.children).toContain("5");
   });
 
   it("shows singular 'like' label for count of 1", () => {

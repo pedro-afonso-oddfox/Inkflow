@@ -20,38 +20,41 @@ import {
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Input, Badge, Checkbox } from "@components/ui";
 import { registerArtist } from "@services/firebase/auth";
 import { useAuthStore } from "@stores/authStore";
 import { TattooStyle, UserRole } from "@/types/models";
-import { TATTOO_STYLE_LABELS } from "@utils/constants";
 import { openLegal } from "@utils/legal";
 
 // ─── Validation Schema ─────────────────────────────────────────────────────────
 
-const registerSchema = z
-  .object({
-    displayName: z.string().min(2, "Name must be at least 2 characters"),
-    email: z.string().email("Please enter a valid email"),
-    password: z.string().min(8, "Password must be at least 8 characters"),
-    confirmPassword: z.string(),
-    baseCity: z.string().min(2, "Please enter your city"),
-    baseCountry: z.string().min(2, "Please enter your country"),
-    // InkFlow is 18+ (tattoo services). Stored as ageConfirmedAt on the profile.
-    ageConfirmed: z.boolean().refine((v) => v, "You must be 18 or older to use InkFlow"),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
-    path: ["confirmPassword"],
-  });
+const makeRegisterSchema = (t: TFunction) =>
+  z
+    .object({
+      displayName: z.string().min(2, t("signup.nameMin")),
+      email: z.string().email(t("signup.invalidEmail")),
+      password: z.string().min(8, t("signup.passwordMin")),
+      confirmPassword: z.string(),
+      baseCity: z.string().min(2, t("signup.cityRequired")),
+      baseCountry: z.string().min(2, t("signup.countryRequired")),
+      // Inkflow is 18+ (tattoo services). Stored as ageConfirmedAt on the profile.
+      ageConfirmed: z.boolean().refine((v) => v, t("signup.ageRequired")),
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+      message: t("signup.passwordMismatch"),
+      path: ["confirmPassword"],
+    });
 
-type RegisterFormData = z.infer<typeof registerSchema>;
+type RegisterFormData = z.infer<ReturnType<typeof makeRegisterSchema>>;
 
 const ALL_STYLES = Object.values(TattooStyle);
 
 export default function RegisterArtistScreen() {
+  const { t } = useTranslation();
   const [step, setStep] = useState(1);
   const [selectedStyles, setSelectedStyles] = useState<TattooStyle[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -63,7 +66,7 @@ export default function RegisterArtistScreen() {
     trigger,
     formState: { errors },
   } = useForm<RegisterFormData>({
-    resolver: zodResolver(registerSchema),
+    resolver: zodResolver(makeRegisterSchema(t)),
     shouldUnregister: false, // Keep field values even when Controller unmounts (for multi-step forms)
     defaultValues: {
       displayName: "",
@@ -113,20 +116,20 @@ export default function RegisterArtistScreen() {
       setUser({ ...profile, styles: selectedStyles });
       router.replace("/(artist)/dashboard");
     } catch (error: any) {
-      const errorMsg = error.message ?? error.code ?? "Unknown error";
+      const errorMsg = error.message ?? error.code ?? t("signup.unknownError");
       const message =
         error.code === "app/role-already-exists"
           ? error.message
           : error.code === "auth/weak-password"
-            ? "Password is too weak. Use at least 8 characters."
+            ? t("signup.weakPassword")
             : error.code === "auth/network-request-failed"
-              ? "Network error. Check your connection and try again."
+              ? t("signup.networkError")
               : error.code === "auth/invalid-email"
-                ? "Invalid email address."
+                ? t("signup.invalidEmailError")
                 : error.code === "auth/email-already-in-use"
-                  ? "Email already in use."
-                  : `Registration failed: ${errorMsg}`;
-      Alert.alert("Registration Error", message);
+                  ? t("signup.emailInUse")
+                  : t("signup.failedWithReason", { reason: errorMsg });
+      Alert.alert(t("signup.errorTitle"), message);
     } finally {
       setIsLoading(false);
     }
@@ -148,7 +151,7 @@ export default function RegisterArtistScreen() {
             onPress={() => (step === 1 ? router.back() : setStep(1))}
             style={{ marginBottom: 32 }}
           >
-            <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
+            <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
           </TouchableOpacity>
 
           {/* Step indicator */}
@@ -180,8 +183,8 @@ export default function RegisterArtistScreen() {
                 name="displayName"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label="Artist Name / Studio Name"
-                    placeholder="e.g. Ink by Mario"
+                    label={t("signup.artist.nameLabel")}
+                    placeholder={t("signup.artist.namePlaceholder")}
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
@@ -195,7 +198,7 @@ export default function RegisterArtistScreen() {
                 name="email"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label="Email"
+                    label={t("auth.email")}
                     placeholder="you@studio.com"
                     keyboardType="email-address"
                     autoCapitalize="none"
@@ -212,8 +215,8 @@ export default function RegisterArtistScreen() {
                 name="password"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label="Password"
-                    placeholder="At least 8 characters"
+                    label={t("auth.password")}
+                    placeholder={t("signup.passwordPlaceholder")}
                     isPassword
                     value={value}
                     onChangeText={onChange}
@@ -228,8 +231,8 @@ export default function RegisterArtistScreen() {
                 name="confirmPassword"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label="Confirm Password"
-                    placeholder="Repeat your password"
+                    label={t("signup.confirmPassword")}
+                    placeholder={t("signup.confirmPasswordPlaceholder")}
                     isPassword
                     value={value}
                     onChangeText={onChange}
@@ -251,12 +254,12 @@ export default function RegisterArtistScreen() {
                   marginBottom: 8,
                 }}
               >
-                Create your artist profile
+                {t("signup.artist.title")}
               </Text>
               <Text
                 style={{ color: "#A39C90", fontSize: 16, marginBottom: 32 }}
               >
-                Step 1 of 2 — Your account details
+                {t("signup.artist.step1")}
               </Text>
 
               <Controller
@@ -265,8 +268,8 @@ export default function RegisterArtistScreen() {
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
                     testID="reg-display-name"
-                    label="Artist Name / Studio Name"
-                    placeholder="e.g. Ink by Mario"
+                    label={t("signup.artist.nameLabel")}
+                    placeholder={t("signup.artist.namePlaceholder")}
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
@@ -281,7 +284,7 @@ export default function RegisterArtistScreen() {
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
                     testID="reg-email"
-                    label="Email"
+                    label={t("auth.email")}
                     placeholder="you@studio.com"
                     keyboardType="email-address"
                     autoCapitalize="none"
@@ -299,8 +302,8 @@ export default function RegisterArtistScreen() {
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
                     testID="reg-password"
-                    label="Password"
-                    placeholder="At least 8 characters"
+                    label={t("auth.password")}
+                    placeholder={t("signup.passwordPlaceholder")}
                     isPassword
                     value={value}
                     onChangeText={onChange}
@@ -316,8 +319,8 @@ export default function RegisterArtistScreen() {
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
                     testID="reg-confirm-password"
-                    label="Confirm Password"
-                    placeholder="Repeat your password"
+                    label={t("signup.confirmPassword")}
+                    placeholder={t("signup.confirmPasswordPlaceholder")}
                     isPassword
                     value={value}
                     onChangeText={onChange}
@@ -335,7 +338,7 @@ export default function RegisterArtistScreen() {
                 style={{ marginTop: 8 }}
                 testID="reg-continue"
               >
-                Continue
+                {t("signup.continue")}
               </Button>
             </>
           ) : (
@@ -348,12 +351,12 @@ export default function RegisterArtistScreen() {
                   marginBottom: 8,
                 }}
               >
-                Tell us about your work
+                {t("signup.artist.workTitle")}
               </Text>
               <Text
                 style={{ color: "#A39C90", fontSize: 16, marginBottom: 32 }}
               >
-                Step 2 of 2 — Location & styles
+                {t("signup.artist.step2")}
               </Text>
 
               <Controller
@@ -362,8 +365,8 @@ export default function RegisterArtistScreen() {
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
                     testID="reg-city"
-                    label="Your City"
-                    placeholder="e.g. São Paulo"
+                    label={t("signup.artist.cityLabel")}
+                    placeholder={t("signup.artist.cityPlaceholder")}
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
@@ -378,8 +381,8 @@ export default function RegisterArtistScreen() {
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
                     testID="reg-country"
-                    label="Your Country"
-                    placeholder="e.g. Brazil"
+                    label={t("signup.artist.countryLabel")}
+                    placeholder={t("signup.artist.countryPlaceholder")}
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
@@ -399,7 +402,7 @@ export default function RegisterArtistScreen() {
                   letterSpacing: 0.5,
                 }}
               >
-                Your Tattoo Styles (select all that apply)
+                {t("signup.artist.stylesLabel")}
               </Text>
               <View
                 style={{
@@ -431,7 +434,7 @@ export default function RegisterArtistScreen() {
                           fontWeight: "600",
                         }}
                       >
-                        {TATTOO_STYLE_LABELS[style]}
+                        {t(`styleNames.${style}`)}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -445,7 +448,7 @@ export default function RegisterArtistScreen() {
                   render={({ field: { onChange, value } }) => (
                     <Checkbox
                       testID="reg-age-confirm"
-                      label="I confirm I am 18 or older"
+                      label={t("signup.ageConfirm")}
                       checked={!!value}
                       onChange={onChange}
                       error={errors.ageConfirmed?.message}
@@ -467,19 +470,19 @@ export default function RegisterArtistScreen() {
                 }}
               >
                 <Text style={{ color: "#EDE6DA", fontSize: 17, fontWeight: "700", textAlign: "center" }}>
-                  Create Artist Profile 🎉
+                  {t("signup.artist.submit")} 🎉
                 </Text>
               </TouchableOpacity>
 
               {/* Terms note */}
               <Text style={{ color: "#8A8378", fontSize: 12, textAlign: "center", marginTop: 16, lineHeight: 18 }}>
-                By creating an account you agree to our{" "}
+                {t("signup.termsPrefix")}{" "}
                 <Text testID="terms-link" style={{ color: "#A39C90", textDecorationLine: "underline" }} onPress={() => openLegal("terms")}>
-                  Terms of Service
+                  {t("signup.termsLink")}
                 </Text>{" "}
-                and{" "}
+                {t("signup.termsAnd")}{" "}
                 <Text testID="privacy-link" style={{ color: "#A39C90", textDecorationLine: "underline" }} onPress={() => openLegal("privacy")}>
-                  Privacy Policy
+                  {t("signup.privacyLink")}
                 </Text>
                 .
               </Text>
@@ -495,13 +498,13 @@ export default function RegisterArtistScreen() {
             }}
           >
             <Text style={{ color: "#A39C90", fontSize: 14 }}>
-              Already have an account?{" "}
+              {t("auth.alreadyHaveAccount")}{" "}
             </Text>
             <TouchableOpacity onPress={() => router.replace("/(auth)/login")}>
               <Text
                 style={{ color: "#F07A66", fontSize: 14, fontWeight: "600" }}
               >
-                Sign in
+                {t("signup.signIn")}
               </Text>
             </TouchableOpacity>
           </View>

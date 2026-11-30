@@ -21,6 +21,7 @@ import {
   View,
   TouchableOpacityProps,
 } from "react-native";
+import { useTranslation } from "react-i18next";
 import { colors, spacing, radii, typography } from "@theme";
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
@@ -55,6 +56,7 @@ export function Button({
   accessibilityHint,
   ...props
 }: ButtonProps) {
+  const { t } = useTranslation();
   const isDisabled = disabled || isLoading;
 
   // ─── Style maps ──────────────────────────────────────────────────────────────
@@ -129,7 +131,7 @@ export function Button({
         <ActivityIndicator
           color={variant === "secondary" || variant === "ghost" ? colors.accent : colors.onPrimary}
           size="small"
-          accessibilityLabel="Loading"
+          accessibilityLabel={t("ui.loading")}
         />
       ) : (
         <>

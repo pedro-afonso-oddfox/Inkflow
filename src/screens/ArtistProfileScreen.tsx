@@ -37,7 +37,9 @@ import {
 } from "@services/firebase/firestore";
 import { queryKeys } from "@config/queryClient";
 import { SlotStatus } from "@/types/models";
-import { TATTOO_STYLE_LABELS, LEVEL_TITLES } from "@utils/constants";
+import { LEVEL_TITLES } from "@utils/constants";
+import { useTranslation } from "react-i18next";
+import { dateLocale } from "@utils/dateLocale";
 import { useAuthStore, selectClientProfile } from "@stores/authStore";
 import { format } from "date-fns";
 import { PortfolioPost } from "@/types/models";
@@ -100,6 +102,7 @@ function StarRating({ rating }: { rating: number }) {
 }
 
 export default function ArtistProfileScreen() {
+  const { t } = useTranslation();
   const { artistId } = useLocalSearchParams<{ artistId: string }>();
   const { isAuthenticated } = useAuthStore();
   const client = useAuthStore(selectClientProfile);
@@ -137,15 +140,17 @@ export default function ArtistProfileScreen() {
     );
   }
 
-  const levelTitle = LEVEL_TITLES[artist.gamification.level] ?? "Artist";
+  const levelTitle = t(`artistProfile.levels.${artist.gamification.level}`, {
+    defaultValue: LEVEL_TITLES[artist.gamification.level] ?? t("artistProfile.artistFallback"),
+  });
   const reviewCount = artist.stats.reviewCount ?? 0;
   const avgRating = artist.stats.averageRating;
 
   const TABS: { key: TabKey; label: string; count: number }[] = [
-    { key: "portfolio", label: "Portfolio", count: portfolio?.length ?? 0 },
-    { key: "slots", label: "Slots", count: slots?.length ?? 0 },
-    { key: "trips", label: "Trips", count: trips?.length ?? 0 },
-    { key: "reviews", label: "Reviews", count: reviewCount },
+    { key: "portfolio", label: t("artistProfile.tabs.portfolio"), count: portfolio?.length ?? 0 },
+    { key: "slots", label: t("artistProfile.tabs.slots"), count: slots?.length ?? 0 },
+    { key: "trips", label: t("artistProfile.tabs.trips"), count: trips?.length ?? 0 },
+    { key: "reviews", label: t("artistProfile.tabs.reviews"), count: reviewCount },
   ];
 
   return (
@@ -154,6 +159,7 @@ export default function ArtistProfileScreen() {
         {/* Back button */}
         <TouchableOpacity
           onPress={() => router.back()}
+          accessibilityLabel={t("common.back")}
           style={{
             position: "absolute",
             top: 16,
@@ -207,7 +213,7 @@ export default function ArtistProfileScreen() {
                     {avgRating.toFixed(1)}
                   </Text>
                   <Text style={{ color: "#8A8378", fontSize: 12 }}>
-                    ({reviewCount} {reviewCount === 1 ? "review" : "reviews"})
+                    ({t("artistProfile.reviewCount", { count: reviewCount })})
                   </Text>
                 </View>
               )}
@@ -215,11 +221,11 @@ export default function ArtistProfileScreen() {
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 }}>
                 <View style={{ backgroundColor: "#3A1D17", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
                   <Text style={{ color: "#F2A595", fontSize: 12, fontWeight: "700" }}>
-                    Lv.{artist.gamification.level} · {levelTitle}
+                    {t("artistProfile.level", { level: artist.gamification.level })} · {levelTitle}
                   </Text>
                 </View>
                 {artist.isAcceptingRequests && (
-                  <Badge label="Open for bookings" variant="success" size="sm" dot />
+                  <Badge label={t("artistProfile.openForBookings")} variant="success" size="sm" dot />
                 )}
               </View>
             </View>
@@ -235,14 +241,14 @@ export default function ArtistProfileScreen() {
           {/* Style tags */}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 16 }}>
             {artist.styles.map((style) => (
-              <Badge key={style} label={TATTOO_STYLE_LABELS[style] ?? style} variant="purple" />
+              <Badge key={style} label={t(`styleNames.${style}`, { defaultValue: style })} variant="purple" />
             ))}
           </View>
 
           {/* Price range */}
           {artist.priceRangeMin > 0 && (
             <Text style={{ color: "#A39C90", fontSize: 13, marginBottom: 16 }}>
-              💰 From {formatMoney(artist.priceRangeMin, artist.currency)}
+              💰 {t("artistProfile.priceFrom", { amount: formatMoney(artist.priceRangeMin, artist.currency) })}
             </Text>
           )}
 
@@ -276,7 +282,7 @@ export default function ArtistProfileScreen() {
                 }}
               >
                 <Text style={{ color: "#F07A66", fontSize: 15, fontWeight: "700" }}>
-                  {messaging ? "…" : "Message"}
+                  {messaging ? "…" : t("artistProfile.message")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -293,7 +299,7 @@ export default function ArtistProfileScreen() {
                   }
                 }}
               >
-                Book
+                {t("artistProfile.book")}
               </Button>
             </View>
           </View>
@@ -310,10 +316,10 @@ export default function ArtistProfileScreen() {
           }}
         >
           {[
-            { label: "Tattoos", value: artist.stats.completedAppointments },
-            { label: "Portfolio", value: portfolio?.length ?? 0 },
-            { label: "Rating ⭐", value: avgRating !== null ? avgRating.toFixed(1) : "—" },
-            { label: "Streak 🔥", value: artist.gamification.streaks.postingStreak },
+            { label: t("artistProfile.stats.tattoos"), value: artist.stats.completedAppointments },
+            { label: t("artistProfile.stats.portfolio"), value: portfolio?.length ?? 0 },
+            { label: `${t("artistProfile.stats.rating")} ⭐`, value: avgRating !== null ? avgRating.toFixed(1) : "—" },
+            { label: `${t("artistProfile.stats.streak")} 🔥`, value: artist.gamification.streaks.postingStreak },
           ].map((stat, i) => (
             <View
               key={stat.label}
@@ -373,7 +379,7 @@ export default function ArtistProfileScreen() {
             portfolio?.length === 0 ? (
               <View style={{ padding: 40, alignItems: "center" }}>
                 <Text style={{ fontSize: 36, marginBottom: 8 }}>🎨</Text>
-                <Text style={{ color: "#A39C90", textAlign: "center" }}>No portfolio posts yet</Text>
+                <Text style={{ color: "#A39C90", textAlign: "center" }}>{t("artistProfile.emptyPortfolio")}</Text>
               </View>
             ) : (
               <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
@@ -396,7 +402,7 @@ export default function ArtistProfileScreen() {
               {slots?.length === 0 ? (
                 <View style={{ alignItems: "center", paddingVertical: 40 }}>
                   <Text style={{ fontSize: 36, marginBottom: 8 }}>📅</Text>
-                  <Text style={{ color: "#A39C90", textAlign: "center" }}>No available slots right now</Text>
+                  <Text style={{ color: "#A39C90", textAlign: "center" }}>{t("artistProfile.emptySlots")}</Text>
                 </View>
               ) : (
                 slots?.map((slot) => (
@@ -421,7 +427,7 @@ export default function ArtistProfileScreen() {
               {trips?.length === 0 ? (
                 <View style={{ alignItems: "center", paddingVertical: 40 }}>
                   <Text style={{ fontSize: 36, marginBottom: 8 }}>✈️</Text>
-                  <Text style={{ color: "#A39C90", textAlign: "center" }}>No upcoming trips</Text>
+                  <Text style={{ color: "#A39C90", textAlign: "center" }}>{t("artistProfile.emptyTrips")}</Text>
                 </View>
               ) : (
                 trips?.map((trip) => <TripCard key={trip.id} trip={trip} />)
@@ -448,7 +454,7 @@ export default function ArtistProfileScreen() {
                   </Text>
                   <StarRating rating={Math.round(avgRating)} />
                   <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 6 }}>
-                    Based on {reviewCount} {reviewCount === 1 ? "review" : "reviews"}
+                    {t("artistProfile.basedOn", { count: reviewCount })}
                   </Text>
                 </View>
               )}
@@ -457,9 +463,9 @@ export default function ArtistProfileScreen() {
               {reviews?.length === 0 ? (
                 <View style={{ alignItems: "center", paddingVertical: 40 }}>
                   <Text style={{ fontSize: 36, marginBottom: 8 }}>⭐</Text>
-                  <Text style={{ color: "#A39C90", textAlign: "center" }}>No reviews yet</Text>
+                  <Text style={{ color: "#A39C90", textAlign: "center" }}>{t("artistProfile.emptyReviews")}</Text>
                   <Text style={{ color: "#8A8378", fontSize: 12, marginTop: 4, textAlign: "center" }}>
-                    Reviews appear after completed appointments
+                    {t("artistProfile.emptyReviewsSub")}
                   </Text>
                 </View>
               ) : (
@@ -482,7 +488,7 @@ export default function ArtistProfileScreen() {
                           {review.clientName}
                         </Text>
                         <Text style={{ color: "#8A8378", fontSize: 11 }}>
-                          {format(review.createdAt, "MMMM yyyy")}
+                          {format(review.createdAt, "MMMM yyyy", { locale: dateLocale() })}
                         </Text>
                       </View>
                       <StarRating rating={review.rating} />

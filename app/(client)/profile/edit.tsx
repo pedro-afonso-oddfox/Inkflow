@@ -16,21 +16,24 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Input, Button } from "@components/ui";
 import { useAuthStore, selectClientProfile } from "@stores/authStore";
 import { updateClientProfile } from "@services/firebase/firestore";
+import { useTranslation } from "react-i18next";
 
 const schema = z.object({
   displayName: z
     .string()
-    .min(2, "Name must be at least 2 characters")
-    .max(100, "Name must be under 100 characters"),
+    .min(2, "clientProfile.validation.nameMin")
+    .max(100, "clientProfile.validation.nameMax"),
   phone: z
     .string()
-    .max(20, "Phone number is too long")
+    .max(20, "clientProfile.validation.phoneMax")
     .optional(),
 });
 
+// Validation messages are i18n keys, translated where errors are shown.
 type FormData = z.infer<typeof schema>;
 
 export default function ClientEditProfileScreen() {
+  const { t } = useTranslation();
   const client = useAuthStore(selectClientProfile);
   const { setUser, user } = useAuthStore();
   const [isSaving, setIsSaving] = useState(false);
@@ -59,7 +62,7 @@ export default function ClientEditProfileScreen() {
       if (user) setUser({ ...user, ...updates } as typeof user);
       router.back();
     } catch (err: any) {
-      Alert.alert("Save failed", err.message ?? "Could not save profile.");
+      Alert.alert(t("clientProfile.saveFailedTitle"), err.message ?? t("clientProfile.saveProfileError"));
     } finally {
       setIsSaving(false);
     }
@@ -79,9 +82,9 @@ export default function ClientEditProfileScreen() {
         >
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
             <TouchableOpacity onPress={() => router.back()}>
-              <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
+              <Text style={{ color: "#F07A66", fontSize: 16 }}>{t("clientProfile.back")}</Text>
             </TouchableOpacity>
-            <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "800" }}>Edit Profile</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "800" }}>{t("clientProfile.editTitle")}</Text>
             <View style={{ width: 60 }} />
           </View>
 
@@ -91,12 +94,12 @@ export default function ClientEditProfileScreen() {
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
                 testID="edit-display-name"
-                label="Display Name"
-                placeholder="Your name"
+                label={t("clientProfile.displayName")}
+                placeholder={t("clientProfile.namePlaceholder")}
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
-                error={errors.displayName?.message}
+                error={errors.displayName?.message ? t(errors.displayName.message) : undefined}
                 maxLength={100}
               />
             )}
@@ -107,13 +110,13 @@ export default function ClientEditProfileScreen() {
             name="phone"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
-                label="Phone Number (optional)"
-                placeholder="+1 555 000 0000"
+                label={t("clientProfile.phoneOptional")}
+                placeholder={t("clientProfile.phonePlaceholder")}
                 keyboardType="phone-pad"
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
-                error={errors.phone?.message}
+                error={errors.phone?.message ? t(errors.phone.message) : undefined}
                 maxLength={20}
               />
             )}
@@ -127,7 +130,7 @@ export default function ClientEditProfileScreen() {
             onPress={handleSubmit(onSubmit)}
             style={{ marginTop: 8 }}
           >
-            Save Changes
+            {t("clientProfile.saveChanges")}
           </Button>
         </ScrollView>
       </KeyboardAvoidingView>

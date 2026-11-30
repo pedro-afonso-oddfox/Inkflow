@@ -13,7 +13,7 @@ import { View, Text, Image, TouchableOpacity, Dimensions } from "react-native";
 import { router } from "expo-router";
 import { Avatar, Badge } from "@components/ui";
 import { ArtistProfile, TattooStyle } from "@/types/models";
-import { TATTOO_STYLE_LABELS } from "@utils/constants";
+import { useTranslation } from "react-i18next";
 import { LEVEL_TITLES } from "@utils/constants";
 import { useAuthStore } from "@stores/authStore";
 
@@ -29,6 +29,7 @@ interface ArtistCardProps {
 const selectIsClient = (s: ReturnType<typeof useAuthStore.getState>) => s.isClient;
 
 function ArtistCardComponent({ artist, fullWidth = false }: ArtistCardProps) {
+  const { t } = useTranslation();
   const cardWidth = fullWidth ? SCREEN_WIDTH - 32 : CARD_WIDTH;
   const levelTitle = LEVEL_TITLES[artist.gamification.level] ?? "Artist";
   const isClient = useAuthStore(selectIsClient);
@@ -133,7 +134,7 @@ function ArtistCardComponent({ artist, fullWidth = false }: ArtistCardProps) {
             }}
           >
             <Text style={{ color: "#F2A595", fontSize: 10, fontWeight: "700" }}>
-              Lv.{artist.gamification.level}
+              {t("artistCard.level", { level: artist.gamification.level })}
             </Text>
           </View>
         </View>
@@ -145,7 +146,7 @@ function ArtistCardComponent({ artist, fullWidth = false }: ArtistCardProps) {
           {artist.styles.slice(0, fullWidth ? 4 : 2).map((style) => (
             <Badge
               key={style}
-              label={TATTOO_STYLE_LABELS[style] ?? style}
+              label={t(`styleNames.${style}`, { defaultValue: style })}
               variant="purple"
               size="sm"
             />
@@ -178,7 +179,7 @@ function ArtistCardComponent({ artist, fullWidth = false }: ArtistCardProps) {
               }}
             />
             <Text style={{ color: "#10b981", fontSize: 11, fontWeight: "600" }}>
-              Accepting bookings
+              {t("artistCard.accepting")}
             </Text>
           </View>
         )}

@@ -36,7 +36,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { hasLikedPost, likePost, unlikePost } from "@services/firebase/firestore";
 import { awardXP } from "@services/gamification";
 import { useAuthStore } from "@stores/authStore";
-import { TATTOO_STYLE_LABELS } from "@utils/constants";
+import { useTranslation } from "react-i18next";
 import { PortfolioPost } from "@/types/models";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
@@ -50,6 +50,7 @@ interface Props {
 }
 
 export function PortfolioPostModal({ post, artistId, visible, onClose }: Props) {
+  const { t } = useTranslation();
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
   const videoRef = useRef<any>(null);
@@ -147,7 +148,7 @@ export function PortfolioPostModal({ post, artistId, visible, onClose }: Props) 
               {post.mediaType === "video" && (
                 <View style={styles.videoFallbackOverlay}>
                   <Text style={styles.videoFallbackIcon}>▶️</Text>
-                  <Text style={styles.videoFallbackLabel}>Rebuild app to play videos</Text>
+                  <Text style={styles.videoFallbackLabel}>{t("artistPortfolio.modal.rebuildForVideo")}</Text>
                 </View>
               )}
             </View>
@@ -171,7 +172,7 @@ export function PortfolioPostModal({ post, artistId, visible, onClose }: Props) 
                 <Text style={styles.likeHeart}>{isLiked ? "❤️" : "🤍"}</Text>
               </TouchableOpacity>
               <Text testID="portfolio-like-count" style={styles.likeCount}>
-                {displayedLikeCount} {displayedLikeCount === 1 ? "like" : "likes"}
+                {t("artistPortfolio.modal.likes", { count: displayedLikeCount })}
               </Text>
             </View>
 
@@ -186,7 +187,7 @@ export function PortfolioPostModal({ post, artistId, visible, onClose }: Props) 
                 {post.styles.map((s) => (
                   <View key={s} style={styles.tag}>
                     <Text style={styles.tagText}>
-                      {TATTOO_STYLE_LABELS[s] ?? s}
+                      {t(`styleNames.${s}`, { defaultValue: s })}
                     </Text>
                   </View>
                 ))}

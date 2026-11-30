@@ -11,6 +11,7 @@ import {
   Modal, View, Text, TextInput, TouchableOpacity, ActivityIndicator,
   KeyboardAvoidingView, Platform,
 } from "react-native";
+import { useTranslation } from "react-i18next";
 import { colors, spacing, radii, typography } from "@theme";
 import { deleteAccount } from "@services/firebase/auth";
 
@@ -21,6 +22,7 @@ interface DeleteAccountModalProps {
 }
 
 export function DeleteAccountModal({ visible, onClose, onDeleted }: DeleteAccountModalProps) {
+  const { t } = useTranslation();
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -43,10 +45,10 @@ export function DeleteAccountModal({ visible, onClose, onDeleted }: DeleteAccoun
     } catch (err: any) {
       setError(
         err?.code === "auth/wrong-password" || err?.code === "auth/invalid-credential"
-          ? "Incorrect password."
+          ? t("ui.deleteAccount.wrongPassword")
           : err?.code === "auth/too-many-requests"
-            ? "Too many attempts. Try again in a few minutes."
-            : "Could not delete your account. Check your connection and try again."
+            ? t("ui.deleteAccount.tooManyRequests")
+            : t("ui.deleteAccount.failed")
       );
     } finally {
       setBusy(false);
@@ -65,11 +67,10 @@ export function DeleteAccountModal({ visible, onClose, onDeleted }: DeleteAccoun
           style={{ backgroundColor: colors.bgCard, borderRadius: radii.lg, padding: spacing.lg }}
         >
           <Text accessibilityRole="header" style={{ color: colors.textPrimary, fontSize: typography.h3, fontWeight: typography.bold }}>
-            Delete account
+            {t("ui.deleteAccount.title")}
           </Text>
           <Text style={{ color: colors.textSecondary, fontSize: typography.sm, marginTop: spacing.sm, lineHeight: 20 }}>
-            This permanently deletes your account and personal data. This cannot be undone.
-            Enter your password to confirm.
+            {t("ui.deleteAccount.body")}
           </Text>
 
           <TextInput
@@ -81,9 +82,9 @@ export function DeleteAccountModal({ visible, onClose, onDeleted }: DeleteAccoun
             autoCapitalize="none"
             autoComplete="current-password"
             textContentType="password"
-            placeholder="Password"
+            placeholder={t("auth.password")}
             placeholderTextColor={colors.textTertiary}
-            accessibilityLabel="Password"
+            accessibilityLabel={t("auth.password")}
             onSubmitEditing={confirm}
             editable={!busy}
             style={{
@@ -105,7 +106,7 @@ export function DeleteAccountModal({ visible, onClose, onDeleted }: DeleteAccoun
               accessibilityRole="button"
               style={{ paddingHorizontal: spacing.md, paddingVertical: 12, minHeight: 44, justifyContent: "center" }}
             >
-              <Text style={{ color: colors.textSecondary, fontSize: typography.md, fontWeight: typography.semibold }}>Cancel</Text>
+              <Text style={{ color: colors.textSecondary, fontSize: typography.md, fontWeight: typography.semibold }}>{t("common.cancel")}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               testID="delete-account-confirm"
@@ -113,7 +114,7 @@ export function DeleteAccountModal({ visible, onClose, onDeleted }: DeleteAccoun
               disabled={!password || busy}
               accessibilityRole="button"
               accessibilityState={{ disabled: !password || busy, busy }}
-              accessibilityLabel="Delete account forever"
+              accessibilityLabel={t("ui.deleteAccount.confirmA11y")}
               style={{
                 backgroundColor: colors.error, opacity: !password || busy ? 0.5 : 1,
                 borderRadius: radii.md, paddingHorizontal: spacing.md, paddingVertical: 12,
@@ -123,7 +124,7 @@ export function DeleteAccountModal({ visible, onClose, onDeleted }: DeleteAccoun
               {busy ? (
                 <ActivityIndicator color="#fff" />
               ) : (
-                <Text style={{ color: "#fff", fontSize: typography.md, fontWeight: typography.bold }}>Delete forever</Text>
+                <Text style={{ color: "#fff", fontSize: typography.md, fontWeight: typography.bold }}>{t("ui.deleteAccount.confirm")}</Text>
               )}
             </TouchableOpacity>
           </View>

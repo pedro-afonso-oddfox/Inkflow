@@ -34,6 +34,7 @@ import { scheduleSessionReminder } from "@services/notifications";
 import { format } from "date-fns";
 import { formatMoney } from "@utils/money";
 import { formatTattooSize } from "@utils/units";
+import { dateLocale } from "@utils/dateLocale";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -47,7 +48,14 @@ const STATUS_VARIANTS: Record<string, "success" | "warning" | "error" | "neutral
   [AppointmentStatus.NO_SHOW]: "error",
 };
 
-const STAR_LABELS = ["", "Poor", "Fair", "Good", "Great", "Amazing!"];
+const STAR_LABEL_KEYS = [
+  "",
+  "clientAppointments.stars.poor",
+  "clientAppointments.stars.fair",
+  "clientAppointments.stars.good",
+  "clientAppointments.stars.great",
+  "clientAppointments.stars.amazing",
+];
 
 export default function AppointmentDetailScreen() {
   const { t } = useTranslation();
@@ -109,28 +117,28 @@ export default function AppointmentDetailScreen() {
     onSuccess: () => {
       setReviewSubmitted(true);
       queryClient.invalidateQueries({ queryKey: ["reviewCheck", client?.id, appointmentId] });
-      Alert.alert("Thank you! ⭐", "Your review has been published.");
+      Alert.alert(t("clientAppointments.reviewThanksTitle"), t("clientAppointments.reviewThanksBody"));
     },
     onError: () => {
-      Alert.alert("Error", "Could not submit review. Please try again.");
+      Alert.alert(t("clientAppointments.errorTitle"), t("clientAppointments.reviewError"));
     },
   });
 
   // Schedule a session reminder once when the appointment is confirmed
   useEffect(() => {
     if (appt?.status === AppointmentStatus.CONFIRMED && slot?.startTime) {
-      scheduleSessionReminder(slot.startTime, "Your artist").catch(() => {});
+      scheduleSessionReminder(slot.startTime, t("clientAppointments.yourArtist")).catch(() => {});
     }
   }, [appt?.status, slot?.startTime]);
 
   const handleCancel = () => {
     Alert.alert(
-      "Cancel Appointment?",
-      "This will release the slot back to availability. This cannot be undone.",
+      t("clientAppointments.cancelConfirmTitle"),
+      t("clientAppointments.cancelConfirmBody"),
       [
-        { text: "Keep it", style: "cancel" },
+        { text: t("clientAppointments.keepIt"), style: "cancel" },
         {
-          text: "Cancel Appointment",
+          text: t("clientAppointments.cancelAppointment"),
           style: "destructive",
           onPress: () => cancelMutation.mutate(),
         },
@@ -142,7 +150,7 @@ export default function AppointmentDetailScreen() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ color: "#A39C90" }}>Loading appointment...</Text>
+          <Text style={{ color: "#A39C90" }}>{t("clientAppointments.loadingAppointment")}</Text>
         </View>
       </SafeAreaView>
     );
@@ -165,30 +173,32 @@ export default function AppointmentDetailScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["top"]}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 20 }}>
-          <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
+          <Text style={{ color: "#F07A66", fontSize: 16 }}>{t("clientAppointments.back")}</Text>
         </TouchableOpacity>
 
         <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 4 }}>
-          Appointment Details
+          {t("clientAppointments.detailsTitle")}
         </Text>
         <Text style={{ color: "#8A8378", fontSize: 12, marginBottom: 20 }}>
-          Requested {format(appt.createdAt, "MMMM d, yyyy")}
+          {t("clientAppointments.requestedOn", { date: format(appt.createdAt, "d MMMM yyyy", { locale: dateLocale() }) })}
         </Text>
 
         {/* Status */}
         <Card style={{ marginBottom: 16 }}>
           <Text style={{ color: "#A39C90", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
-            Status
+            {t("clientAppointments.statusLabel")}
           </Text>
           <Badge
-            label={appt.status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}
+            label={t(`clientAppointments.statusFull.${appt.status}`, {
+              defaultValue: appt.status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+            })}
             variant={STATUS_VARIANTS[appt.status] ?? "neutral"}
             size="md"
             dot
           />
           {isConfirmed && slot?.startTime && (
             <Text style={{ color: "#10b981", fontSize: 12, marginTop: 8 }}>
-              ✓ Reminder set for 60 min before your session
+              {t("clientAppointments.reminderSet")}
             </Text>
           )}
         </Card>
@@ -197,13 +207,13 @@ export default function AppointmentDetailScreen() {
         {slot && (
           <Card style={{ marginBottom: 16 }}>
             <Text style={{ color: "#A39C90", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
-              Session Date & Time
+              {t("clientAppointments.sessionDateTime")}
             </Text>
             <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>
-              {format(slot.startTime, "EEEE, MMMM d, yyyy")}
+              {format(slot.startTime, "EEEE, d MMMM yyyy", { locale: dateLocale() })}
             </Text>
             <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 2 }}>
-              {format(slot.startTime, "h:mm a")} – {format(slot.endTime, "h:mm a")}
+              {format(slot.startTime, "p", { locale: dateLocale() })} – {format(slot.endTime, "p", { locale: dateLocale() })}
             </Text>
             <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 4 }}>
               📍 {slot.location.studioName ? `${slot.location.studioName} · ` : ""}{slot.location.city}, {slot.location.country}
@@ -214,7 +224,7 @@ export default function AppointmentDetailScreen() {
         {/* Tattoo idea */}
         <Card style={{ marginBottom: 16 }}>
           <Text style={{ color: "#A39C90", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
-            Your Idea
+            {t("clientAppointments.yourIdea")}
           </Text>
           <Text style={{ color: "#EDE6DA", fontSize: 14, lineHeight: 22 }}>{appt.tattooDescription}</Text>
           <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 6 }}>📍 {appt.bodyPlacement}</Text>
@@ -222,7 +232,7 @@ export default function AppointmentDetailScreen() {
             <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 2 }}>📏 {formatTattooSize(appt)}</Text>
           )}
           {appt.budget && (
-            <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 2 }}>💰 Budget: {formatMoney(appt.budget, appt.currency)}</Text>
+            <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 2 }}>💰 {t("clientAppointments.budget", { amount: formatMoney(appt.budget, appt.currency) })}</Text>
           )}
         </Card>
 
@@ -230,7 +240,7 @@ export default function AppointmentDetailScreen() {
         {appt.referenceImageUrls.length > 0 && (
           <Card style={{ marginBottom: 16 }}>
             <Text style={{ color: "#A39C90", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 }}>
-              Reference Images
+              {t("clientAppointments.referenceImages")}
             </Text>
             <FlatList
               data={appt.referenceImageUrls}
@@ -253,7 +263,7 @@ export default function AppointmentDetailScreen() {
         {appt.artistNotes ? (
           <Card style={{ marginBottom: 16, borderColor: "#E8553F33" }}>
             <Text style={{ color: "#F07A66", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
-              Artist's Response
+              {t("clientAppointments.artistResponse")}
             </Text>
             <Text style={{ color: "#EDE6DA", fontSize: 14, lineHeight: 22 }}>{appt.artistNotes}</Text>
           </Card>
@@ -263,20 +273,20 @@ export default function AppointmentDetailScreen() {
         {appt.depositAmount && (
           <Card style={{ marginBottom: 16 }}>
             <Text style={{ color: "#A39C90", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
-              Deposit
+              {t("clientAppointments.deposit")}
             </Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: appt.depositPaid ? 0 : 12 }}>
               <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>
                 {formatMoney(appt.depositAmount, appt.currency)}
               </Text>
-              <Badge label={appt.depositPaid ? "Paid" : "Due"} variant={appt.depositPaid ? "success" : "warning"} size="sm" />
+              <Badge label={appt.depositPaid ? t("clientAppointments.paid") : t("clientAppointments.due")} variant={appt.depositPaid ? "success" : "warning"} size="sm" />
             </View>
             {!appt.depositPaid && appt.status === "confirmed" && (
               <TouchableOpacity
                 testID="pay-deposit-button"
                 onPress={() => router.push(`/(client)/appointments/${appointmentId}/payment` as any)}
                 accessibilityRole="button"
-                accessibilityLabel={`Pay ${formatMoney(appt.depositAmount, appt.currency)} deposit`}
+                accessibilityLabel={t("clientAppointments.payDepositA11y", { amount: formatMoney(appt.depositAmount, appt.currency) })}
                 style={{
                   backgroundColor: "#C8402B",
                   borderRadius: 10,
@@ -285,7 +295,7 @@ export default function AppointmentDetailScreen() {
                 }}
               >
                 <Text style={{ color: "#EDE6DA", fontSize: 14, fontWeight: "700" }}>
-                  Pay {formatMoney(appt.depositAmount, appt.currency)} Deposit
+                  {t("clientAppointments.payDeposit", { amount: formatMoney(appt.depositAmount, appt.currency) })}
                 </Text>
               </TouchableOpacity>
             )}
@@ -309,7 +319,7 @@ export default function AppointmentDetailScreen() {
         {isCompleted && (alreadyReviewed || reviewSubmitted) && (
           <Card style={{ marginBottom: 16, borderColor: "#10b98133" }}>
             <Text style={{ color: "#10b981", fontSize: 14, fontWeight: "700", textAlign: "center" }}>
-              ✓ Review submitted — thanks!
+              {t("clientAppointments.reviewSubmitted")}
             </Text>
           </Card>
         )}
@@ -317,10 +327,10 @@ export default function AppointmentDetailScreen() {
         {canReview && (
           <Card style={{ marginBottom: 16, borderColor: "#E8553F33" }}>
             <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700", marginBottom: 4 }}>
-              How was your experience?
+              {t("clientAppointments.reviewTitle")}
             </Text>
             <Text style={{ color: "#A39C90", fontSize: 13, marginBottom: 16 }}>
-              Your review helps other clients and supports the artist.
+              {t("clientAppointments.reviewSubtitle")}
             </Text>
 
             {/* Star picker */}
@@ -332,7 +342,7 @@ export default function AppointmentDetailScreen() {
               ))}
             </View>
             <Text style={{ color: "#f59e0b", fontSize: 14, fontWeight: "700", textAlign: "center", marginBottom: 16 }}>
-              {STAR_LABELS[rating]}
+              {t(STAR_LABEL_KEYS[rating])}
             </Text>
 
             {/* Comment */}
@@ -340,7 +350,7 @@ export default function AppointmentDetailScreen() {
               <TextInput
                 value={comment}
                 onChangeText={setComment}
-                placeholder="Tell others about your tattoo experience..."
+                placeholder={t("clientAppointments.reviewPlaceholder")}
                 placeholderTextColor="#8A8378"
                 multiline
                 numberOfLines={4}
@@ -355,7 +365,7 @@ export default function AppointmentDetailScreen() {
               isLoading={reviewMutation.isPending}
               onPress={() => reviewMutation.mutate()}
             >
-              Submit Review ⭐
+              {t("clientAppointments.submitReview")} ⭐
             </Button>
           </Card>
         )}
@@ -368,7 +378,7 @@ export default function AppointmentDetailScreen() {
           onPress={() => router.push("/(client)/messages")}
           style={{ marginBottom: 12 }}
         >
-          💬 Message Artist
+          💬 {t("clientAppointments.messageArtist")}
         </Button>
 
         {isActive && (
@@ -379,7 +389,7 @@ export default function AppointmentDetailScreen() {
             isLoading={cancelMutation.isPending}
             onPress={handleCancel}
           >
-            Cancel Appointment
+            {t("clientAppointments.cancelAppointment")}
           </Button>
         )}
       </ScrollView>

@@ -19,6 +19,8 @@ import { getArtistClients } from "@services/firebase/firestore";
 import { queryKeys } from "@config/queryClient";
 import { ClientRecord } from "@/types/models";
 import { format } from "date-fns";
+import { useTranslation } from "react-i18next";
+import { dateLocale } from "@utils/dateLocale";
 import { QueryDocumentSnapshot } from "firebase/firestore";
 
 function useDebounce<T>(value: T, delayMs = 300): T {
@@ -32,6 +34,7 @@ function useDebounce<T>(value: T, delayMs = 300): T {
 
 export default function ClientsScreen() {
   const artist = useAuthStore(selectArtistProfile);
+  const { t } = useTranslation();
   const [search, setSearch] = useState("");
 
   const {
@@ -95,17 +98,17 @@ export default function ClientsScreen() {
           <Text style={{ color: "#A39C90", fontSize: 12 }}>{client.clientEmail}</Text>
           {client.lastSessionDate && (
             <Text style={{ color: "#8A8378", fontSize: 11, marginTop: 2 }}>
-              Last session: {format(client.lastSessionDate, "MMM d, yyyy")}
+              {t("artistClients.lastSession", { date: format(client.lastSessionDate, "d MMM yyyy", { locale: dateLocale() }) })}
             </Text>
           )}
         </View>
         <View style={{ alignItems: "flex-end", gap: 6 }}>
           <Badge
-            label={`${client.totalSessions} session${client.totalSessions !== 1 ? "s" : ""}`}
+            label={t("artistClients.sessionCount", { count: client.totalSessions })}
             variant="purple"
             size="sm"
           />
-          {client.tags.includes("vip") && <Badge label="VIP" variant="warning" size="sm" />}
+          {client.tags.includes("vip") && <Badge label={t("artistClients.vip")} variant="warning" size="sm" />}
         </View>
       </TouchableOpacity>
     );
@@ -115,12 +118,12 @@ export default function ClientsScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       <View style={{ padding: 16 }}>
         <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 16 }}>
-          Clients
+          {t("artistClients.title")}
         </Text>
         <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: "#1C1A18", borderRadius: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: "#34302B", marginBottom: 16 }}>
           <Text style={{ marginRight: 8 }}>🔍</Text>
           <TextInput
-            placeholder="Search clients..."
+            placeholder={t("artistClients.searchPlaceholder")}
             placeholderTextColor="#8A8378"
             value={search}
             onChangeText={setSearch}
@@ -145,8 +148,8 @@ export default function ClientsScreen() {
           isLoading ? null : (
             <EmptyState
               emoji="👥"
-              title="No clients yet"
-              subtitle="Clients appear here after you confirm their appointments."
+              title={t("artistClients.emptyTitle")}
+              subtitle={t("artistClients.emptySubtitle")}
             />
           )
         }

@@ -8,7 +8,7 @@
  */
 
 import { FALLBACK_CURRENCY } from "@utils/money";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   View, Text, ScrollView, TouchableOpacity, Alert,
   KeyboardAvoidingView, Platform,
@@ -28,17 +28,18 @@ import { SlotStatus } from "@/types/models";
 import { SESSION_TYPES } from "@utils/constants";
 import { addHours, parseISO, format, startOfDay } from "date-fns";
 
-const schema = z.object({
-  date: z.date({ required_error: "Date is required" })
-    .min(startOfDay(new Date()), "Date cannot be in the past"),
-  time: z.string().min(1, "Time is required (HH:MM)"),
-  city: z.string().min(2, "City is required"),
-  country: z.string().min(2, "Country is required"),
-  studioName: z.string().optional(),
-  notes: z.string().optional(),
-  depositRequired: z.string().optional(),
-});
-type FormData = z.infer<typeof schema>;
+const makeSchema = (t: (key: string) => string) =>
+  z.object({
+    date: z.date({ required_error: t("artistSlots.new.errors.dateRequired") })
+      .min(startOfDay(new Date()), t("artistSlots.new.errors.datePast")),
+    time: z.string().min(1, t("artistSlots.new.errors.timeRequired")),
+    city: z.string().min(2, t("artistSlots.new.errors.cityRequired")),
+    country: z.string().min(2, t("artistSlots.new.errors.countryRequired")),
+    studioName: z.string().optional(),
+    notes: z.string().optional(),
+    depositRequired: z.string().optional(),
+  });
+type FormData = z.infer<ReturnType<typeof makeSchema>>;
 
 const SESSION_TYPE_OPTIONS = Object.entries(SESSION_TYPES);
 
@@ -48,6 +49,7 @@ export default function NewSlotScreen() {
   const [selectedSessionType, setSelectedSessionType] = useState<keyof typeof SESSION_TYPES>("full_day");
   const createSlotMutation = useCreateSlot();
   const { isConnected: calendarConnected, createCalendarEvent } = useGoogleCalendar();
+  const schema = useMemo(() => makeSchema(t), [t]);
 
   const { control, handleSubmit, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -94,7 +96,7 @@ export default function NewSlotScreen() {
       // If Google Calendar is connected, create the event and save its ID back to the slot
       if (calendarConnected && slotId) {
         const gcalEventId = await createCalendarEvent({
-          title: `${sessionInfo.label} — ${data.studioName || data.city}`,
+          title: `${t(`artistSlots.sessionTypes.${selectedSessionType}`)} — ${data.studioName || data.city}`,
           startTime,
           endTime,
           location: data.studioName
@@ -108,14 +110,14 @@ export default function NewSlotScreen() {
       }
 
       Alert.alert(
-        "Slot created! 📅",
+        `${t("artistSlots.new.createdTitle")} 📅`,
         calendarConnected
-          ? "Your availability is visible to clients and synced to Google Calendar."
-          : "Your availability is now visible to clients.",
-        [{ text: "OK", onPress: () => router.replace("/(artist)/slots") }]
+          ? t("artistSlots.new.createdBodySynced")
+          : t("artistSlots.new.createdBody"),
+        [{ text: t("artistSlots.new.ok"), onPress: () => router.replace("/(artist)/slots") }]
       );
     } catch {
-      Alert.alert("Error", "Could not create slot. Please try again.");
+      Alert.alert(t("artistAppointments.errorTitle"), t("artistSlots.new.createError"));
     }
   };
 
@@ -124,21 +126,21 @@ export default function NewSlotScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
         <ScrollView testID="slot-scroll-view" contentContainerStyle={{ padding: 24 }} keyboardShouldPersistTaps="handled">
           <TouchableOpacity onPress={() => router.replace("/(artist)/slots")} style={{ marginBottom: 24 }}>
-            <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
+            <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
           </TouchableOpacity>
 
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 32 }}>
             <Text style={{ color: "#EDE6DA", fontSize: 26, fontWeight: "800" }}>
-              New Availability Slot
+              {t("artistSlots.new.title")}
             </Text>
             {calendarConnected && (
-              <Badge label="📅 Cal sync" variant="success" size="sm" />
+              <Badge label={`📅 ${t("artistSlots.new.calSync")}`} variant="success" size="sm" />
             )}
           </View>
 
           {/* Session type */}
           <Text style={{ color: "#A39C90", fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
-            Session Type
+            {t("artistSlots.new.sessionType")}
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 24 }}>
             {SESSION_TYPE_OPTIONS.map(([key, info]) => (
@@ -155,9 +157,9 @@ export default function NewSlotScreen() {
                 }}
               >
                 <Text style={{ color: selectedSessionType === key ? "#F2A595" : "#EDE6DA", fontSize: 14, fontWeight: "700" }}>
-                  {info.label}
+                  {t(`artistSlots.sessionTypes.${key}`)}
                 </Text>
-                <Text style={{ color: "#8A8378", fontSize: 11 }}>{info.hours}h</Text>
+                <Text style={{ color: "#8A8378", fontSize: 11 }}>{t("artistSlots.hours", { hours: info.hours })}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -168,8 +170,8 @@ export default function NewSlotScreen() {
             render={({ field: { onChange, value } }) => (
               <DatePickerInput
                 testID="slot-date"
-                label="Date"
-                placeholder="Select a date"
+                label={t("artistSlots.new.date")}
+                placeholder={t("artistSlots.new.datePlaceholder")}
                 value={value}
                 onChange={onChange}
                 minimumDate={startOfDay(new Date())}
@@ -183,9 +185,9 @@ export default function NewSlotScreen() {
             name="time"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
-                label="Start Time"
+                label={t("artistSlots.new.startTime")}
                 placeholder="10:00"
-                hint="24h format: HH:MM"
+                hint={t("artistSlots.new.startTimeHint")}
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
@@ -198,7 +200,7 @@ export default function NewSlotScreen() {
             control={control}
             name="city"
             render={({ field: { onChange, onBlur, value } }) => (
-              <Input label="City" placeholder="São Paulo" value={value} onChangeText={onChange} onBlur={onBlur} error={errors.city?.message} />
+              <Input label={t("artistSlots.new.city")} placeholder={t("artistSlots.new.cityPlaceholder")} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.city?.message} />
             )}
           />
 
@@ -206,7 +208,7 @@ export default function NewSlotScreen() {
             control={control}
             name="country"
             render={({ field: { onChange, onBlur, value } }) => (
-              <Input label="Country" placeholder="Brazil" value={value} onChangeText={onChange} onBlur={onBlur} error={errors.country?.message} />
+              <Input label={t("artistSlots.new.country")} placeholder={t("artistSlots.new.countryPlaceholder")} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.country?.message} />
             )}
           />
 
@@ -214,7 +216,7 @@ export default function NewSlotScreen() {
             control={control}
             name="studioName"
             render={({ field: { onChange, onBlur, value } }) => (
-              <Input label="Studio Name (optional)" placeholder="Black Rose Studio" value={value} onChangeText={onChange} onBlur={onBlur} />
+              <Input label={t("artistSlots.new.studioName")} placeholder={t("artistSlots.new.studioNamePlaceholder")} value={value} onChangeText={onChange} onBlur={onBlur} />
             )}
           />
 
@@ -223,13 +225,13 @@ export default function NewSlotScreen() {
             name="depositRequired"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
-                label="Deposit Required (optional)"
-                placeholder="e.g. 100"
+                label={t("artistSlots.new.deposit")}
+                placeholder={t("artistSlots.new.depositPlaceholder")}
                 keyboardType="numeric"
                 hint={
                   artist?.depositsEnabled
-                    ? `In ${artist?.currency ?? FALLBACK_CURRENCY}`
-                    : `In ${artist?.currency ?? FALLBACK_CURRENCY}. ${t("payouts.slotWarning")}`
+                    ? t("artistSlots.new.depositHint", { currency: artist?.currency ?? FALLBACK_CURRENCY })
+                    : `${t("artistSlots.new.depositHint", { currency: artist?.currency ?? FALLBACK_CURRENCY })}. ${t("payouts.slotWarning")}`
                 }
                 value={value}
                 onChangeText={onChange}
@@ -243,8 +245,8 @@ export default function NewSlotScreen() {
             name="notes"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
-                label="Notes (optional)"
-                placeholder="Any details clients should know..."
+                label={t("artistSlots.new.notes")}
+                placeholder={t("artistSlots.new.notesPlaceholder")}
                 multiline
                 numberOfLines={3}
                 value={value}
@@ -264,7 +266,7 @@ export default function NewSlotScreen() {
             onPress={handleSubmit(onSubmit)}
             style={{ marginTop: 8 }}
           >
-            Create Slot 📅
+            {t("artistSlots.new.submit")} 📅
           </Button>
         </ScrollView>
       </KeyboardAvoidingView>

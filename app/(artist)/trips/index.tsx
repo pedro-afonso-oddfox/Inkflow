@@ -46,24 +46,28 @@ import { SlotStatus } from "@/types/models";
 import { STORAGE_PATHS } from "@utils/constants";
 import { nanoid } from "@/utils/nanoid";
 import { startOfDay, addDays } from "date-fns";
+import { useTranslation } from "react-i18next";
 
+// Validation messages are i18n keys, translated at display.
 const tripSchema = z.object({
-  title: z.string().min(2, "Give the trip a title"),
-  destinationCity: z.string().min(2, "City is required"),
-  destinationCountry: z.string().min(2, "Country is required"),
-  startDate: z.date({ required_error: "Start date is required" })
-    .min(startOfDay(new Date()), "Start date cannot be in the past"),
-  endDate: z.date({ required_error: "End date is required" }),
+  title: z.string().min(2, "artistTrips.titleRequired"),
+  destinationCity: z.string().min(2, "artistTrips.cityRequired"),
+  destinationCountry: z.string().min(2, "artistTrips.countryRequired"),
+  startDate: z.date({ required_error: "artistTrips.startDateRequired" })
+    .min(startOfDay(new Date()), "artistTrips.startDatePast"),
+  endDate: z.date({ required_error: "artistTrips.endDateRequired" }),
   studioName: z.string().optional(),
   studioAddress: z.string().optional(),
   notes: z.string().optional(),
 }).refine(
   (data) => !data.startDate || !data.endDate || data.endDate > data.startDate,
-  { message: "End date must be after start date", path: ["endDate"] }
+  { message: "artistTrips.endBeforeStart", path: ["endDate"] }
 );
 type TripForm = z.infer<typeof tripSchema>;
 
 export default function TripsScreen() {
+  const { t } = useTranslation();
+  const tErr = (m?: string) => (m ? t(m) : undefined);
   const artist = useAuthStore(selectArtistProfile);
   const queryClient = useQueryClient();
   const { pickMedia, uploadToStorage } = useMediaUpload();
@@ -158,10 +162,10 @@ export default function TripsScreen() {
       resetForm();
       // Award XP — FIRST_TRIP badge check is inside awardXP
       if ((tripsPage?.data.length ?? 0) === 0) award("FIRST_TRIP");
-      Alert.alert("Trip added! ✈️", `Clients in ${data.destinationCity} will be able to discover you.`);
+      Alert.alert(t("artistTrips.tripAddedTitle"), t("artistTrips.tripAddedBody", { city: data.destinationCity }));
     } catch {
       setIsBannerUploading(false);
-      Alert.alert("Error", "Could not create trip. Please try again.");
+      Alert.alert(t("common.error"), t("artistTrips.createError"));
     }
   };
 
@@ -180,11 +184,11 @@ export default function TripsScreen() {
       {/* Header */}
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16 }}>
         <View>
-          <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>My Trips</Text>
-          <Text style={{ color: "#A39C90", fontSize: 13 }}>Travel & guest spot schedule</Text>
+          <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>{t("artistTrips.title")}</Text>
+          <Text style={{ color: "#A39C90", fontSize: 13 }}>{t("artistTrips.subtitle")}</Text>
         </View>
         <Button variant="primary" size="sm" onPress={() => setShowModal(true)}>
-          + New Trip
+          {t("artistTrips.newTripButton")}
         </Button>
       </View>
 
@@ -195,9 +199,9 @@ export default function TripsScreen() {
         {trips?.length === 0 ? (
           <EmptyState
             emoji="✈️"
-            title="No trips planned"
-            subtitle="Planning a guest spot or travelling? Add a trip to let clients in that city know you're coming!"
-            actionLabel="Add Trip"
+            title={t("artistTrips.emptyTitle")}
+            subtitle={t("artistTrips.emptySubtitle")}
+            actionLabel={t("artistTrips.addTrip")}
             onAction={() => setShowModal(true)}
           />
         ) : (
@@ -234,9 +238,9 @@ export default function TripsScreen() {
                 }
               }}
             >
-              <Text style={{ color: "#F07A66", fontSize: 16 }}>Cancel</Text>
+              <Text style={{ color: "#F07A66", fontSize: 16 }}>{t("common.cancel")}</Text>
             </TouchableOpacity>
-            <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>New Trip</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>{t("artistTrips.newTrip")}</Text>
             <View style={{ width: 60 }} />
           </View>
 
@@ -264,7 +268,7 @@ export default function TripsScreen() {
                 ) : (
                   <View style={{ alignItems: "center", gap: 6 }}>
                     <Text style={{ fontSize: 32 }}>🖼️</Text>
-                    <Text style={{ color: "#8A8378", fontSize: 13 }}>Tap to add a banner photo</Text>
+                    <Text style={{ color: "#8A8378", fontSize: 13 }}>{t("artistTrips.addBanner")}</Text>
                   </View>
                 )}
               </TouchableOpacity>
@@ -276,12 +280,12 @@ export default function TripsScreen() {
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
                     testID="trip-title"
-                    label="Trip Title"
-                    placeholder="São Paulo Guest Spot"
+                    label={t("artistTrips.tripTitle")}
+                    placeholder={t("artistTrips.tripTitlePlaceholder")}
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
-                    error={errors.title?.message}
+                    error={tErr(errors.title?.message)}
                   />
                 )}
               />
@@ -295,12 +299,12 @@ export default function TripsScreen() {
                     render={({ field: { onChange, onBlur, value } }) => (
                       <Input
                         testID="trip-city"
-                        label="City"
-                        placeholder="São Paulo"
+                        label={t("artistTrips.city")}
+                        placeholder={t("artistTrips.cityPlaceholder")}
                         value={value}
                         onChangeText={onChange}
                         onBlur={onBlur}
-                        error={errors.destinationCity?.message}
+                        error={tErr(errors.destinationCity?.message)}
                       />
                     )}
                   />
@@ -312,12 +316,12 @@ export default function TripsScreen() {
                     render={({ field: { onChange, onBlur, value } }) => (
                       <Input
                         testID="trip-country"
-                        label="Country"
-                        placeholder="Brazil"
+                        label={t("artistTrips.country")}
+                        placeholder={t("artistTrips.countryPlaceholder")}
                         value={value}
                         onChangeText={onChange}
                         onBlur={onBlur}
-                        error={errors.destinationCountry?.message}
+                        error={tErr(errors.destinationCountry?.message)}
                       />
                     )}
                   />
@@ -333,12 +337,12 @@ export default function TripsScreen() {
                     render={({ field: { onChange, value } }) => (
                       <DatePickerInput
                         testID="trip-start-date"
-                        label="Start Date"
-                        placeholder="Select date"
+                        label={t("artistTrips.startDate")}
+                        placeholder={t("artistTrips.selectDate")}
                         value={value}
                         onChange={onChange}
                         minimumDate={startOfDay(new Date())}
-                        error={errors.startDate?.message}
+                        error={tErr(errors.startDate?.message)}
                       />
                     )}
                   />
@@ -350,12 +354,12 @@ export default function TripsScreen() {
                     render={({ field: { onChange, value } }) => (
                       <DatePickerInput
                         testID="trip-end-date"
-                        label="End Date"
-                        placeholder="Select date"
+                        label={t("artistTrips.endDate")}
+                        placeholder={t("artistTrips.selectDate")}
                         value={value}
                         onChange={onChange}
                         minimumDate={watchedStartDate ? addDays(watchedStartDate, 1) : startOfDay(new Date())}
-                        error={errors.endDate?.message}
+                        error={tErr(errors.endDate?.message)}
                       />
                     )}
                   />
@@ -365,7 +369,7 @@ export default function TripsScreen() {
               {/* Studio — map picker + manual fallback */}
               <View style={{ marginBottom: 8 }}>
                 <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
-                  Studio Location (optional)
+                  {t("artistTrips.studioLocation")}
                 </Text>
                 {pickedLocation ? (
                   <View style={{
@@ -393,7 +397,7 @@ export default function TripsScreen() {
                     }}
                   >
                     <Text style={{ fontSize: 18 }}>🗺️</Text>
-                    <Text style={{ color: "#0d9488", fontSize: 14, fontWeight: "600" }}>Pin on Map</Text>
+                    <Text style={{ color: "#0d9488", fontSize: 14, fontWeight: "600" }}>{t("artistTrips.pinOnMap")}</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -403,8 +407,8 @@ export default function TripsScreen() {
                 name="studioName"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label="Studio Name (optional)"
-                    placeholder="Black Rose Studio"
+                    label={t("artistTrips.studioName")}
+                    placeholder={t("artistTrips.studioNamePlaceholder")}
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
@@ -417,8 +421,8 @@ export default function TripsScreen() {
                 name="studioAddress"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label="Studio Address (optional)"
-                    placeholder="Rua Augusta 123, Consolação"
+                    label={t("artistTrips.studioAddress")}
+                    placeholder={t("artistTrips.studioAddressPlaceholder")}
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
@@ -432,8 +436,8 @@ export default function TripsScreen() {
                 name="notes"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label="Notes (optional)"
-                    placeholder="Anything clients should know about this trip..."
+                    label={t("artistTrips.notes")}
+                    placeholder={t("artistTrips.notesPlaceholder")}
                     multiline
                     numberOfLines={3}
                     value={value}
@@ -447,8 +451,8 @@ export default function TripsScreen() {
               {/* Public toggle */}
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
                 <View>
-                  <Text style={{ color: "#EDE6DA", fontSize: 15 }}>Public Trip</Text>
-                  <Text style={{ color: "#8A8378", fontSize: 12 }}>Visible on your profile and the map</Text>
+                  <Text style={{ color: "#EDE6DA", fontSize: 15 }}>{t("artistTrips.publicTrip")}</Text>
+                  <Text style={{ color: "#8A8378", fontSize: 12 }}>{t("artistTrips.publicTripSubtitle")}</Text>
                 </View>
                 <TouchableOpacity
                   onPress={() => setIsPublic((v) => !v)}
@@ -474,7 +478,7 @@ export default function TripsScreen() {
                 isLoading={isSubmitting}
                 onPress={handleSubmit(handleCreateTrip)}
               >
-                {isBannerUploading ? "Uploading banner…" : "Add Trip ✈️"}
+                {isBannerUploading ? t("artistTrips.uploadingBanner") : t("artistTrips.submit")}
               </Button>
             </ScrollView>
           </KeyboardAvoidingView>

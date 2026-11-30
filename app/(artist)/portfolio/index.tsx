@@ -36,8 +36,10 @@ import { createPortfolioPost } from "@services/firebase/firestore";
 import { useArtistPortfolio } from "@hooks/usePortfolio";
 import { queryKeys } from "@config/queryClient";
 import { useMediaUpload } from "@hooks/useMediaUpload";
+import { zoneForPlacement } from "@utils/bodyZones";
 import { useGamification } from "@hooks/useGamification";
-import { TATTOO_STYLE_LABELS, STORAGE_PATHS } from "@utils/constants";
+import { STORAGE_PATHS } from "@utils/constants";
+import { useTranslation } from "react-i18next";
 import { TattooStyle, PortfolioPost } from "@/types/models";
 import { nanoid } from "@/utils/nanoid";
 import { PortfolioPostModal } from "@components/portfolio/PortfolioPostModal";
@@ -47,8 +49,9 @@ const THUMB = (SCREEN_WIDTH - 4) / 3;
 
 const ALL_STYLES = Object.values(TattooStyle);
 
+// Validation messages are i18n keys, translated at display.
 const uploadSchema = z.object({
-  caption: z.string().min(1, "Add a caption"),
+  caption: z.string().min(1, "artistPortfolio.captionRequired"),
   bodyPart: z.string().optional(),
 });
 type UploadForm = z.infer<typeof uploadSchema>;
@@ -62,6 +65,7 @@ interface UploadState {
 }
 
 export default function PortfolioScreen() {
+  const { t } = useTranslation();
   const artist = useAuthStore(selectArtistProfile);
   const queryClient = useQueryClient();
   const { pickMedia, uploadToStorage } = useMediaUpload({
@@ -124,6 +128,7 @@ export default function PortfolioScreen() {
         caption: formData.caption,
         styles: selectedStyles,
         bodyPart: formData.bodyPart || null,
+        bodyZone: zoneForPlacement(formData.bodyPart),
         sessionDurationHours: null,
         isPublic,
       });
@@ -141,7 +146,7 @@ export default function PortfolioScreen() {
       setUploadState((s) => ({
         ...s,
         phase: "error",
-        errorMessage: err.message ?? "Upload failed",
+        errorMessage: err.message ?? t("artistPortfolio.uploadFailed"),
       }));
     }
   };
@@ -164,11 +169,11 @@ export default function PortfolioScreen() {
       {/* Header */}
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16 }}>
         <View>
-          <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>Portfolio</Text>
-          <Text style={{ color: "#A39C90", fontSize: 13 }}>{posts?.length ?? 0} posts</Text>
+          <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>{t("artistPortfolio.title")}</Text>
+          <Text style={{ color: "#A39C90", fontSize: 13 }}>{t("artistPortfolio.postCount", { count: posts?.length ?? 0 })}</Text>
         </View>
         <Button variant="primary" size="sm" onPress={handlePickMedia}>
-          + Upload
+          {t("artistPortfolio.uploadButton")}
         </Button>
       </View>
 
@@ -176,9 +181,9 @@ export default function PortfolioScreen() {
       {posts?.length === 0 ? (
         <EmptyState
           emoji="🎨"
-          title="Share your first piece"
-          subtitle="Upload photos and videos to build your public portfolio."
-          actionLabel="Upload Work"
+          title={t("artistPortfolio.emptyTitle")}
+          subtitle={t("artistPortfolio.emptySubtitle")}
+          actionLabel={t("artistPortfolio.uploadWork")}
           onAction={handlePickMedia}
         />
       ) : (
@@ -204,7 +209,7 @@ export default function PortfolioScreen() {
               )}
               {!post.isPublic && (
                 <View style={{ position: "absolute", bottom: 6, left: 6 }}>
-                  <Badge label="Draft" variant="neutral" size="sm" />
+                  <Badge label={t("artistPortfolio.draft")} variant="neutral" size="sm" />
                 </View>
               )}
               {post.likeCount > 0 && (
@@ -240,9 +245,9 @@ export default function PortfolioScreen() {
                 }
               }}
             >
-              <Text style={{ color: "#F07A66", fontSize: 16 }}>Cancel</Text>
+              <Text style={{ color: "#F07A66", fontSize: 16 }}>{t("common.cancel")}</Text>
             </TouchableOpacity>
-            <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>New Post</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>{t("artistPortfolio.newPost")}</Text>
             <View style={{ width: 60 }} />
           </View>
 
@@ -268,7 +273,7 @@ export default function PortfolioScreen() {
               <View style={{ marginBottom: 20 }}>
                 <ProgressBar
                   progress={uploadState.progress}
-                  label="Uploading..."
+                  label={t("artistPortfolio.uploading")}
                   color="#E8553F"
                 />
               </View>
@@ -277,7 +282,7 @@ export default function PortfolioScreen() {
             {uploadState.phase === "done" && (
               <View style={{ alignItems: "center", marginBottom: 20 }}>
                 <Text style={{ fontSize: 40 }}>✅</Text>
-                <Text style={{ color: "#10b981", fontSize: 16, fontWeight: "700", marginTop: 8 }}>Posted!</Text>
+                <Text style={{ color: "#10b981", fontSize: 16, fontWeight: "700", marginTop: 8 }}>{t("artistPortfolio.posted")}</Text>
               </View>
             )}
 
@@ -287,7 +292,7 @@ export default function PortfolioScreen() {
                   {uploadState.errorMessage}
                 </Text>
                 <TouchableOpacity onPress={() => setUploadState((s) => ({ ...s, phase: "picked" }))} style={{ marginTop: 8 }}>
-                  <Text style={{ color: "#f87171", fontSize: 13 }}>Tap to retry</Text>
+                  <Text style={{ color: "#f87171", fontSize: 13 }}>{t("artistPortfolio.tapToRetry")}</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -299,21 +304,21 @@ export default function PortfolioScreen() {
               render={({ field: { onChange, onBlur, value } }) => (
                 <View style={{ marginBottom: 16 }}>
                   <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>
-                    Caption
+                    {t("artistPortfolio.caption")}
                   </Text>
                   <View style={{ backgroundColor: "#1C1A18", borderRadius: 12, borderWidth: 1, borderColor: errors.caption ? "#ef4444" : "#34302B", padding: 12 }}>
                     <TextInput
                       value={value}
                       onChangeText={onChange}
                       onBlur={onBlur}
-                      placeholder="Describe this piece..."
+                      placeholder={t("artistPortfolio.captionPlaceholder")}
                       placeholderTextColor="#8A8378"
                       multiline
                       numberOfLines={3}
                       style={{ color: "#EDE6DA", fontSize: 15, minHeight: 70, textAlignVertical: "top" }}
                     />
                   </View>
-                  {errors.caption && <Text style={{ color: "#ef4444", fontSize: 12, marginTop: 4 }}>{errors.caption.message}</Text>}
+                  {errors.caption && <Text style={{ color: "#ef4444", fontSize: 12, marginTop: 4 }}>{t(errors.caption.message ?? "")}</Text>}
                 </View>
               )}
             />
@@ -325,14 +330,14 @@ export default function PortfolioScreen() {
               render={({ field: { onChange, onBlur, value } }) => (
                 <View style={{ marginBottom: 20 }}>
                   <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>
-                    Body Placement (optional)
+                    {t("artistPortfolio.bodyPlacement")}
                   </Text>
                   <View style={{ backgroundColor: "#1C1A18", borderRadius: 12, borderWidth: 1, borderColor: "#34302B", padding: 12 }}>
                     <TextInput
                       value={value}
                       onChangeText={onChange}
                       onBlur={onBlur}
-                      placeholder="e.g. Forearm, back, shoulder"
+                      placeholder={t("artistPortfolio.bodyPlacementPlaceholder")}
                       placeholderTextColor="#8A8378"
                       style={{ color: "#EDE6DA", fontSize: 15 }}
                     />
@@ -343,7 +348,7 @@ export default function PortfolioScreen() {
 
             {/* Style tags */}
             <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 }}>
-              Styles
+              {t("artistPortfolio.styles")}
             </Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
               {ALL_STYLES.map((style) => {
@@ -362,7 +367,7 @@ export default function PortfolioScreen() {
                     }}
                   >
                     <Text style={{ color: selected ? "#F2A595" : "#A39C90", fontSize: 13, fontWeight: "600" }}>
-                      {TATTOO_STYLE_LABELS[style]}
+                      {t(`styleNames.${style}`)}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -372,8 +377,8 @@ export default function PortfolioScreen() {
             {/* Visibility toggle */}
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 32 }}>
               <View>
-                <Text style={{ color: "#EDE6DA", fontSize: 15 }}>Public Post</Text>
-                <Text style={{ color: "#8A8378", fontSize: 12 }}>Visible to everyone on your profile</Text>
+                <Text style={{ color: "#EDE6DA", fontSize: 15 }}>{t("artistPortfolio.publicPost")}</Text>
+                <Text style={{ color: "#8A8378", fontSize: 12 }}>{t("artistPortfolio.publicPostSubtitle")}</Text>
               </View>
               <TouchableOpacity
                 onPress={() => setIsPublic((v) => !v)}
@@ -403,7 +408,7 @@ export default function PortfolioScreen() {
               isLoading={uploadState.phase === "uploading"}
               onPress={handleSubmit(handleUpload)}
             >
-              {uploadState.phase === "uploading" ? "Uploading..." : "Post 🎨"}
+              {uploadState.phase === "uploading" ? t("artistPortfolio.uploading") : t("artistPortfolio.post")}
             </Button>
           </ScrollView>
         </View>

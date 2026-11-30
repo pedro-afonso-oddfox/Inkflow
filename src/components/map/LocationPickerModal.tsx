@@ -20,6 +20,7 @@ import {
   ActivityIndicator,
   Linking,
 } from "react-native";
+import { useTranslation } from "react-i18next";
 import MapView, { Marker, Region, LongPressEvent, PROVIDER_DEFAULT } from "react-native-maps";
 import * as Location from "expo-location";
 import {
@@ -121,6 +122,7 @@ export default function LocationPickerModal({
   destinationCity,
   destinationCountry,
 }: Props) {
+  const { t } = useTranslation();
   const mapRef = useRef<MapView>(null);
   const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentRegionRef = useRef<Region>(WORLD_REGION);
@@ -214,7 +216,7 @@ export default function LocationPickerModal({
     setDroppedPin({ latitude, longitude });
     setSelectedShop({
       placeId: "custom",
-      name: "Custom location",
+      name: t("ui.locationPicker.customLocation"),
       address: `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`,
       latitude,
       longitude,
@@ -253,10 +255,10 @@ export default function LocationPickerModal({
           padding: 16, borderBottomWidth: 1, borderBottomColor: "#1C1A18",
         }}>
           <TouchableOpacity onPress={onClose}>
-            <Text style={{ color: "#F07A66", fontSize: 16 }}>Cancel</Text>
+            <Text style={{ color: "#F07A66", fontSize: 16 }}>{t("common.cancel")}</Text>
           </TouchableOpacity>
           <View style={{ alignItems: "center" }}>
-            <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>Find a Studio</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>{t("ui.locationPicker.title")}</Text>
             {destinationCity && (
               <Text style={{ color: "#A39C90", fontSize: 12 }}>{destinationCity}, {destinationCountry}</Text>
             )}
@@ -272,7 +274,7 @@ export default function LocationPickerModal({
           }}>
             <Text style={{ fontSize: 14 }}>✅</Text>
             <Text style={{ color: "#EDE6DA", fontSize: 13 }}>
-              {contactedIds.size} {contactedIds.size === 1 ? "studio" : "studios"} contacted this session
+              {t("ui.locationPicker.contactedCount", { count: contactedIds.size })}
             </Text>
           </View>
         )}
@@ -323,7 +325,7 @@ export default function LocationPickerModal({
               flexDirection: "row", alignItems: "center", gap: 8,
             }}>
               <ActivityIndicator color="#0d9488" size="small" />
-              <Text style={{ color: "#EDE6DA", fontSize: 13 }}>Searching for studios…</Text>
+              <Text style={{ color: "#EDE6DA", fontSize: 13 }}>{t("ui.locationPicker.searching")}</Text>
             </View>
           )}
 
@@ -335,7 +337,7 @@ export default function LocationPickerModal({
               paddingHorizontal: 14, paddingVertical: 10,
             }}>
               <Text style={{ color: "#A39C90", fontSize: 13, textAlign: "center" }}>
-                🔍 Zoom into a city to discover studios
+                🔍 {t("ui.locationPicker.zoomHint")}
               </Text>
             </View>
           )}
@@ -348,7 +350,7 @@ export default function LocationPickerModal({
               paddingHorizontal: 14, paddingVertical: 10,
             }}>
               <Text style={{ color: "#A39C90", fontSize: 13, textAlign: "center" }}>
-                No studios found here.{"\n"}Long-press to drop a pin manually.
+                {t("ui.locationPicker.noResults")}
               </Text>
             </View>
           )}
@@ -381,7 +383,7 @@ export default function LocationPickerModal({
                     </Text>
                   )}
                   {contactedIds.has(selectedShop.placeId) && (
-                    <Text style={{ color: "#10b981", fontSize: 12, marginTop: 3, fontWeight: "600" }}>✓ Contacted this session</Text>
+                    <Text style={{ color: "#10b981", fontSize: 12, marginTop: 3, fontWeight: "600" }}>✓ {t("ui.locationPicker.contacted")}</Text>
                   )}
                 </View>
               </View>
@@ -392,7 +394,7 @@ export default function LocationPickerModal({
                     onPress={() => handleContact("phone")}
                     style={{ flex: 1, borderRadius: 10, paddingVertical: 11, alignItems: "center", borderWidth: 1.5, borderColor: "#0d9488" }}
                   >
-                    <Text style={{ color: "#0d9488", fontSize: 14, fontWeight: "700" }}>📞 Call</Text>
+                    <Text style={{ color: "#0d9488", fontSize: 14, fontWeight: "700" }}>📞 {t("ui.locationPicker.call")}</Text>
                   </TouchableOpacity>
                 )}
                 {selectedShop.website && (
@@ -400,12 +402,12 @@ export default function LocationPickerModal({
                     onPress={() => handleContact("website")}
                     style={{ flex: 1, borderRadius: 10, paddingVertical: 11, alignItems: "center", borderWidth: 1.5, borderColor: "#0d9488" }}
                   >
-                    <Text style={{ color: "#0d9488", fontSize: 14, fontWeight: "700" }}>🌐 Website</Text>
+                    <Text style={{ color: "#0d9488", fontSize: 14, fontWeight: "700" }}>🌐 {t("ui.locationPicker.website")}</Text>
                   </TouchableOpacity>
                 )}
                 {!selectedShop.phone && !selectedShop.website && selectedShop.placeId !== "custom" && (
                   <Text style={{ color: "#8A8378", fontSize: 13, flex: 1, textAlign: "center", paddingVertical: 11 }}>
-                    No contact info available
+                    {t("ui.locationPicker.noContact")}
                   </Text>
                 )}
               </View>
@@ -414,7 +416,7 @@ export default function LocationPickerModal({
                 onPress={handleConfirm}
                 style={{ backgroundColor: "#C8402B", borderRadius: 12, paddingVertical: 14, alignItems: "center" }}
               >
-                <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>Set as Destination Studio</Text>
+                <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>{t("ui.locationPicker.confirm")}</Text>
               </TouchableOpacity>
             </View>
           )}

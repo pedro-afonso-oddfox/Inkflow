@@ -21,6 +21,7 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Input, Button } from "@components/ui";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
@@ -29,42 +30,43 @@ import { updateArtistProfile } from "@services/firebase/firestore";
 // ─── Supported currencies ────────────────────────────────────────────────────
 
 const CURRENCIES = [
-  { code: "EUR", label: "EUR — Euro" },
-  { code: "USD", label: "USD — US Dollar" },
-  { code: "GBP", label: "GBP — British Pound" },
-  { code: "BRL", label: "BRL — Brazilian Real" },
-  { code: "CAD", label: "CAD — Canadian Dollar" },
-  { code: "AUD", label: "AUD — Australian Dollar" },
-  { code: "JPY", label: "JPY — Japanese Yen" },
-  { code: "MXN", label: "MXN — Mexican Peso" },
-  { code: "CHF", label: "CHF — Swiss Franc" },
-  { code: "INR", label: "INR — Indian Rupee" },
-  { code: "KRW", label: "KRW — South Korean Won" },
-  { code: "ARS", label: "ARS — Argentine Peso" },
-  { code: "CLP", label: "CLP — Chilean Peso" },
-  { code: "COP", label: "COP — Colombian Peso" },
-  { code: "PEN", label: "PEN — Peruvian Sol" },
+  { code: "EUR", nameKey: "artistSettings.pricing.currencies.EUR" },
+  { code: "USD", nameKey: "artistSettings.pricing.currencies.USD" },
+  { code: "GBP", nameKey: "artistSettings.pricing.currencies.GBP" },
+  { code: "BRL", nameKey: "artistSettings.pricing.currencies.BRL" },
+  { code: "CAD", nameKey: "artistSettings.pricing.currencies.CAD" },
+  { code: "AUD", nameKey: "artistSettings.pricing.currencies.AUD" },
+  { code: "JPY", nameKey: "artistSettings.pricing.currencies.JPY" },
+  { code: "MXN", nameKey: "artistSettings.pricing.currencies.MXN" },
+  { code: "CHF", nameKey: "artistSettings.pricing.currencies.CHF" },
+  { code: "INR", nameKey: "artistSettings.pricing.currencies.INR" },
+  { code: "KRW", nameKey: "artistSettings.pricing.currencies.KRW" },
+  { code: "ARS", nameKey: "artistSettings.pricing.currencies.ARS" },
+  { code: "CLP", nameKey: "artistSettings.pricing.currencies.CLP" },
+  { code: "COP", nameKey: "artistSettings.pricing.currencies.COP" },
+  { code: "PEN", nameKey: "artistSettings.pricing.currencies.PEN" },
 ] as const;
 
 type CurrencyCode = typeof CURRENCIES[number]["code"];
 
 // ─── Validation ──────────────────────────────────────────────────────────────
+// Messages are i18n keys, translated at display.
 
 const schema = z
   .object({
     priceRangeMin: z
       .string()
-      .regex(/^\d+$/, "Must be a whole number")
+      .regex(/^\d+$/, "artistSettings.pricing.wholeNumber")
       .transform(Number)
-      .refine((n) => n >= 0, "Must be 0 or more"),
+      .refine((n) => n >= 0, "artistSettings.pricing.zeroOrMore"),
     priceRangeMax: z
       .string()
-      .regex(/^\d+$/, "Must be a whole number")
+      .regex(/^\d+$/, "artistSettings.pricing.wholeNumber")
       .transform(Number)
-      .refine((n) => n >= 0, "Must be 0 or more"),
+      .refine((n) => n >= 0, "artistSettings.pricing.zeroOrMore"),
   })
   .refine((d) => d.priceRangeMax >= d.priceRangeMin, {
-    message: "Max must be ≥ min",
+    message: "artistSettings.pricing.maxBelowMin",
     path: ["priceRangeMax"],
   });
 
@@ -76,6 +78,8 @@ type FormData = z.output<typeof schema>;
 // ─── Screen ──────────────────────────────────────────────────────────────────
 
 export default function ArtistPricingScreen() {
+  const { t } = useTranslation();
+  const currencyLabel = (c: { code: string; nameKey: string }) => `${c.code} · ${t(c.nameKey)}`;
   const artist = useAuthStore(selectArtistProfile);
   const { setUser, user } = useAuthStore();
 
@@ -110,7 +114,7 @@ export default function ArtistPricingScreen() {
       if (user) setUser({ ...user, ...updates } as typeof user);
       router.back();
     } catch (err: any) {
-      Alert.alert("Save failed", err.message ?? "Could not save pricing.");
+      Alert.alert(t("artistSettings.saveFailed"), err.message ?? t("artistSettings.pricing.saveError"));
     } finally {
       setIsSaving(false);
     }
@@ -131,14 +135,14 @@ export default function ArtistPricingScreen() {
           {/* Header */}
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
             <TouchableOpacity onPress={() => router.back()}>
-              <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
+              <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
             </TouchableOpacity>
-            <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "800" }}>Pricing</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "800" }}>{t("artistSettings.pricing.title")}</Text>
             <View style={{ width: 60 }} />
           </View>
 
           <Text style={{ color: "#A39C90", fontSize: 13, marginBottom: 24, lineHeight: 20 }}>
-            Set your price range so clients know what to expect. Shown as "From $X · {currency}" on your public profile.
+            {t("artistSettings.pricing.intro", { currency })}
           </Text>
 
           {/* Min / Max row */}
@@ -149,13 +153,13 @@ export default function ArtistPricingScreen() {
                 name="priceRangeMin"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label="Minimum price"
+                    label={t("artistSettings.pricing.minPrice")}
                     placeholder="100"
                     keyboardType="numeric"
                     value={String(value)}
                     onChangeText={onChange}
                     onBlur={onBlur}
-                    error={errors.priceRangeMin?.message}
+                    error={errors.priceRangeMin?.message ? t(errors.priceRangeMin.message) : undefined}
                   />
                 )}
               />
@@ -166,13 +170,13 @@ export default function ArtistPricingScreen() {
                 name="priceRangeMax"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label="Maximum price"
+                    label={t("artistSettings.pricing.maxPrice")}
                     placeholder="500"
                     keyboardType="numeric"
                     value={String(value)}
                     onChangeText={onChange}
                     onBlur={onBlur}
-                    error={errors.priceRangeMax?.message}
+                    error={errors.priceRangeMax?.message ? t(errors.priceRangeMax.message) : undefined}
                   />
                 )}
               />
@@ -182,7 +186,7 @@ export default function ArtistPricingScreen() {
           {/* Currency picker */}
           <View style={{ marginBottom: 32, marginTop: 4 }}>
             <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
-              Currency
+              {t("artistSettings.pricing.currency")}
             </Text>
             <TouchableOpacity
               onPress={() => setShowCurrencyPicker(true)}
@@ -198,14 +202,14 @@ export default function ArtistPricingScreen() {
               }}
             >
               <Text style={{ color: "#EDE6DA", fontSize: 15 }}>
-                {CURRENCIES.find((c) => c.code === currency)?.label ?? currency}
+                {(() => { const c = CURRENCIES.find((x) => x.code === currency); return c ? currencyLabel(c) : currency; })()}
               </Text>
               <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
             </TouchableOpacity>
           </View>
 
           <Button variant="primary" size="lg" fullWidth isLoading={isSaving} onPress={handleSubmit(onSubmit)}>
-            Save Pricing
+            {t("artistSettings.pricing.save")}
           </Button>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -219,9 +223,9 @@ export default function ArtistPricingScreen() {
       >
         <View style={{ flex: 1, backgroundColor: "#121110" }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, borderBottomWidth: 1, borderBottomColor: "#1C1A18" }}>
-            <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>Select Currency</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>{t("artistSettings.pricing.selectCurrency")}</Text>
             <TouchableOpacity onPress={() => setShowCurrencyPicker(false)}>
-              <Text style={{ color: "#F07A66", fontSize: 16 }}>Done</Text>
+              <Text style={{ color: "#F07A66", fontSize: 16 }}>{t("common.done")}</Text>
             </TouchableOpacity>
           </View>
           <FlatList
@@ -242,7 +246,7 @@ export default function ArtistPricingScreen() {
                   borderBottomColor: "#1C1A18",
                 }}
               >
-                <Text style={{ color: "#EDE6DA", fontSize: 15 }}>{item.label}</Text>
+                <Text style={{ color: "#EDE6DA", fontSize: 15 }}>{currencyLabel(item)}</Text>
                 {currency === item.code && (
                   <Text style={{ color: "#F07A66", fontSize: 18 }}>✓</Text>
                 )}

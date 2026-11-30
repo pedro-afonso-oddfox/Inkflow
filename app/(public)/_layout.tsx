@@ -12,9 +12,11 @@
 
 import { Tabs } from "expo-router";
 import { TabIcon } from "@components/ui/TabIcon";
+import { useTranslation } from "react-i18next";
 
 
 export default function PublicLayout() {
+  const { t } = useTranslation();
   return (
     <Tabs
       screenOptions={{
@@ -33,21 +35,21 @@ export default function PublicLayout() {
       <Tabs.Screen
         name="explore/index"
         options={{
-          title: "Explore",
+          title: t("navigation.explore"),
           tabBarIcon: ({ focused, color }) => <TabIcon name="search" color={color} focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="map/index"
         options={{
-          title: "Map",
+          title: t("publicNav.map"),
           tabBarIcon: ({ focused, color }) => <TabIcon name="map" color={color} focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="search/index"
         options={{
-          title: "Search",
+          title: t("common.search"),
           tabBarIcon: ({ focused, color }) => <TabIcon name="compass" color={color} focused={focused} />,
         }}
       />

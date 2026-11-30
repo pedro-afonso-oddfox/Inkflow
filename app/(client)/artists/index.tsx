@@ -31,7 +31,6 @@ import { EmptyState, Avatar } from "@components/ui";
 import { useExploreArtists, useArtistProfile } from "@hooks/useArtistProfile";
 import { useAuthStore, selectClientProfile } from "@stores/authStore";
 import { TattooStyle } from "@/types/models";
-import { TATTOO_STYLE_LABELS } from "@utils/constants";
 
 // Fetch a single connected artist for the "My Artists" row
 function ConnectedArtistChip({ artistId }: { artistId: string }) {
@@ -85,9 +84,9 @@ export default function ClientBrowseArtistsScreen() {
   const connectedIds = client?.connectedArtistIds ?? [];
 
   const STYLE_OPTIONS = [
-    { label: "All", value: undefined },
+    { label: t("clientArtists.all"), value: undefined },
     ...Object.values(TattooStyle).map((s) => ({
-      label: TATTOO_STYLE_LABELS[s],
+      label: t(`styleNames.${s}`),
       value: s,
     })),
   ];
@@ -108,12 +107,26 @@ export default function ClientBrowseArtistsScreen() {
             {/* Header */}
             <View style={{ padding: 16, paddingBottom: 12 }}>
               <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 2 }}>
-                Find Artists
+                {t("clientArtists.title")}
               </Text>
               <Text style={{ color: "#A39C90", fontSize: 13 }}>
-                Discover and book amazing talent
+                {t("clientArtists.subtitle")}
               </Text>
             </View>
+
+            {/* Body map entry (concept A) */}
+            <TouchableOpacity
+              onPress={() => router.push("/(client)/body" as any)}
+              accessibilityRole="button"
+              style={{ marginHorizontal: 16, marginBottom: 10, padding: 14, borderRadius: 12, backgroundColor: "#2A2725", borderWidth: 1, borderColor: "#3A3734", flexDirection: "row", alignItems: "center", gap: 12 }}
+            >
+              <Feather name="crosshair" size={22} color="#F4F1EA" />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>{t("bodyMap.openMap")}</Text>
+                <Text style={{ color: "#8A8378", fontSize: 12 }}>{t("bodyMap.openMapSub")}</Text>
+              </View>
+              <Feather name="chevron-right" size={20} color="#8A8378" />
+            </TouchableOpacity>
 
             {/* Arrivals board entry (guest spots coming to town) */}
             <TouchableOpacity
@@ -133,7 +146,7 @@ export default function ClientBrowseArtistsScreen() {
             {connectedIds.length > 0 && (
               <View style={{ marginBottom: 20 }}>
                 <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, paddingHorizontal: 16, marginBottom: 12 }}>
-                  My Artists
+                  {t("clientArtists.myArtists")}
                 </Text>
                 <ScrollView
                   horizontal
@@ -153,7 +166,7 @@ export default function ClientBrowseArtistsScreen() {
               <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: "#1C1A18", borderRadius: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: "#34302B" }}>
                 <Text style={{ marginRight: 8 }}>🔍</Text>
                 <TextInput
-                  placeholder="Search artists or cities..."
+                  placeholder={t("clientArtists.searchPlaceholder")}
                   placeholderTextColor="#8A8378"
                   value={searchQuery}
                   onChangeText={setSearchQuery}
@@ -199,7 +212,9 @@ export default function ClientBrowseArtistsScreen() {
 
             {/* Results label */}
             <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, paddingHorizontal: 16, marginBottom: 12 }}>
-              {selectedStyle ? `${TATTOO_STYLE_LABELS[selectedStyle]} Artists` : "All Artists"}{" "}
+              {selectedStyle
+                ? t("clientArtists.styleArtists", { style: t(`styleNames.${selectedStyle}`) })
+                : t("clientArtists.allArtists")}{" "}
               {filtered ? `· ${filtered.length}` : ""}
             </Text>
           </View>
@@ -212,9 +227,9 @@ export default function ClientBrowseArtistsScreen() {
           ) : (
             <EmptyState
               emoji="🎨"
-              title="No artists found"
-              subtitle="Try a different style or city"
-              actionLabel="Clear filters"
+              title={t("clientArtists.emptyTitle")}
+              subtitle={t("clientArtists.emptySubtitle")}
+              actionLabel={t("clientArtists.clearFilters")}
               onAction={() => { setSelectedStyle(undefined); setSearchQuery(""); }}
             />
           )

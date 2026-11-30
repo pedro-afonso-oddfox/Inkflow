@@ -87,7 +87,7 @@ describe("i18n — language switching", () => {
     expect(i18n.t("common.save")).toBe("Save");
 
     await i18n.changeLanguage("pt");
-    expect(i18n.t("common.save")).toBe("Salvar");
+    expect(i18n.t("common.save")).toBe("Guardar");
 
     // Reset
     await i18n.changeLanguage("en");

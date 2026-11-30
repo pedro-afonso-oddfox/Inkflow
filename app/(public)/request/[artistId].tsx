@@ -17,7 +17,7 @@
  *   → Firestore write → notification → artist sees it in slots/inbox
  */
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -47,18 +47,25 @@ import { CHANNEL_LABELS, STORAGE_PATHS } from "@utils/constants";
 import { formatMoney, FALLBACK_CURRENCY } from "@utils/money";
 import { nanoid } from "@/utils/nanoid";
 import { format } from "date-fns";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import { dateLocale } from "@utils/dateLocale";
 
-const schema = z.object({
-  tattooDescription: z
-    .string()
-    .min(10, "Please describe your tattoo idea (at least 10 characters)")
-    .max(2000, "Description must be under 2000 characters"),
-  bodyPlacement: z.string().min(2, "Where on the body?").max(200, "Too long"),
-  estimatedSizeCm: z.string().optional(),
-  budget: z.string().optional(),
-  clientNotes: z.string().max(1000, "Notes must be under 1000 characters").optional(),
-});
-type FormData = z.infer<typeof schema>;
+const makeSchema = (t: TFunction) =>
+  z.object({
+    tattooDescription: z
+      .string()
+      .min(10, t("bookingRequest.errors.descriptionMin"))
+      .max(2000, t("bookingRequest.errors.descriptionMax")),
+    bodyPlacement: z
+      .string()
+      .min(2, t("bookingRequest.errors.placementMin"))
+      .max(200, t("bookingRequest.errors.placementMax")),
+    estimatedSizeCm: z.string().optional(),
+    budget: z.string().optional(),
+    clientNotes: z.string().max(1000, t("bookingRequest.errors.notesMax")).optional(),
+  });
+type FormData = z.infer<ReturnType<typeof makeSchema>>;
 
 const CHANNELS = [
   MessagingChannel.IN_APP,
@@ -67,14 +74,18 @@ const CHANNELS = [
   MessagingChannel.EMAIL,
 ];
 
-const SESSION_TYPE_LABELS: Record<string, string> = {
-  full_day: "Full Day",
-  half_day: "Half Day",
-  flash: "Flash",
-  consultation: "Consultation",
+const SESSION_TYPE_KEYS: Record<string, string> = {
+  full_day: "bookingRequest.sessionTypes.full_day",
+  half_day: "bookingRequest.sessionTypes.half_day",
+  flash: "bookingRequest.sessionTypes.flash",
+  consultation: "bookingRequest.sessionTypes.consultation",
 };
 
 export default function AppointmentRequestScreen() {
+  const { t } = useTranslation();
+  const schema = useMemo(() => makeSchema(t), [t]);
+  const channelLabel = (channel: string) =>
+    t(`bookingRequest.channels.${channel}`, { defaultValue: CHANNEL_LABELS[channel] });
   const { artistId, slotId } = useLocalSearchParams<{ artistId: string; slotId?: string }>();
   const { user } = useAuthStore();
   const { data: artist } = useArtistProfile(artistId);
@@ -101,7 +112,7 @@ export default function AppointmentRequestScreen() {
   const handleAddReference = async () => {
     if (!user) return;
     if (referenceUris.length >= 5) {
-      Alert.alert("Max 5 reference images", "Remove one before adding another.");
+      Alert.alert(t("bookingRequest.maxRefsTitle"), t("bookingRequest.maxRefsBody"));
       return;
     }
     const asset = await pickMedia("images", false);
@@ -161,19 +172,22 @@ export default function AppointmentRequestScreen() {
       // Notify the artist (local notification as a fallback — real push
       // would be sent by a Cloud Function listening to the Firestore write)
       await showLocalNotification(
-        "New Booking Request! 🎨",
-        `${user.displayName} wants to book a session with you.`,
+        `${t("bookingRequest.notifTitle")} 🎨`,
+        t("bookingRequest.notifBody", { name: user.displayName }),
         { type: "new_booking_request" }
       );
 
       Alert.alert(
-        "Request sent! 🎉",
-        `${artist?.displayName ?? "The artist"} will get back to you via ${CHANNEL_LABELS[preferredChannel]}.`,
-        [{ text: "OK", onPress: () => router.replace("/(client)/appointments") }]
+        `${t("bookingRequest.sentTitle")} 🎉`,
+        t("bookingRequest.sentBody", {
+          name: artist?.displayName ?? t("bookingRequest.theArtist"),
+          channel: channelLabel(preferredChannel),
+        }),
+        [{ text: t("bookingRequest.ok"), onPress: () => router.replace("/(client)/appointments") }]
       );
     } catch {
       setIsUploadingRefs(false);
-      Alert.alert("Error", "Could not send request. Please try again.");
+      Alert.alert(t("bookingRequest.errorTitle"), t("bookingRequest.errorBody"));
     }
   };
 
@@ -184,15 +198,15 @@ export default function AppointmentRequestScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
         <ScrollView testID="booking-scroll" contentContainerStyle={{ padding: 24 }} keyboardShouldPersistTaps="handled">
           <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 24 }}>
-            <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
+            <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
           </TouchableOpacity>
 
           <Text style={{ color: "#EDE6DA", fontSize: 26, fontWeight: "800", marginBottom: 4 }}>
-            Request Appointment
+            {t("bookingRequest.title")}
           </Text>
           {artist && (
             <Text style={{ color: "#A39C90", fontSize: 15, marginBottom: 24 }}>
-              with {artist.displayName}
+              {t("bookingRequest.withArtist", { name: artist.displayName })}
             </Text>
           )}
 
@@ -207,23 +221,23 @@ export default function AppointmentRequestScreen() {
               marginBottom: 24,
             }}>
               <Text style={{ color: "#F07A66", fontSize: 11, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>
-                Selected Slot
+                {t("bookingRequest.selectedSlot")}
               </Text>
               <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>
-                {format(slot.startTime, "EEEE, MMMM d, yyyy")}
+                {format(slot.startTime, "EEEE, d MMMM yyyy", { locale: dateLocale() })}
               </Text>
               <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 2 }}>
-                {format(slot.startTime, "h:mm a")} – {format(slot.endTime, "h:mm a")}
+                {format(slot.startTime, "p", { locale: dateLocale() })} – {format(slot.endTime, "p", { locale: dateLocale() })}
               </Text>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 }}>
-                <Badge label={SESSION_TYPE_LABELS[slot.sessionType] ?? slot.sessionType} variant="purple" size="sm" />
+                <Badge label={SESSION_TYPE_KEYS[slot.sessionType] ? t(SESSION_TYPE_KEYS[slot.sessionType]) : slot.sessionType} variant="purple" size="sm" />
                 <Text style={{ color: "#A39C90", fontSize: 12 }}>
                   📍 {slot.location.city}, {slot.location.country}
                 </Text>
               </View>
               {slot.depositRequired && (
                 <Text style={{ color: "#d97706", fontSize: 12, marginTop: 6 }}>
-                  Deposit required: {formatMoney(slot.depositRequired, slot.currency ?? artist?.currency)}
+                  {t("bookingRequest.depositRequired", { amount: formatMoney(slot.depositRequired, slot.currency ?? artist?.currency) })}
                 </Text>
               )}
             </View>
@@ -236,8 +250,8 @@ export default function AppointmentRequestScreen() {
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
                 testID="booking-description"
-                label="Describe your tattoo idea"
-                placeholder="I'd love a geometric wolf on my forearm, about 15cm, blackwork style..."
+                label={t("bookingRequest.descriptionLabel")}
+                placeholder={t("bookingRequest.descriptionPlaceholder")}
                 multiline
                 numberOfLines={4}
                 value={value}
@@ -256,8 +270,8 @@ export default function AppointmentRequestScreen() {
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
                 testID="booking-placement"
-                label="Body placement"
-                placeholder="e.g. Left forearm, right shoulder blade"
+                label={t("bookingRequest.placementLabel")}
+                placeholder={t("bookingRequest.placementPlaceholder")}
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
@@ -274,8 +288,8 @@ export default function AppointmentRequestScreen() {
                 name="estimatedSizeCm"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label="Est. size (cm)"
-                    placeholder="e.g. 15"
+                    label={t("bookingRequest.sizeLabel")}
+                    placeholder={t("bookingRequest.sizePlaceholder")}
                     keyboardType="numeric"
                     value={value}
                     onChangeText={onChange}
@@ -290,8 +304,8 @@ export default function AppointmentRequestScreen() {
                 name="budget"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label={`Budget (${artist?.currency ?? FALLBACK_CURRENCY})`}
-                    placeholder="e.g. 500"
+                    label={t("bookingRequest.budgetLabel", { currency: artist?.currency ?? FALLBACK_CURRENCY })}
+                    placeholder={t("bookingRequest.budgetPlaceholder")}
                     keyboardType="numeric"
                     value={value}
                     onChangeText={onChange}
@@ -304,7 +318,7 @@ export default function AppointmentRequestScreen() {
 
           {/* Reference images */}
           <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 }}>
-            Reference Images (optional, max 5)
+            {t("bookingRequest.referencesLabel")}
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 20 }}>
             {referenceUris.map((uri) => (
@@ -348,8 +362,8 @@ export default function AppointmentRequestScreen() {
             name="clientNotes"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
-                label="Additional notes (optional)"
-                placeholder="Anything else the artist should know..."
+                label={t("bookingRequest.notesLabel")}
+                placeholder={t("bookingRequest.notesPlaceholder")}
                 multiline
                 numberOfLines={3}
                 value={value}
@@ -362,7 +376,7 @@ export default function AppointmentRequestScreen() {
 
           {/* Preferred contact channel */}
           <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 }}>
-            Preferred contact method
+            {t("bookingRequest.contactMethod")}
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 32 }}>
             {CHANNELS.map((channel) => (
@@ -379,7 +393,7 @@ export default function AppointmentRequestScreen() {
                 }}
               >
                 <Text style={{ color: preferredChannel === channel ? "#F2A595" : "#A39C90", fontSize: 13, fontWeight: "600" }}>
-                  {CHANNEL_LABELS[channel]}
+                  {channelLabel(channel)}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -393,7 +407,7 @@ export default function AppointmentRequestScreen() {
             isLoading={isLoading}
             onPress={handleSubmit(onSubmit)}
           >
-            {isUploadingRefs ? "Uploading images…" : "Send Request 🚀"}
+            {isUploadingRefs ? t("bookingRequest.uploading") : `${t("bookingRequest.submit")} 🚀`}
           </Button>
 
         </ScrollView>

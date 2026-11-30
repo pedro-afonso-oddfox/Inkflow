@@ -40,6 +40,8 @@ import { queryKeys } from "@config/queryClient";
 import { Avatar, Badge } from "@components/ui";
 import { ArtistProfile, Trip, TattooStyle } from "@/types/models";
 import { format } from "date-fns";
+import { useTranslation } from "react-i18next";
+import { dateLocale } from "@utils/dateLocale";
 import { useAuthStore, selectClientProfile } from "@stores/authStore";
 import { useUIStore } from "@stores/uiStore";
 import {
@@ -76,20 +78,7 @@ const DARK_MAP_STYLE = [
 
 // ─── Style filter labels ───────────────────────────────────────────────────────
 
-const STYLE_LABELS: Record<TattooStyle, string> = {
-  [TattooStyle.BLACKWORK]:      "Blackwork",
-  [TattooStyle.REALISM]:        "Realism",
-  [TattooStyle.TRADITIONAL]:    "Traditional",
-  [TattooStyle.NEO_TRADITIONAL]:"Neo-Trad",
-  [TattooStyle.JAPANESE]:       "Japanese",
-  [TattooStyle.WATERCOLOR]:     "Watercolor",
-  [TattooStyle.GEOMETRIC]:      "Geometric",
-  [TattooStyle.MINIMALIST]:     "Minimalist",
-  [TattooStyle.TRIBAL]:         "Tribal",
-  [TattooStyle.DOTWORK]:        "Dotwork",
-  [TattooStyle.NEW_SCHOOL]:     "New School",
-  [TattooStyle.ORNAMENTAL]:     "Ornamental",
-};
+// Labels come from the shared styleNames.* translation keys.
 
 // ─── Pin shape ─────────────────────────────────────────────────────────────────
 
@@ -177,6 +166,7 @@ type SelectedPin =
 // ─── Component ─────────────────────────────────────────────────────────────────
 
 export default function MapScreen() {
+  const { t } = useTranslation();
   const mapRef       = useRef<MapView>(null);
   const cardAnim     = useRef(new Animated.Value(0)).current;
   const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -330,10 +320,10 @@ export default function MapScreen() {
 
   const requireAuth = (action: () => void) => {
     if (!isAuthenticated) {
-      Alert.alert("Sign in required", "Create a free account or sign in to contact this studio.", [
-        { text: "Cancel", style: "cancel" },
-        { text: "Sign In", onPress: () => router.push("/(auth)/login") },
-        { text: "Register", onPress: () => router.push("/(auth)/register-client") },
+      Alert.alert(t("publicMap.signInRequiredTitle"), t("publicMap.signInRequiredBody"), [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("publicMap.signIn"), onPress: () => router.push("/(auth)/login") },
+        { text: t("publicMap.register"), onPress: () => router.push("/(auth)/register-client") },
       ]);
       return;
     }
@@ -403,7 +393,7 @@ export default function MapScreen() {
             coordinate={{ latitude: trip.coordinates!.latitude, longitude: trip.coordinates!.longitude }}
             emoji="✈️"
             color="#d97706"
-            onPress={() => setSelected({ kind: "trip", trip, artistName: artistNames[trip.artistId] ?? "Artist" })}
+            onPress={() => setSelected({ kind: "trip", trip, artistName: artistNames[trip.artistId] ?? t("publicMap.artistFallback") })}
           />
         ))}
 
@@ -429,7 +419,7 @@ export default function MapScreen() {
           {/* City filter pill */}
           {availableCities.length > 0 && (
             <FilterChip
-              label={activeCity ? `📍 ${activeCity}` : "📍 City"}
+              label={activeCity ? `📍 ${activeCity}` : `📍 ${t("publicMap.city")}`}
               active={!!activeCity}
               onPress={() => setShowCityFilters((v) => !v)}
               accentColor="#0d9488"
@@ -438,14 +428,14 @@ export default function MapScreen() {
 
           {/* Clear pill — shown when any filter is active */}
           {activeFilterCount > 0 && (
-            <FilterChip label={`✕ Clear (${activeFilterCount})`} active onPress={clearFilters} accentColor="#8A8378" />
+            <FilterChip label={`✕ ${t("publicMap.clear", { count: activeFilterCount })}`} active onPress={clearFilters} accentColor="#8A8378" />
           )}
 
           {/* Style chips */}
           {Object.values(TattooStyle).map((style) => (
             <FilterChip
               key={style}
-              label={STYLE_LABELS[style as TattooStyle]}
+              label={t(`styleNames.${style}`)}
               active={activeStyles.has(style as TattooStyle)}
               onPress={() => toggleStyle(style as TattooStyle)}
             />
@@ -487,13 +477,13 @@ export default function MapScreen() {
         backgroundColor: "rgba(13,13,13,0.85)", borderRadius: 12, padding: 10, gap: 6,
       }}>
         {[
-          { color: "#F07A66", label: "Studio" },
-          { color: "#d97706", label: "Travel" },
-          { color: "#0d9488", label: "Shop" },
-        ].map(({ color, label }) => (
-          <View key={label} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          { color: "#F07A66", labelKey: "publicMap.legendStudio" },
+          { color: "#d97706", labelKey: "publicMap.legendTravel" },
+          { color: "#0d9488", labelKey: "publicMap.legendShop" },
+        ].map(({ color, labelKey }) => (
+          <View key={labelKey} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color }} />
-            <Text style={{ color: "#EDE6DA", fontSize: 10 }}>{label}</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 10 }}>{t(labelKey)}</Text>
           </View>
         ))}
       </View>
@@ -508,7 +498,7 @@ export default function MapScreen() {
         }}>
           <ActivityIndicator color="#E8553F" size="small" />
           <Text style={{ color: "#EDE6DA", fontSize: 13 }}>
-            {shopsLoading ? "Searching nearby shops…" : "Loading artists…"}
+            {shopsLoading ? t("publicMap.searchingShops") : t("publicMap.loadingArtists")}
           </Text>
         </View>
       )}
@@ -521,7 +511,7 @@ export default function MapScreen() {
           paddingHorizontal: 14, paddingVertical: 8,
         }}>
           <Text style={{ color: "#A39C90", fontSize: 13 }}>
-            🔍 Zoom into a city to discover studios
+            🔍 {t("publicMap.zoomHint")}
           </Text>
         </View>
       )}
@@ -529,6 +519,7 @@ export default function MapScreen() {
       {/* ── My location button ── */}
       {locationGranted && (
         <TouchableOpacity
+          accessibilityLabel={t("publicMap.myLocation")}
           onPress={async () => {
             const loc = await Location.getCurrentPositionAsync({});
             const { latitude, longitude } = loc.coords;
@@ -565,12 +556,12 @@ export default function MapScreen() {
                     <Text style={{ color: "#A39C90", fontSize: 13 }}>📍 {selected.artist.baseCity}, {selected.artist.baseCountry}</Text>
                     {selected.artist.styles && selected.artist.styles.length > 0 && (
                       <Text style={{ color: "#8A8378", fontSize: 12, marginTop: 2 }} numberOfLines={1}>
-                        {selected.artist.styles.map((s) => STYLE_LABELS[s as TattooStyle] ?? s).join(" · ")}
+                        {selected.artist.styles.map((s) => t(`styleNames.${s}`, { defaultValue: s })).join(" · ")}
                       </Text>
                     )}
                     {selected.artist.isAcceptingRequests && (
                       <View style={{ marginTop: 4 }}>
-                        <Badge label="Accepting requests" variant="success" size="sm" />
+                        <Badge label={t("publicMap.acceptingRequests")} variant="success" size="sm" />
                       </View>
                     )}
                   </View>
@@ -589,7 +580,7 @@ export default function MapScreen() {
                       }}
                     >
                       <Text style={{ color: "#F07A66", fontSize: 14, fontWeight: "700" }}>
-                        {messagingArtistId === selected.artist.id ? "…" : "Message"}
+                        {messagingArtistId === selected.artist.id ? "…" : t("publicMap.message")}
                       </Text>
                     </TouchableOpacity>
                   )}
@@ -600,7 +591,7 @@ export default function MapScreen() {
                       onPress={handleBook}
                       style={{ flex: 1, backgroundColor: "#C8402B", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
                     >
-                      <Text style={{ color: "#EDE6DA", fontSize: 14, fontWeight: "700" }}>Book Now</Text>
+                      <Text style={{ color: "#EDE6DA", fontSize: 14, fontWeight: "700" }}>{t("publicMap.bookNow")}</Text>
                     </TouchableOpacity>
                   )}
 
@@ -610,7 +601,7 @@ export default function MapScreen() {
                       onPress={handleViewProfile}
                       style={{ flex: 1, backgroundColor: "#C8402B", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
                     >
-                      <Text style={{ color: "#EDE6DA", fontSize: 14, fontWeight: "700" }}>View Profile</Text>
+                      <Text style={{ color: "#EDE6DA", fontSize: 14, fontWeight: "700" }}>{t("publicMap.viewProfile")}</Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -618,7 +609,7 @@ export default function MapScreen() {
                 {/* View Profile link when Book Now is the primary CTA */}
                 {selected.artist.isAcceptingRequests && (
                   <TouchableOpacity onPress={handleViewProfile} style={{ alignItems: "center", marginTop: 10 }}>
-                    <Text style={{ color: "#8A8378", fontSize: 13 }}>View full profile →</Text>
+                    <Text style={{ color: "#8A8378", fontSize: 13 }}>{t("publicMap.viewFullProfile")} →</Text>
                   </TouchableOpacity>
                 )}
               </>
@@ -635,14 +626,14 @@ export default function MapScreen() {
                   </View>
                 </View>
                 <Text style={{ color: "#d97706", fontSize: 13, marginBottom: 16 }}>
-                  {format(selected.trip.startDate, "MMM d")} – {format(selected.trip.endDate, "MMM d, yyyy")}
-                  {selected.trip.slotIds.length > 0 ? `  ·  ${selected.trip.slotIds.length} slots available` : ""}
+                  {format(selected.trip.startDate, "d MMM", { locale: dateLocale() })} – {format(selected.trip.endDate, "d MMM yyyy", { locale: dateLocale() })}
+                  {selected.trip.slotIds.length > 0 ? `  ·  ${t("publicMap.slotsAvailable", { count: selected.trip.slotIds.length })}` : ""}
                 </Text>
                 <TouchableOpacity
                   onPress={handleViewProfile}
                   style={{ backgroundColor: "#C8402B", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
                 >
-                  <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>View Profile</Text>
+                  <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>{t("publicMap.viewProfile")}</Text>
                 </TouchableOpacity>
               </>
             )}
@@ -673,7 +664,7 @@ export default function MapScreen() {
                       onPress={() => requireAuth(() => Linking.openURL(`tel:${selected.place.phone!.replace(/\s/g, "")}`))}
                       style={{ flex: 1, borderRadius: 12, paddingVertical: 13, alignItems: "center", borderWidth: 1.5, borderColor: "#0d9488" }}
                     >
-                      <Text style={{ color: "#0d9488", fontSize: 15, fontWeight: "700" }}>📞 Call</Text>
+                      <Text style={{ color: "#0d9488", fontSize: 15, fontWeight: "700" }}>📞 {t("publicMap.call")}</Text>
                     </TouchableOpacity>
                   )}
                   {selected.place.website && (
@@ -681,12 +672,12 @@ export default function MapScreen() {
                       onPress={() => requireAuth(() => Linking.openURL(selected.place.website!))}
                       style={{ flex: 1, backgroundColor: "#0d9488", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
                     >
-                      <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>🌐 Website</Text>
+                      <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>🌐 {t("publicMap.website")}</Text>
                     </TouchableOpacity>
                   )}
                   {!selected.place.phone && !selected.place.website && (
                     <View style={{ flex: 1, alignItems: "center", paddingVertical: 12 }}>
-                      <Text style={{ color: "#8A8378", fontSize: 13 }}>No contact info available</Text>
+                      <Text style={{ color: "#8A8378", fontSize: 13 }}>{t("publicMap.noContact")}</Text>
                     </View>
                   )}
                 </View>

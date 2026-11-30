@@ -32,10 +32,12 @@ import { functions } from "@services/firebase/config";
 import { colors, spacing, radii, typography } from "@theme";
 import { queryKeys } from "@config/queryClient";
 import { formatMoney } from "@utils/money";
+import { useTranslation } from "react-i18next";
 
 // ─── Inner component (needs StripeProvider ancestor) ──────────────────────────
 
 function PaymentForm({ appointmentId }: { appointmentId: string }) {
+  const { t } = useTranslation();
   const { initPaymentSheet, presentPaymentSheet } = useStripe();
   const client = useAuthStore(selectClientProfile);
   const [loading, setLoading]   = useState(true);
@@ -71,18 +73,18 @@ function PaymentForm({ appointmentId }: { appointmentId: string }) {
 
       const { error: initError } = await initPaymentSheet({
         paymentIntentClientSecret: clientSecret,
-        merchantDisplayName: "InkFlow",
+        merchantDisplayName: "Inkflow",
         allowsDelayedPaymentMethods: false,
       });
 
       if (initError) throw new Error(initError.message);
       setReady(true);
     } catch (err: any) {
-      setError(err?.message ?? "Failed to initialize payment");
+      setError(err?.message ?? t("clientPayment.initFailed"));
     } finally {
       setLoading(false);
     }
-  }, [appointmentId, initPaymentSheet]);
+  }, [appointmentId, initPaymentSheet, t]);
 
   useEffect(() => {
     initSheet();
@@ -95,16 +97,16 @@ function PaymentForm({ appointmentId }: { appointmentId: string }) {
       const { error: payError } = await presentPaymentSheet();
       if (payError) {
         if (payError.code !== "Canceled") {
-          Alert.alert("Payment failed", payError.message);
+          Alert.alert(t("clientPayment.failedTitle"), payError.message);
         }
       } else {
         if (client?.id) {
           queryClient.invalidateQueries({ queryKey: queryKeys.myAppointments(client.id) });
         }
         Alert.alert(
-          "Payment successful! 🎉",
-          "Your deposit has been received. The artist has been notified.",
-          [{ text: "OK", onPress: () => router.back() }]
+          t("clientPayment.successTitle"),
+          t("clientPayment.successBody"),
+          [{ text: t("clientPayment.ok"), onPress: () => router.back() }]
         );
       }
     } finally {
@@ -122,10 +124,10 @@ function PaymentForm({ appointmentId }: { appointmentId: string }) {
         marginBottom: spacing.lg,
       }}>
         <Text style={{ color: colors.textSecondary, fontSize: typography.sm, marginBottom: spacing.xs }}>
-          Deposit for
+          {t("clientPayment.depositFor")}
         </Text>
         <Text style={{ color: colors.textPrimary, fontSize: typography.xl, fontWeight: typography.bold }}>
-          {artist?.displayName ?? "Your appointment"}
+          {artist?.displayName ?? t("clientPayment.yourAppointment")}
         </Text>
         {appt?.depositAmount != null && appt.depositAmount > 0 && (
           <Text style={{ color: colors.accent, fontSize: typography.h3, fontWeight: typography.extrabold, marginTop: spacing.sm }}>
@@ -143,7 +145,7 @@ function PaymentForm({ appointmentId }: { appointmentId: string }) {
           <Text style={{ color: colors.error, fontSize: typography.sm }}>{error}</Text>
           <TouchableOpacity onPress={initSheet} style={{ marginTop: spacing.sm }}>
             <Text style={{ color: colors.accent, fontSize: typography.sm, fontWeight: typography.semibold }}>
-              Try again
+              {t("common.retry")}
             </Text>
           </TouchableOpacity>
         </View>
@@ -154,7 +156,7 @@ function PaymentForm({ appointmentId }: { appointmentId: string }) {
         <View style={{ alignItems: "center", marginTop: spacing.xxl }}>
           <ActivityIndicator color={colors.accent} size="large" />
           <Text style={{ color: colors.textSecondary, marginTop: spacing.md, fontSize: typography.sm }}>
-            Preparing payment…
+            {t("clientPayment.preparing")}
           </Text>
         </View>
       ) : (
@@ -163,7 +165,7 @@ function PaymentForm({ appointmentId }: { appointmentId: string }) {
           onPress={handlePay}
           disabled={!ready || paying}
           accessibilityRole="button"
-          accessibilityLabel={`Pay ${formatMoney(appt?.depositAmount, appt?.currency)} deposit`}
+          accessibilityLabel={t("clientPayment.payDepositA11y", { amount: formatMoney(appt?.depositAmount, appt?.currency) })}
           style={{
             backgroundColor: ready ? colors.primary : colors.bgBorder,
             borderRadius: radii.lg,
@@ -175,7 +177,7 @@ function PaymentForm({ appointmentId }: { appointmentId: string }) {
             <ActivityIndicator color="#fff" />
           ) : (
             <Text style={{ color: "#fff", fontSize: typography.lg, fontWeight: typography.bold }}>
-              Pay Deposit
+              {t("clientPayment.payDeposit")}
             </Text>
           )}
         </TouchableOpacity>
@@ -185,8 +187,7 @@ function PaymentForm({ appointmentId }: { appointmentId: string }) {
         color: colors.textTertiary, fontSize: typography.xs,
         textAlign: "center", marginTop: spacing.lg,
       }}>
-        Payments are processed securely by Stripe.{"\n"}
-        Your card details are never stored on our servers.
+        {t("clientPayment.secureNote")}
       </Text>
     </View>
   );
@@ -195,6 +196,7 @@ function PaymentForm({ appointmentId }: { appointmentId: string }) {
 // ─── Screen wrapper with StripeProvider ───────────────────────────────────────
 
 export default function PaymentScreen() {
+  const { t } = useTranslation();
   const { appointmentId } = useLocalSearchParams<{ appointmentId: string }>();
 
   const publishableKey = process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
@@ -209,10 +211,10 @@ export default function PaymentScreen() {
           borderBottomWidth: 1, borderBottomColor: colors.bgBorder,
         }}>
           <TouchableOpacity onPress={() => router.back()} style={{ marginRight: spacing.md }}>
-            <Text style={{ color: colors.textSecondary, fontSize: typography.md }}>← Back</Text>
+            <Text style={{ color: colors.textSecondary, fontSize: typography.md }}>{t("clientPayment.back")}</Text>
           </TouchableOpacity>
           <Text style={{ color: colors.textPrimary, fontSize: typography.xl, fontWeight: typography.bold }}>
-            Pay Deposit
+            {t("clientPayment.payDeposit")}
           </Text>
         </View>
 

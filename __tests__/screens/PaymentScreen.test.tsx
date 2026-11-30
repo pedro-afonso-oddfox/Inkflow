@@ -126,7 +126,7 @@ describe("PaymentScreen — success path", () => {
 
   it("renders the Pay Deposit header", async () => {
     const { getByText } = render(<PaymentScreen />);
-    expect(getByText("Pay Deposit")).toBeTruthy();
+    expect(getByText("Pay deposit")).toBeTruthy();
   });
 
   it("shows the pay button once the sheet is ready", async () => {

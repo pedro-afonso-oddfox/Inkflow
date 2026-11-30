@@ -7,6 +7,7 @@
 
 import React, { useEffect, useRef } from "react";
 import { View, Animated, StyleSheet } from "react-native";
+import { useTranslation } from "react-i18next";
 
 interface Props {
   visible: boolean;
@@ -32,10 +33,17 @@ function Dot({ delay }: { delay: number }) {
 }
 
 export function TypingIndicator({ visible }: Props) {
+  const { t } = useTranslation();
   if (!visible) return null;
 
   return (
-    <View testID="typing-indicator" style={styles.container}>
+    <View
+      testID="typing-indicator"
+      style={styles.container}
+      accessible
+      accessibilityLabel={t("ui.typing")}
+      accessibilityLiveRegion="polite"
+    >
       <View style={styles.bubble}>
         <Dot delay={0} />
         <Dot delay={200} />

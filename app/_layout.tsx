@@ -37,7 +37,8 @@ import {
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from "@expo-google-fonts/inter";
 import { queryClient } from "@config/queryClient";
 import { initSentry } from "@config/sentry";
-import "@config/i18n"; // Initialize i18n before any component renders
+import i18n from "@config/i18n"; // Initialize i18n before any component renders
+import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@stores/authStore";
 import { useUIStore } from "@stores/uiStore";
 import { subscribeToAuthChanges, fetchUserProfile, getUserRoles } from "@services/firebase/auth";
@@ -75,16 +76,16 @@ class ErrorBoundary extends Component<
         <View style={{ flex: 1, backgroundColor: "#121110", alignItems: "center", justifyContent: "center", padding: 32 }}>
           <Text style={{ fontSize: 40, marginBottom: 16 }}>⚠️</Text>
           <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "700", marginBottom: 8, textAlign: "center" }}>
-            Something went wrong
+            {i18n.t("common.error")}
           </Text>
           <Text style={{ color: "#A39C90", fontSize: 14, textAlign: "center", marginBottom: 32 }}>
-            The app encountered an unexpected error.
+            {i18n.t("rootLayout.errorBody")}
           </Text>
           <TouchableOpacity
             onPress={() => this.setState({ error: null })}
             style={{ backgroundColor: "#C8402B", borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 }}
           >
-            <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>Try again</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>{i18n.t("common.retry")}</Text>
           </TouchableOpacity>
         </View>
       );
@@ -96,6 +97,7 @@ class ErrorBoundary extends Component<
 // ─── Offline Banner ────────────────────────────────────────────────────────────
 
 function OfflineBanner() {
+  const { t } = useTranslation();
   const isOffline = useUIStore((s) => s.isOffline);
   if (!isOffline) return null;
   return (
@@ -103,11 +105,11 @@ function OfflineBanner() {
       testID="offline-banner"
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
-      accessibilityLabel="No internet connection — some features may be unavailable"
+      accessibilityLabel={t("common.offline")}
       style={{ backgroundColor: "#7f1d1d", paddingVertical: 8, alignItems: "center" }}
     >
       <Text style={{ color: "#fca5a5", fontSize: 12, fontWeight: "600" }}>
-        No internet connection — some features may be unavailable
+        {t("common.offline")}
       </Text>
     </View>
   );

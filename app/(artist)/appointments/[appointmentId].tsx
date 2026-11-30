@@ -31,20 +31,21 @@ import {
 } from "@services/firebase/firestore";
 import { showLocalNotification } from "@services/notifications";
 import { format } from "date-fns";
+import { dateLocale } from "@utils/dateLocale";
 import { formatMoney } from "@utils/money";
 import { formatTattooSize } from "@utils/units";
 
 const STATUS_META: Record<
   AppointmentStatus,
-  { label: string; variant: "warning" | "success" | "info" | "danger" | "default" }
+  { labelKey: string; variant: "warning" | "success" | "info" | "danger" | "default" }
 > = {
-  [AppointmentStatus.REQUESTED]:          { label: "Pending",    variant: "warning" },
-  [AppointmentStatus.CONFIRMED]:          { label: "Confirmed",  variant: "success" },
-  [AppointmentStatus.DEPOSIT_PAID]:       { label: "Dep. Paid",  variant: "success" },
-  [AppointmentStatus.COMPLETED]:          { label: "Done",       variant: "info"    },
-  [AppointmentStatus.CANCELLED_BY_ARTIST]:{ label: "Cancelled",  variant: "danger"  },
-  [AppointmentStatus.CANCELLED_BY_CLIENT]:{ label: "Cancelled",  variant: "danger"  },
-  [AppointmentStatus.NO_SHOW]:            { label: "No-show",    variant: "danger"  },
+  [AppointmentStatus.REQUESTED]:          { labelKey: "artistAppointments.status.pending",    variant: "warning" },
+  [AppointmentStatus.CONFIRMED]:          { labelKey: "artistAppointments.status.confirmed",  variant: "success" },
+  [AppointmentStatus.DEPOSIT_PAID]:       { labelKey: "artistAppointments.status.depositPaid",  variant: "success" },
+  [AppointmentStatus.COMPLETED]:          { labelKey: "artistAppointments.status.done",       variant: "info"    },
+  [AppointmentStatus.CANCELLED_BY_ARTIST]:{ labelKey: "artistAppointments.status.cancelled",  variant: "danger"  },
+  [AppointmentStatus.CANCELLED_BY_CLIENT]:{ labelKey: "artistAppointments.status.cancelled",  variant: "danger"  },
+  [AppointmentStatus.NO_SHOW]:            { labelKey: "artistAppointments.status.noShow",    variant: "danger"  },
 };
 
 function Row({ label, value }: { label: string; value: string | number | null | undefined }) {
@@ -84,10 +85,10 @@ export default function AppointmentDetailScreen() {
 
   const handleConfirm = () => {
     if (!req) return;
-    Alert.alert("Confirm Appointment", `Confirm booking with ${req.clientName}?`, [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("artistAppointments.confirmTitle"), t("artistAppointments.confirmBody", { name: req.clientName }), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Confirm",
+        text: t("common.confirm"),
         onPress: async () => {
           try {
             await confirmMutation.mutateAsync({
@@ -97,14 +98,14 @@ export default function AppointmentDetailScreen() {
             });
             updateBookingStreak(artist!.id);
             showLocalNotification(
-              "Booking Confirmed! 🎉",
-              `${artist!.displayName} confirmed your appointment.`,
+              `${t("artistAppointments.notifConfirmedTitle")} 🎉`,
+              t("artistAppointments.notifConfirmedBody", { name: artist!.displayName }),
               { type: "booking_confirmed" }
             );
             refetch();
-            Alert.alert("✅ Confirmed!", `${req.clientName}'s appointment is confirmed.`);
+            Alert.alert(`✅ ${t("artistAppointments.confirmedTitle")}`, t("artistAppointments.confirmedBody", { name: req.clientName }));
           } catch {
-            Alert.alert("Error", "Could not confirm. Please try again.");
+            Alert.alert(t("artistAppointments.errorTitle"), t("artistAppointments.confirmError"));
           }
         },
       },
@@ -113,19 +114,19 @@ export default function AppointmentDetailScreen() {
 
   const handleComplete = () => {
     if (!req) return;
-    Alert.alert("Mark as Complete", `Mark this session with ${req.clientName} as done?`, [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("artistAppointments.completeTitle"), t("artistAppointments.completeBody", { name: req.clientName }), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Complete",
+        text: t("artistAppointments.completeAction"),
         onPress: async () => {
           try {
             await updateAppointmentStatus(req.id, AppointmentStatus.COMPLETED);
             award("COMPLETE_APPOINTMENT");
             awardClient(req.clientId, "COMPLETE_SESSION", artist!.id);
             refetch();
-            Alert.alert("🎨 Session Complete!", "Great work! XP has been awarded.");
+            Alert.alert(`🎨 ${t("artistAppointments.completedTitle")}`, t("artistAppointments.completedBody"));
           } catch {
-            Alert.alert("Error", "Could not mark as complete. Please try again.");
+            Alert.alert(t("artistAppointments.errorTitle"), t("artistAppointments.completeError"));
           }
         },
       },
@@ -134,10 +135,10 @@ export default function AppointmentDetailScreen() {
 
   const handleDecline = () => {
     if (!req) return;
-    Alert.alert("Decline Request", "Are you sure?", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("artistAppointments.declineTitle"), t("artistAppointments.declineBodyShort"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Decline",
+        text: t("artistAppointments.declineAction"),
         style: "destructive",
         onPress: async () => {
           await updateAppointmentStatus(req.id, AppointmentStatus.CANCELLED_BY_ARTIST);
@@ -153,10 +154,10 @@ export default function AppointmentDetailScreen() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
         <TouchableOpacity onPress={() => router.back()} style={{ padding: 16 }}>
-          <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
+          <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
         </TouchableOpacity>
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ color: "#8A8378" }}>{isLoading ? "Loading…" : "Appointment not found."}</Text>
+          <Text style={{ color: "#8A8378" }}>{isLoading ? t("common.loading") : t("artistAppointments.notFound")}</Text>
         </View>
       </SafeAreaView>
     );
@@ -173,9 +174,9 @@ export default function AppointmentDetailScreen() {
       {/* Header */}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16 }}>
         <TouchableOpacity onPress={() => router.back()}>
-          <Text style={{ color: "#F07A66", fontSize: 16 }}>← Back</Text>
+          <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
         </TouchableOpacity>
-        <Badge label={meta.label} variant={meta.variant} size="sm" />
+        <Badge label={t(meta.labelKey)} variant={meta.variant} size="sm" />
       </View>
 
       <ScrollView testID="appointment-detail-scroll" contentContainerStyle={{ padding: 16, paddingTop: 0, paddingBottom: 40 }}>
@@ -187,7 +188,7 @@ export default function AppointmentDetailScreen() {
               {req.clientName}
             </Text>
             <Text style={{ color: "#8A8378", fontSize: 12 }}>
-              Requested {format(req.createdAt, "MMM d, yyyy · h:mm a")}
+              {t("artistAppointments.requestedAt", { date: format(req.createdAt, "d MMM yyyy · p", { locale: dateLocale() }) })}
             </Text>
           </View>
         </View>
@@ -196,13 +197,13 @@ export default function AppointmentDetailScreen() {
         {slot && (
           <View style={{ backgroundColor: "#1C1A18", borderRadius: 12, padding: 14, marginBottom: 20, borderWidth: 1, borderColor: "#34302B" }}>
             <Text style={{ color: "#F07A66", fontSize: 12, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>
-              Scheduled Slot
+              {t("artistAppointments.scheduledSlot")}
             </Text>
             <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>
-              {format(slot.startTime, "EEEE, MMMM d, yyyy")}
+              {format(slot.startTime, "PPPP", { locale: dateLocale() })}
             </Text>
             <Text style={{ color: "#A39C90", fontSize: 14, marginTop: 2 }}>
-              {format(slot.startTime, "h:mm a")} – {format(slot.endTime, "h:mm a")}
+              {format(slot.startTime, "p", { locale: dateLocale() })} – {format(slot.endTime, "p", { locale: dateLocale() })}
             </Text>
             {slot.location.studioName && (
               <Text style={{ color: "#8A8378", fontSize: 13, marginTop: 4 }}>
@@ -215,21 +216,21 @@ export default function AppointmentDetailScreen() {
         {/* Tattoo details */}
         <View style={{ backgroundColor: "#1C1A18", borderRadius: 12, padding: 14, marginBottom: 20, borderWidth: 1, borderColor: "#34302B" }}>
           <Text style={{ color: "#F07A66", fontSize: 12, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>
-            Tattoo Details
+            {t("artistAppointments.tattooDetails")}
           </Text>
-          <Row label="Description"   value={req.tattooDescription} />
-          <Row label="Style"         value={req.tattooStyle} />
-          <Row label="Placement"     value={req.bodyPlacement} />
-          <Row label="Est. Size"     value={formatTattooSize(req)} />
-          <Row label="Budget"        value={req.budget ? formatMoney(req.budget, req.currency) : null} />
-          <Row label="Client Notes"  value={req.clientNotes} />
+          <Row label={t("artistAppointments.description")}   value={req.tattooDescription} />
+          <Row label={t("artistAppointments.style")}         value={req.tattooStyle ? t(`styleNames.${req.tattooStyle}`, { defaultValue: req.tattooStyle }) : null} />
+          <Row label={t("artistAppointments.placement")}     value={req.bodyPlacement} />
+          <Row label={t("artistAppointments.estSize")}     value={formatTattooSize(req)} />
+          <Row label={t("artistAppointments.budget")}        value={req.budget ? formatMoney(req.budget, req.currency) : null} />
+          <Row label={t("artistAppointments.clientNotes")}  value={req.clientNotes} />
         </View>
 
         {/* Artist private notes */}
         {req.artistNotes ? (
           <View style={{ backgroundColor: "#1C1A18", borderRadius: 12, padding: 14, marginBottom: 20, borderWidth: 1, borderColor: "#34302B" }}>
             <Text style={{ color: "#F07A66", fontSize: 12, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
-              My Notes (private)
+              {t("artistAppointments.myNotes")}
             </Text>
             <Text style={{ color: "#A39C90", fontSize: 14, lineHeight: 20 }}>{req.artistNotes}</Text>
           </View>
@@ -247,7 +248,7 @@ export default function AppointmentDetailScreen() {
                 isLoading={confirmMutation.isPending}
                 onPress={handleConfirm}
               >
-                ✅ Confirm Appointment
+                ✅ {t("artistAppointments.confirmTitle")}
               </Button>
               <Button
                 variant="danger"
@@ -255,7 +256,7 @@ export default function AppointmentDetailScreen() {
                 fullWidth
                 onPress={handleDecline}
               >
-                ✕ Decline
+                ✕ {t("artistAppointments.declineAction")}
               </Button>
             </>
           )}
@@ -267,7 +268,7 @@ export default function AppointmentDetailScreen() {
               fullWidth
               onPress={handleComplete}
             >
-              🎨 Mark as Complete
+              🎨 {t("artistAppointments.completeTitle")}
             </Button>
           )}
           {req.status === AppointmentStatus.COMPLETED && (
@@ -286,7 +287,7 @@ export default function AppointmentDetailScreen() {
             fullWidth
             onPress={() => router.push("/(artist)/inbox/index")}
           >
-            💬 Message Client
+            💬 {t("artistAppointments.messageClient")}
           </Button>
         </View>
       </ScrollView>

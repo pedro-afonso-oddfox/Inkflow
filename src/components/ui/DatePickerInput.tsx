@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { View, Text, TouchableOpacity, Modal, Platform } from "react-native";
 import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { format } from "date-fns";
+import { useTranslation } from "react-i18next";
+import { dateLocale } from "@utils/dateLocale";
 import { colors, spacing, radii, typography } from "@theme";
 
 interface DatePickerInputProps {
@@ -27,15 +29,16 @@ export function DatePickerInput({
   maximumDate,
   testID,
   mode = "date",
-  placeholder = "Select date",
+  placeholder,
 }: DatePickerInputProps) {
+  const { t } = useTranslation();
   const [show, setShow] = useState(false);
   const [tempDate, setTempDate] = useState<Date>(value ?? minimumDate ?? new Date());
 
   const displayText = value
     ? mode === "datetime"
-      ? format(value, "MMM d, yyyy · HH:mm")
-      : format(value, "MMM d, yyyy")
+      ? format(value, "d MMM yyyy · HH:mm", { locale: dateLocale() })
+      : format(value, "d MMM yyyy", { locale: dateLocale() })
     : null;
 
   const borderColor = error ? colors.error : colors.bgBorder;
@@ -100,7 +103,7 @@ export function DatePickerInput({
             fontSize: typography.lg,
           }}
         >
-          {displayText ?? placeholder}
+          {displayText ?? placeholder ?? t("ui.selectDate")}
         </Text>
         <Text style={{ color: colors.textTertiary, fontSize: 16 }}>📅</Text>
       </TouchableOpacity>
@@ -159,7 +162,7 @@ export function DatePickerInput({
               >
                 <TouchableOpacity onPress={() => setShow(false)}>
                   <Text style={{ color: colors.textSecondary, fontSize: typography.xl }}>
-                    Cancel
+                    {t("common.cancel")}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -173,7 +176,7 @@ export function DatePickerInput({
                       fontWeight: typography.bold,
                     }}
                   >
-                    Done
+                    {t("common.done")}
                   </Text>
                 </TouchableOpacity>
               </View>
