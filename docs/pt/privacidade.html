@@ -16,7 +16,7 @@
 </header>
 
 <h1>Política de Privacidade</h1>
-<p class="meta">Data de entrada em vigor: [EFFECTIVE DATE]</p>
+<p class="meta">Data de entrada em vigor: 30 de novembro de 2026</p>
 
 <p>Esta política explica que dados pessoais a aplicação InkFlow ("InkFlow", "nós") recolhe, para que fins, com quem os partilha e que escolhas tem. A InkFlow liga tatuadores a clientes: os artistas publicam portefólios e disponibilidade, e os clientes encontram artistas, pedem marcações, trocam mensagens e pagam sinais.</p>
 
@@ -28,7 +28,7 @@
 
 <h3>Dados que nos fornece</h3>
 <ul>
-  <li><strong>Dados da conta:</strong> endereço de e-mail, palavra-passe (guardada pelo Firebase Authentication e nunca visível para nós), nome de apresentação e se se registou como artista, cliente ou ambos.</li>
+  <li><strong>Dados da conta:</strong> endereço de e-mail, palavra-passe (guardada pelo Firebase Authentication e nunca visível para nós), nome de apresentação se se registou como artista, cliente ou ambos, e a data em que confirmou ter 18 anos ou mais.</li>
   <li><strong>Dados do perfil:</strong> fotografia de perfil e, no caso dos clientes, número de telefone (opcional) e estilos de tatuagem preferidos. Os artistas indicam ainda uma biografia, estilos, intervalo de preços e moeda, cidade e país de base, fotografia de capa e ligações opcionais para Instagram, TikTok e site.</li>
   <li><strong>Portefólio e viagens (artistas):</strong> fotografias e vídeos de tatuagens, legendas, estilos, zona do corpo, duração da sessão, datas de viagem, nomes e moradas de estúdios.</li>
   <li><strong>Disponibilidade (artistas):</strong> datas, horas, locais e valores de sinal das vagas que abre.</li>
@@ -36,6 +36,9 @@
   <li><strong>Mensagens:</strong> textos e imagens que envia no chat da aplicação.</li>
   <li><strong>Avaliações:</strong> classificações e comentários que deixa a um artista, apresentados publicamente com o seu nome e fotografia.</li>
   <li><strong>Fichas de clientes (artistas):</strong> os artistas podem manter notas privadas sobre os seus clientes, incluindo histórico de sessões, valores cobrados, etiquetas, fotografias de antes/depois e da tatuagem cicatrizada e, se o artista decidir registá-las, notas de saúde relevantes para a tatuagem, como alergias ou problemas de pele. Os clientes não veem estas fichas.</li>
+  <li><strong>Diário de cicatrização (clientes):</strong> depois de uma sessão pode manter um diário da sua nova tatuagem: uma fotografia por dia, a descrição e a zona da tatuagem, e as notas que o artista lhe deixar. A partir do dia 28 pode escolher se o artista pode usar a fotografia da tatuagem cicatrizada no seu portefólio, e registamos a sua escolha e quando a fez.</li>
+  <li><strong>Desenhos flash (artistas):</strong> as imagens, títulos, tamanhos, preços, sinais e cidade dos desenhos que publica no flash semanal, e que cliente reservou cada um.</li>
+  <li><strong>Alertas de chegada (clientes):</strong> as cidades e estilos de tatuagem sobre os quais quer ser avisado quando um artista anuncia uma guest spot.</li>
   <li><strong>Preferências de notificação</strong> que escolhe nas definições.</li>
 </ul>
 
@@ -51,7 +54,8 @@
 </ul>
 
 <h3>Pagamentos</h3>
-<p>Os sinais são processados pela Stripe. Os dados do seu cartão ou carteira digital seguem diretamente para a Stripe e nunca chegam aos nossos servidores. Guardamos se o sinal foi pago, o valor e uma referência de pagamento da Stripe associada à marcação.</p>
+<p>Os sinais são processados pela Stripe e pagos ao artista através do Stripe Connect. Os dados do seu cartão ou carteira digital seguem diretamente para a Stripe e nunca chegam aos nossos servidores. Guardamos se o sinal foi pago, o valor e a moeda, e uma referência de pagamento da Stripe associada à marcação.</p>
+<p><strong>Artistas que recebem sinais:</strong> para receber sinais, os artistas abrem uma conta Stripe através da InkFlow. A Stripe recolhe diretamente os dados de identificação, morada e conta bancária de que precisa, nos termos da <a href="https://stripe.com/privacy">política de privacidade da Stripe</a>. Nós guardamos apenas o identificador da conta Stripe e se está pronta a receber pagamentos.</p>
 
 <h3>Google Calendar (artistas, opcional)</h3>
 <p>Se um artista ligar o Google Calendar, guardamos um token de acesso que permite à InkFlow adicionar as marcações confirmadas ao calendário dele. Cada evento inclui o nome do cliente, a descrição da tatuagem e o horário da sessão. A utilização pela InkFlow de informações recebidas das APIs da Google cumpre a <a href="https://developers.google.com/terms/api-services-user-data-policy">Política de Dados do Utilizador dos Serviços de API da Google</a>, incluindo os requisitos de Utilização Limitada. O artista pode desligar esta ligação a qualquer momento nas definições.</p>
@@ -67,6 +71,9 @@
   <tr><td>Enviar notificações</td><td>Token de notificações, preferências</td><td>O seu consentimento</td></tr>
   <tr><td>Pontos, medalhas e classificações</td><td>Atividade e conquistas</td><td>Execução do contrato consigo</td></tr>
   <tr><td>Permitir que os artistas giram fichas de clientes</td><td>Fichas de clientes</td><td>Execução do contrato com o artista; quanto a dados de saúde, cabe ao artista ter um fundamento válido, como o consentimento explícito do cliente</td></tr>
+  <tr><td>Diário de cicatrização</td><td>Fotografias do diário, notas do artista, a sua escolha sobre o portefólio</td><td>O seu consentimento explícito, dado ao optar por adicionar fotografias (fotografias de pele em cicatrização podem ser dados de saúde). Pode parar a qualquer momento.</td></tr>
+  <tr><td>Flash semanal e alertas de chegada</td><td>Desenhos flash, reservas, alertas de chegada, token de notificações</td><td>Execução do contrato consigo; o seu consentimento quanto aos alertas</td></tr>
+  <tr><td>Pagar os sinais aos artistas</td><td>Identificador e estado da conta Stripe</td><td>Execução do contrato com o artista</td></tr>
   <tr><td>Corrigir falhas e melhorar a estabilidade</td><td>Dados de falhas e diagnóstico</td><td>O nosso interesse legítimo em ter uma aplicação que funcione</td></tr>
   <tr><td>Cumprir obrigações legais e resolver litígios</td><td>Dados relevantes para cada caso</td><td>Obrigação jurídica; interesse legítimo</td></tr>
 </table>
@@ -77,6 +84,8 @@
 <ul>
   <li><strong>Qualquer pessoa, mesmo sem conta:</strong> perfis de artistas, publicações públicas do portefólio, viagens públicas, disponibilidade e avaliações públicas (com o nome e a fotografia de quem avaliou).</li>
   <li><strong>A outra parte de uma marcação ou conversa:</strong> quando um cliente pede uma marcação ou envia uma mensagem a um artista, o artista vê o nome, a fotografia e o que o cliente enviou, e o cliente vê as respostas do artista.</li>
+  <li><strong>Utilizadores com sessão iniciada:</strong> os desenhos do flash semanal, com o nome e a fotografia do artista.</li>
+  <li><strong>Você e o seu artista:</strong> o seu diário de cicatrização só é visível para si e para o artista que fez a tatuagem. Se concordar, o artista pode publicar a fotografia da tatuagem cicatrizada no seu portefólio público.</li>
   <li><strong>Apenas o artista:</strong> as notas privadas do artista sobre marcações, as suas fichas de clientes e os seus rendimentos.</li>
 </ul>
 
@@ -86,7 +95,7 @@
   <tr><th>Prestador</th><th>Função</th></tr>
   <tr><td>Google Firebase (Authentication, Cloud Firestore, Cloud Storage, Cloud Functions, App Check)</td><td>Contas, base de dados, armazenamento de ficheiros, lógica de servidor e verificação de integridade</td></tr>
   <tr><td>Google Maps Platform</td><td>Mapas, locais próximos e pesquisa de moradas</td></tr>
-  <tr><td>Stripe</td><td>Pagamento de sinais</td></tr>
+  <tr><td>Stripe</td><td>Pagamento de sinais e pagamentos aos artistas através do Stripe Connect</td></tr>
   <tr><td>Sentry</td><td>Relatórios de falhas e erros</td></tr>
   <tr><td>Expo, Apple Push Notification service e Firebase Cloud Messaging</td><td>Entrega de notificações. Uma notificação de nova mensagem pode incluir uma pré-visualização curta do texto.</td></tr>
   <tr><td>Google Calendar (apenas se o artista o ligar)</td><td>Adicionar marcações confirmadas ao calendário do artista</td></tr>
@@ -99,9 +108,9 @@
 <h2>7. Durante quanto tempo guardamos os dados</h2>
 <ul>
   <li>Guardamos os seus dados enquanto a sua conta existir.</li>
-  <li>Quando elimina a conta, apagamos o seu perfil, portefólio, disponibilidade, viagens, gostos, histórico de atividade, as fichas de clientes que criou e as fotografias e vídeos que carregou.</li>
+  <li>Quando elimina a conta, apagamos o seu perfil, portefólio, disponibilidade, viagens, gostos, histórico de atividade, as fichas de clientes que criou, os seus diários de cicatrização, desenhos flash e alertas de chegada, e as fotografias e vídeos que carregou. Uma fotografia cicatrizada que autorizou um artista a publicar fica no portefólio dele até o artista a remover; peça ao artista, ou a nós, se a quiser retirar.</li>
   <li>Algumas informações são partilhadas com outra pessoa que ainda precisa delas. As marcações e avaliações são mantidas, mas o seu nome e fotografia são removidos. As conversas, incluindo as mensagens que enviou, continuam visíveis para a outra pessoa, para que mantenha o histórico.</li>
-  <li>Os relatórios de falhas ficam na Sentry por um período limitado e depois são apagados. Os registos de pagamento podem ser conservados pela Stripe e por nós durante o prazo exigido pela legislação fiscal e contabilística.</li>
+  <li>Os relatórios de falhas ficam na Sentry por um período limitado e depois são apagados. Os registos de pagamento, e a conta Stripe de um artista, podem ser conservados pela Stripe e por nós durante o prazo exigido pela legislação fiscal, contabilística e de prevenção do branqueamento de capitais.</li>
 </ul>
 
 <h2>8. Os seus direitos e escolhas</h2>

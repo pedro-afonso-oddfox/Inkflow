@@ -16,7 +16,7 @@
 </header>
 
 <h1>Privacy Policy</h1>
-<p class="meta">Effective date: [EFFECTIVE DATE]</p>
+<p class="meta">Effective date: 30 November 2026</p>
 
 <p>This policy explains what personal data the InkFlow mobile app ("InkFlow", "we", "us") collects, why, who we share it with, and the choices you have. InkFlow connects tattoo artists with clients: artists publish portfolios and availability, and clients discover artists, request bookings, chat and pay deposits.</p>
 
@@ -28,7 +28,7 @@
 
 <h3>Information you give us</h3>
 <ul>
-  <li><strong>Account details:</strong> email address, password (stored by Firebase Authentication, never visible to us), display name, and whether you signed up as an artist, a client, or both.</li>
+  <li><strong>Account details:</strong> email address, password (stored by Firebase Authentication, never visible to us), display name, whether you signed up as an artist, a client, or both, and the date you confirmed you are 18 or older.</li>
   <li><strong>Profile details:</strong> profile photo, and for clients an optional phone number and preferred tattoo styles. Artists also add a bio, tattoo styles, price range and currency, base city and country, cover photo, and optional Instagram, TikTok and website links.</li>
   <li><strong>Portfolio and trips (artists):</strong> tattoo photos and videos, captions, styles, body placement, session duration, travel dates, studio names and addresses.</li>
   <li><strong>Availability (artists):</strong> the dates, times, locations and deposit amounts of slots you open.</li>
@@ -36,6 +36,9 @@
   <li><strong>Messages:</strong> the text and images you send in InkFlow's in-app chat.</li>
   <li><strong>Reviews:</strong> star ratings and comments you leave for an artist, which are shown publicly with your name and photo.</li>
   <li><strong>Client records (artists):</strong> artists can keep private notes about their clients, including session history, prices charged, tags, before/after and healed photos, and, if the artist chooses to record them, health notes relevant to tattooing such as allergies or skin conditions. Clients cannot see these records.</li>
+  <li><strong>Healing diary (clients):</strong> after a session you can keep a diary of your new tattoo: one photo a day, the tattoo description and placement, and any note the artist leaves you. From day 28 you can choose whether the artist may use your healed photo in their portfolio, and we record your choice and when you made it.</li>
+  <li><strong>Flash designs (artists):</strong> the images, titles, sizes, prices, deposits and city of the designs you publish in the weekly flash drop, and which client claimed each one.</li>
+  <li><strong>Arrival alerts (clients):</strong> the cities and tattoo styles you ask to be alerted about when an artist announces a guest spot.</li>
   <li><strong>Notification preferences</strong> you choose in settings.</li>
 </ul>
 
@@ -51,7 +54,8 @@
 </ul>
 
 <h3>Payments</h3>
-<p>Deposits are processed by Stripe. Your card or wallet details go directly to Stripe and never reach our servers. We store whether a deposit was paid, the amount, and a Stripe payment reference linked to the appointment.</p>
+<p>Deposits are processed by Stripe and paid to the artist through Stripe Connect. Your card or wallet details go directly to Stripe and never reach our servers. We store whether a deposit was paid, the amount and currency, and a Stripe payment reference linked to the appointment.</p>
+<p><strong>Artists receiving deposits:</strong> to receive deposits, artists open a Stripe account through InkFlow. Stripe collects the identity, address and bank details it needs for that directly, under <a href="https://stripe.com/privacy">Stripe's privacy policy</a>. We only store the Stripe account ID and whether it is ready to accept payments.</p>
 
 <h3>Google Calendar (artists, optional)</h3>
 <p>If an artist connects Google Calendar, we store an access token that lets InkFlow add confirmed appointments to their calendar. Each calendar event includes the client's name, the tattoo description and the session time. InkFlow's use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including its Limited Use requirements. Artists can disconnect at any time in settings.</p>
@@ -67,6 +71,9 @@
   <tr><td>Send notifications</td><td>Push token, notification preferences</td><td>Your consent</td></tr>
   <tr><td>Points, badges and leaderboards</td><td>Activity and achievements</td><td>Performing our contract with you</td></tr>
   <tr><td>Let artists manage their client records</td><td>Client records</td><td>Performing our contract with the artist; for health notes, the artist is responsible for having a valid basis such as the client's consent</td></tr>
+  <tr><td>Healing diary</td><td>Diary photos, artist notes, your portfolio choice</td><td>Your explicit consent, given by choosing to add photos (photos of healing skin can count as health data). You can stop at any time.</td></tr>
+  <tr><td>Weekly flash drop and arrival alerts</td><td>Flash designs, claims, arrival alerts, push token</td><td>Performing our contract with you; your consent for the alerts</td></tr>
+  <tr><td>Pay deposits out to artists</td><td>Stripe account ID and status</td><td>Performing our contract with the artist</td></tr>
   <tr><td>Fix crashes and improve reliability</td><td>Crash and diagnostic data</td><td>Our legitimate interest in a working app</td></tr>
   <tr><td>Meet legal obligations and resolve disputes</td><td>Any data relevant to the request</td><td>Legal obligation; legitimate interest</td></tr>
 </table>
@@ -77,6 +84,8 @@
 <ul>
   <li><strong>Everyone, including people without an account:</strong> artist profiles, public portfolio posts, public trips, availability, and public reviews (with the reviewer's name and photo).</li>
   <li><strong>The other side of a booking or conversation:</strong> when a client requests a booking or messages an artist, that artist sees the client's name, photo and what they sent, and the client sees the artist's replies.</li>
+  <li><strong>Signed-in users:</strong> flash designs in the weekly flash drop, with the artist's name and photo.</li>
+  <li><strong>You and your artist:</strong> your healing diary is visible only to you and the artist who did the tattoo. If you agree, the artist may post your healed photo in their public portfolio.</li>
   <li><strong>Only the artist:</strong> the artist's private notes on appointments, their client records, and their earnings figures.</li>
 </ul>
 
@@ -86,7 +95,7 @@
   <tr><th>Provider</th><th>What it does</th></tr>
   <tr><td>Google Firebase (Authentication, Cloud Firestore, Cloud Storage, Cloud Functions, App Check)</td><td>Accounts, database, file storage, server logic and device integrity checks</td></tr>
   <tr><td>Google Maps Platform</td><td>Maps, nearby places and address lookups</td></tr>
-  <tr><td>Stripe</td><td>Deposit payments</td></tr>
+  <tr><td>Stripe</td><td>Deposit payments, and artist payouts through Stripe Connect</td></tr>
   <tr><td>Sentry</td><td>Crash and error reporting</td></tr>
   <tr><td>Expo, Apple Push Notification service and Firebase Cloud Messaging</td><td>Delivering push notifications. A notification about a new message may include a short preview of it.</td></tr>
   <tr><td>Google Calendar (only if an artist connects it)</td><td>Adding confirmed appointments to the artist's calendar</td></tr>
@@ -99,9 +108,9 @@
 <h2>7. How long we keep data</h2>
 <ul>
   <li>We keep your data for as long as your account exists.</li>
-  <li>When you delete your account, we delete your profile, portfolio, availability, trips, likes, activity history, the client records you created, and your uploaded photos and videos.</li>
+  <li>When you delete your account, we delete your profile, portfolio, availability, trips, likes, activity history, the client records you created, your healing diaries, flash designs and arrival alerts, and your uploaded photos and videos. A healed photo you allowed an artist to post stays in their portfolio until the artist removes it; ask the artist, or us, if you want it taken down.</li>
   <li>Some information is shared with another person and they still need it. Appointments and reviews are kept but your name and photo are removed from them. Conversations, including messages you sent, stay visible to the other person so they keep their history.</li>
-  <li>Crash reports are kept for a limited period by Sentry and then deleted. Payment records may be kept by Stripe and by us for as long as tax and accounting law requires.</li>
+  <li>Crash reports are kept for a limited period by Sentry and then deleted. Payment records, and an artist's Stripe account, may be kept by Stripe and by us for as long as tax, accounting and anti-money-laundering law requires.</li>
 </ul>
 
 <h2>8. Your rights and choices</h2>

@@ -1223,7 +1223,8 @@ function mapTextResult(r: any) {
  * that deleting an account also deletes the user's personal data.
  *
  * - Deletes everything the user owns (profile, portfolio, slots, trips, likes,
- *   gamification events, CRM records they created, uploaded files).
+ *   gamification events, CRM records they created, healing diaries, flash
+ *   designs, arrival alerts, payout state, uploaded files).
  * - Shared records the other party still needs (appointments, reviews) are
  *   kept but anonymised: name and avatar are scrubbed. Conversations are kept
  *   so the other party keeps their message history.
@@ -1261,14 +1262,20 @@ export const onUserDeleted = functionsV1.auth.user().onDelete(async (user) => {
     deleteWhere("trips", "artistId"),
     deleteWhere("clientRecords", "artistId"),
     deleteWhere("gamificationEvents", "userId"),
+    deleteWhere("healingJournals", "clientId"), // includes the entries subcollection
+    deleteWhere("flashDesigns", "artistId"),
+    deleteWhere("arrivalAlerts", "clientId"),
+    db.recursiveDelete(db.collection("artistPayouts").doc(uid)),
     anonymiseWhere("appointments", "clientId", DELETED),
     anonymiseWhere("reviews", "clientId", DELETED),
+    // The client keeps their healing diary if the artist leaves
+    anonymiseWhere("healingJournals", "artistId", { artistName: "Deleted artist", artistNote: null }),
   ]);
 
   // Uploaded files (paths mirror storage.rules)
   const bucket = getStorage().bucket();
   await Promise.all(
-    [`avatars/${uid}/`, `portfolio/${uid}/`, `trips/${uid}/`, `clientMedia/${uid}/`].map((prefix) =>
+    [`avatars/${uid}/`, `portfolio/${uid}/`, `trips/${uid}/`, `clientMedia/${uid}/`, `flash/${uid}/`, `healing/${uid}/`].map((prefix) =>
       bucket.deleteFiles({ prefix }).catch((err) => {
         console.error(`[onUserDeleted] failed to delete ${prefix}`, err);
       })
