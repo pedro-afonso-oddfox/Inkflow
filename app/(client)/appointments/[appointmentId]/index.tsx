@@ -19,6 +19,7 @@ import {
   Dimensions, TextInput, ActivityIndicator,
 } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Badge, Card, Button, Avatar } from "@components/ui";
 import { useAuthStore, selectClientProfile } from "@stores/authStore";
@@ -49,6 +50,7 @@ const STATUS_VARIANTS: Record<string, "success" | "warning" | "error" | "neutral
 const STAR_LABELS = ["", "Poor", "Fair", "Good", "Great", "Amazing!"];
 
 export default function AppointmentDetailScreen() {
+  const { t } = useTranslation();
   const { appointmentId } = useLocalSearchParams<{ appointmentId: string }>();
   const client = useAuthStore(selectClientProfile);
   const queryClient = useQueryClient();
@@ -288,6 +290,19 @@ export default function AppointmentDetailScreen() {
               </TouchableOpacity>
             )}
           </Card>
+        )}
+
+        {/* ── Healing diary ─────────────────────────────────────── */}
+        {isCompleted && (
+          <Button
+            variant="primary"
+            size="md"
+            fullWidth
+            onPress={() => router.push(`/(client)/healing/${appointmentId}` as any)}
+            style={{ marginBottom: 16 }}
+          >
+            {t("healing.open")}
+          </Button>
         )}
 
         {/* ── Review section ───────────────────────────────────────── */}
