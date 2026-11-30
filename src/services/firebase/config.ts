@@ -22,8 +22,8 @@
 
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getFirestore, initializeFirestore, memoryLocalCache, connectFirestoreEmulator } from "firebase/firestore";
-import { getStorage } from "firebase/storage";
-import { getFunctions } from "firebase/functions";
+import { getStorage, connectStorageEmulator } from "firebase/storage";
+import { getFunctions, connectFunctionsEmulator } from "firebase/functions";
 import { initializeAuth, getAuth, connectAuthEmulator } from "@firebase/auth";
 // getReactNativePersistence is only available via the react-native export condition
 // (Metro resolves this correctly at runtime; tsc resolves the browser types instead).
@@ -33,6 +33,7 @@ const { getReactNativePersistence } = require("@firebase/auth") as {
 };
 import { initializeAppCheck, CustomProvider } from "firebase/app-check";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Platform } from "react-native";
 // @react-native-firebase/app-check is a native module — not available in Expo Go.
 // Loaded lazily inside the App Check guard so Expo Go doesn't crash on import.
 let rnfbAppCheck: typeof import("@react-native-firebase/app-check").default | null = null;
@@ -97,8 +98,12 @@ export const functions = getFunctions(app);
 // === 0) to avoid "already connected" errors on Metro hot reloads.
 //
 if (existingApps.length === 0 && process.env.EXPO_PUBLIC_USE_EMULATOR === "true") {
-  connectAuthEmulator(auth, "http://10.0.2.2:9099", { disableWarnings: true });
-  connectFirestoreEmulator(db, "10.0.2.2", 8080);
+  // Android emulator reaches the host via 10.0.2.2; iOS simulator and web use localhost.
+  const emulatorHost = Platform.OS === "android" ? "10.0.2.2" : "127.0.0.1";
+  connectAuthEmulator(auth, `http://${emulatorHost}:9099`, { disableWarnings: true });
+  connectFirestoreEmulator(db, emulatorHost, 8080);
+  connectStorageEmulator(storage, emulatorHost, 9199);
+  connectFunctionsEmulator(functions, emulatorHost, 5001);
 }
 
 // ─── Firebase App Check ───────────────────────────────────────────────────────

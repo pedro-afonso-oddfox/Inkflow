@@ -132,12 +132,26 @@ export default function ClientBrowseArtistsScreen() {
             <TouchableOpacity
               onPress={() => router.push("/(client)/arrivals" as any)}
               accessibilityRole="button"
-              style={{ marginHorizontal: 16, marginBottom: 20, padding: 14, borderRadius: 12, backgroundColor: "#0B0A09", borderWidth: 1, borderColor: "#26231F", flexDirection: "row", alignItems: "center", gap: 12 }}
+              style={{ marginHorizontal: 16, marginBottom: 10, padding: 14, borderRadius: 12, backgroundColor: "#0B0A09", borderWidth: 1, borderColor: "#26231F", flexDirection: "row", alignItems: "center", gap: 12 }}
             >
               <Feather name="navigation" size={22} color="#F2CF7A" />
               <View style={{ flex: 1 }}>
                 <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>{t("arrivals.openBoard")}</Text>
                 <Text style={{ color: "#8A8378", fontSize: 12 }}>{t("arrivals.openBoardSub")}</Text>
+              </View>
+              <Feather name="chevron-right" size={20} color="#8A8378" />
+            </TouchableOpacity>
+
+            {/* Map entry (artists, guest spots and studios on a map) */}
+            <TouchableOpacity
+              onPress={() => router.push("/(client)/map" as any)}
+              accessibilityRole="button"
+              style={{ marginHorizontal: 16, marginBottom: 20, padding: 14, borderRadius: 12, backgroundColor: "#1C1A18", borderWidth: 1, borderColor: "#34302B", flexDirection: "row", alignItems: "center", gap: 12 }}
+            >
+              <Feather name="map" size={22} color="#F07A66" />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>{t("clientArtists.openMap")}</Text>
+                <Text style={{ color: "#8A8378", fontSize: 12 }}>{t("clientArtists.openMapSub")}</Text>
               </View>
               <Feather name="chevron-right" size={20} color="#8A8378" />
             </TouchableOpacity>

@@ -32,6 +32,7 @@ import { functions } from "@services/firebase/config";
 import { colors, spacing, radii, typography } from "@theme";
 import { queryKeys } from "@config/queryClient";
 import { formatMoney } from "@utils/money";
+import { DEFAULT_CANCELLATION_HOURS } from "@utils/cancellation";
 import { useTranslation } from "react-i18next";
 
 // ─── Inner component (needs StripeProvider ancestor) ──────────────────────────
@@ -188,6 +189,14 @@ function PaymentForm({ appointmentId }: { appointmentId: string }) {
         textAlign: "center", marginTop: spacing.lg,
       }}>
         {t("clientPayment.secureNote")}
+      </Text>
+      <Text style={{
+        color: colors.textSecondary, fontSize: typography.sm,
+        textAlign: "center", marginTop: spacing.sm, lineHeight: 18,
+      }}>
+        {(artist?.cancellationWindowHours ?? DEFAULT_CANCELLATION_HOURS) === 0
+          ? t("cancellation.policyNone")
+          : t("cancellation.policyLineNoDate", { hours: artist?.cancellationWindowHours ?? DEFAULT_CANCELLATION_HOURS })}
       </Text>
     </View>
   );

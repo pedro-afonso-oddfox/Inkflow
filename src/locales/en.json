@@ -924,7 +924,8 @@
     "artists": "Artists",
     "map": "Map",
     "messages": "Messages",
-    "profile": "Profile"
+    "profile": "Profile",
+    "explore": "Explore"
   },
   "clientAppointments": {
     "status": {
@@ -1013,7 +1014,9 @@
     "allArtists": "All artists",
     "emptyTitle": "No artists found",
     "emptySubtitle": "Try a different style or city",
-    "clearFilters": "Clear filters"
+    "clearFilters": "Clear filters",
+    "openMap": "Map",
+    "openMapSub": "Artists and studios near you"
   },
   "clientMessages": {
     "emptyTitle": "No messages",
@@ -1308,5 +1311,44 @@
     "uploadFailed": "Couldn't upload the photo. Try again.",
     "camera": "Take a photo",
     "library": "Choose from library"
+  },
+  "cancellation": {
+    "settingTitle": "Cancellation policy",
+    "option": {
+      "0": "No refunds",
+      "24": "24 h",
+      "48": "48 h",
+      "72": "72 h",
+      "168": "1 week"
+    },
+    "settingHint": "Clients who cancel at least {{hours}} hours before the session get their deposit back. After that, the deposit is yours. If you cancel, the client is always refunded.",
+    "settingHintNone": "Clients who cancel don't get the deposit back. If you cancel, the client is always refunded.",
+    "policyLine": "Free cancellation until {{date}}. After that, the deposit isn't refunded.",
+    "policyLineNoDate": "Free cancellation until {{hours}} hours before the session.",
+    "policyNone": "The deposit isn't refundable if you cancel.",
+    "cancelRefund": "You'll get your {{amount}} deposit back in 5 to 10 days.",
+    "cancelNoRefund": "The cancellation window has passed, so the {{amount}} deposit won't be refunded.",
+    "refunded": "Deposit refunded",
+    "notRefundable": "Deposit not refunded (cancelled late)",
+    "refundFailed": "The refund failed. We'll look into it."
+  },
+  "tryOn": {
+    "title": "Try it on",
+    "design": "Tattoo design",
+    "permission": "To see the design on your skin, Inkflow needs the camera. Photos stay on your phone unless you share them.",
+    "allow": "Allow camera",
+    "flip": "Switch camera",
+    "hint": "Drag to move, pinch to resize, twist to rotate.",
+    "ink": {
+      "0": "Light",
+      "1": "Medium",
+      "2": "Dark"
+    },
+    "capture": "Take photo",
+    "retake": "Retake",
+    "share": "Share",
+    "shareTitle": "Share try-on",
+    "shareUnavailable": "Sharing isn't available on this device.",
+    "open": "Try on"
   }
 }

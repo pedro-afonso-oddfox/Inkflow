@@ -217,14 +217,14 @@ function useAuthGuard() {
       if (user?.role === UserRole.ARTIST) {
         router.replace("/(artist)/dashboard");
       } else {
-        router.replace("/(client)/appointments");
+        router.replace("/(client)/artists");
       }
     } else if (isAuthenticated && user?.role === UserRole.ARTIST && inClientGroup) {
       // Artist trying to access client area
       router.replace("/(artist)/dashboard");
     } else if (isAuthenticated && user?.role === UserRole.CLIENT && inArtistGroup) {
       // Client trying to access artist area
-      router.replace("/(client)/appointments");
+      router.replace("/(client)/artists");
     }
   }, [isAuthenticated, isLoading, segments, user, navigationState?.key]);
 }

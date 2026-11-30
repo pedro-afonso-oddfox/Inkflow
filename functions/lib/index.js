@@ -10,13 +10,16 @@
  * the role is embedded directly in the user's auth token.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.onAppointmentConfirmed = exports.exchangeGoogleCalendarCode = exports.placesProxy = exports.setRoleClaim = void 0;
+exports.onUserDeleted = exports.onAppointmentCancelled = exports.onTripPublished = exports.claimFlash = exports.stripeConnectReturn = exports.createConnectDashboardLink = exports.refreshConnectStatus = exports.createConnectOnboardingLink = exports.stripeWebhook = exports.createDepositPaymentIntent = exports.onNewBookingRequest = exports.onAppointmentStatusChanged = exports.onNewMessage = exports.onAppointmentConfirmed = exports.exchangeGoogleCalendarCode = exports.placesProxy = exports.setRoleClaim = void 0;
 const app_1 = require("firebase-admin/app");
 const auth_1 = require("firebase-admin/auth");
 const firestore_1 = require("firebase-admin/firestore");
 const https_1 = require("firebase-functions/v2/https");
 const firestore_2 = require("firebase-functions/v2/firestore");
 const params_1 = require("firebase-functions/params");
+const functionsV1 = require("firebase-functions/v1");
+const storage_1 = require("firebase-admin/storage");
+const stripe_1 = require("stripe");
 (0, app_1.initializeApp)();
 // ─── Rate limiting ─────────────────────────────────────────────────────────────
 const RATE_LIMITS = {
@@ -70,6 +73,8 @@ async function checkRateLimit(uid, fn) {
 const googlePlacesKey = (0, params_1.defineSecret)("GOOGLE_PLACES_API_KEY");
 const googleCalendarClientId = (0, params_1.defineSecret)("GOOGLE_CALENDAR_CLIENT_ID");
 const googleCalendarSecret = (0, params_1.defineSecret)("GOOGLE_CALENDAR_CLIENT_SECRET");
+const stripeSecretKey = (0, params_1.defineSecret)("STRIPE_SECRET_KEY");
+const stripeWebhookSecret = (0, params_1.defineSecret)("STRIPE_WEBHOOK_SECRET");
 // ─── setRoleClaim ─────────────────────────────────────────────────────────────
 /**
  * setRoleClaim — callable from the client after registration.
@@ -364,6 +369,677 @@ async function getValidAccessToken(currentToken, refreshToken, artistId, clientI
         .update({ "integrations.googleCalendar.accessToken": tokens.access_token });
     return tokens.access_token;
 }
+// ─── Push notifications ────────────────────────────────────────────────────────
+/**
+ * Send an Expo push notification to one or more tokens.
+ * Batches into ≤100-token chunks as required by the Expo Push API.
+ * Silently drops invalid/expired tokens (error: "DeviceNotRegistered").
+ */
+async function sendExpoPush(tokens, title, body, data) {
+    const validTokens = tokens.filter((t) => t.startsWith("ExponentPushToken["));
+    if (validTokens.length === 0)
+        return;
+    // Chunk into groups of 100
+    const chunks = [];
+    for (let i = 0; i < validTokens.length; i += 100) {
+        chunks.push(validTokens.slice(i, i + 100));
+    }
+    for (const chunk of chunks) {
+        const messages = chunk.map((to) => ({ to, title, body, data, sound: "default" }));
+        try {
+            await fetch("https://exp.host/--/api/v2/push/send", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", Accept: "application/json" },
+                body: JSON.stringify(messages),
+            });
+        }
+        catch (err) {
+            // Non-blocking — a failed push should never break the main write flow
+            console.error("[sendExpoPush] Failed to call Expo Push API:", err);
+        }
+    }
+}
+/**
+ * Helper: fetch a user's fcmTokens and notificationPreferences from Firestore.
+ * Returns { tokens: [], prefs: {} } if the document doesn't exist.
+ */
+async function getUserPushData(uid) {
+    const snap = await (0, firestore_1.getFirestore)().collection("users").doc(uid).get();
+    const data = snap.data() ?? {};
+    return {
+        tokens: data.fcmTokens ?? [],
+        prefs: data.notificationPreferences ?? {},
+    };
+}
+// ─── onNewMessage ─────────────────────────────────────────────────────────────
+/**
+ * Firestore trigger: fires when a new message document is created inside
+ * a conversation's messages sub-collection.
+ *
+ * Sends a push notification to the *recipient* (the other party in the
+ * conversation), provided they haven't muted the conversation.
+ *
+ * Notification payload:
+ *   title: sender's name
+ *   body:  message preview (first 80 chars, or "📷 Photo" for image-only)
+ *   data:  { type: "new_message", conversationId }
+ */
+exports.onNewMessage = (0, firestore_2.onDocumentCreated)("conversations/{conversationId}/messages/{messageId}", async (event) => {
+    const msg = event.data?.data();
+    if (!msg)
+        return;
+    const { conversationId } = event.params;
+    const { senderRole, content, mediaUrls } = msg;
+    // Fetch conversation to get participant IDs and names
+    const convSnap = await (0, firestore_1.getFirestore)()
+        .collection("conversations")
+        .doc(conversationId)
+        .get();
+    const conv = convSnap.data();
+    if (!conv)
+        return;
+    // Determine recipient
+    const recipientId = senderRole === "artist" ? conv.clientId : conv.artistId;
+    const senderName = senderRole === "artist" ? conv.artistName : conv.clientName;
+    const { tokens, prefs } = await getUserPushData(recipientId);
+    // Respect the recipient's newMessage preference (default on if not set)
+    if (tokens.length === 0 || prefs.newMessage === false)
+        return;
+    const bodyText = content?.trim()
+        ? content.slice(0, 80)
+        : mediaUrls?.length
+            ? "📷 Photo"
+            : "New message";
+    await sendExpoPush(tokens, senderName, bodyText, {
+        type: "new_message",
+        conversationId,
+    });
+});
+// ─── onAppointmentStatusChanged ───────────────────────────────────────────────
+/**
+ * Firestore trigger: fires when an appointment document is updated.
+ * Sends push notifications on meaningful status transitions:
+ *
+ *  pending    → confirmed  : notify the client  ("Your booking is confirmed!")
+ *  *          → cancelled  : notify the other party
+ *  confirmed  → completed  : notify the client  ("Thanks for your session!")
+ *
+ * This is intentionally separate from the Google Calendar trigger so each
+ * concern (push vs calendar) can fail independently.
+ */
+exports.onAppointmentStatusChanged = (0, firestore_2.onDocumentUpdated)("appointments/{appointmentId}", async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (!before || !after)
+        return;
+    const prevStatus = before.status;
+    const nextStatus = after.status;
+    if (prevStatus === nextStatus)
+        return;
+    const { artistId, clientId, artistName, clientName } = after;
+    let recipientId = null;
+    let title = "";
+    let body = "";
+    if (nextStatus === "confirmed" && prevStatus === "requested") {
+        recipientId = clientId;
+        title = "Booking Confirmed! 🎉";
+        body = `${artistName} confirmed your tattoo appointment.`;
+    }
+    else if (nextStatus === "cancelled_by_client" || nextStatus === "cancelled_by_artist") {
+        // Notify whichever party didn't cancel
+        recipientId = nextStatus === "cancelled_by_client" ? artistId : clientId;
+        const otherName = recipientId === clientId ? artistName : clientName;
+        title = "Appointment Cancelled";
+        body = `Your appointment with ${otherName} was cancelled.`;
+    }
+    else if (nextStatus === "completed") {
+        recipientId = clientId;
+        title = "Session Complete ✓";
+        body = `Thanks for your session with ${artistName}! Leave a review?`;
+    }
+    if (!recipientId)
+        return;
+    const { tokens, prefs } = await getUserPushData(recipientId);
+    if (tokens.length === 0)
+        return;
+    // Respect bookingConfirmed preference for confirm/complete, newBookingRequest for cancels to artist
+    if (nextStatus === "confirmed" && prefs.bookingConfirmed === false)
+        return;
+    if (nextStatus === "completed" && prefs.bookingConfirmed === false)
+        return;
+    await sendExpoPush(tokens, title, body, {
+        type: "appointment_status",
+        appointmentId: event.params.appointmentId,
+        status: nextStatus,
+    });
+});
+// ─── onNewBookingRequest ──────────────────────────────────────────────────────
+/**
+ * Firestore trigger: fires when a new appointment document is created.
+ * Notifies the artist that they have a new booking request.
+ */
+exports.onNewBookingRequest = (0, firestore_2.onDocumentCreated)("appointments/{appointmentId}", async (event) => {
+    const appt = event.data?.data();
+    if (!appt)
+        return;
+    const { artistId, clientName } = appt;
+    const { tokens, prefs } = await getUserPushData(artistId);
+    if (tokens.length === 0 || prefs.newBookingRequest === false)
+        return;
+    await sendExpoPush(tokens, "New Booking Request 📅", `${clientName} wants to book a session with you.`, { type: "new_booking", appointmentId: event.params.appointmentId });
+});
+// ─── Payments (Stripe) ────────────────────────────────────────────────────────
+/**
+ * createDepositPaymentIntent — callable from the client.
+ *
+ * Creates a Stripe PaymentIntent for a booking deposit and returns the
+ * client secret so the app can complete the payment using the Stripe SDK.
+ *
+ * The amount is read from the appointment document server-side so the
+ * client cannot manipulate it. The PaymentIntent ID is stored on the
+ * appointment document so the webhook can later mark it as paid.
+ *
+ * Setup:
+ *   firebase functions:secrets:set STRIPE_SECRET_KEY
+ *   (set STRIPE_WEBHOOK_SECRET for the webhook handler below)
+ *
+ * Usage (client-side):
+ *   const { clientSecret } = await callFunction("createDepositPaymentIntent", { appointmentId });
+ *   await initPaymentSheet({ paymentIntentClientSecret: clientSecret, ... });
+ */
+exports.createDepositPaymentIntent = (0, https_1.onCall)({ secrets: [stripeSecretKey] }, async (request) => {
+    if (!request.auth) {
+        throw new https_1.HttpsError("unauthenticated", "Must be signed in.");
+    }
+    const { appointmentId } = request.data;
+    if (!appointmentId) {
+        throw new https_1.HttpsError("invalid-argument", "appointmentId is required.");
+    }
+    const db = (0, firestore_1.getFirestore)();
+    const apptSnap = await db.collection("appointments").doc(appointmentId).get();
+    const appt = apptSnap.data();
+    if (!appt) {
+        throw new https_1.HttpsError("not-found", "Appointment not found.");
+    }
+    if (appt.clientId !== request.auth.uid) {
+        throw new https_1.HttpsError("permission-denied", "Not your appointment.");
+    }
+    if (appt.depositPaid) {
+        throw new https_1.HttpsError("failed-precondition", "Deposit already paid.");
+    }
+    if (appt.flashId) {
+        const f = (await db.collection("flashDesigns").doc(appt.flashId).get()).data();
+        const heldUntil = f?.heldUntil?.toDate?.() ?? null;
+        if (!f || f.heldBy !== appointmentId || !heldUntil || heldUntil <= new Date()) {
+            throw new https_1.HttpsError("deadline-exceeded", "Your hold on this flash ran out. Claim it again if it's still free.");
+        }
+    }
+    const depositAmount = appt.depositAmount ?? 0;
+    if (depositAmount <= 0) {
+        throw new https_1.HttpsError("failed-precondition", "No deposit required for this appointment.");
+    }
+    const stripe = new stripe_1.default(stripeSecretKey.value());
+    // Charge in the artist's currency (copied onto the appointment at request
+    // time). Older appointments have none; Inkflow launches in Portugal.
+    const currency = String(appt.currency ?? "EUR").toLowerCase();
+    // Stripe amounts are in the smallest currency unit: cents for EUR/USD, but
+    // zero-decimal currencies (JPY, KRW, CLP) are charged in whole units.
+    const ZERO_DECIMAL = ["jpy", "krw", "clp"];
+    const amount = ZERO_DECIMAL.includes(currency)
+        ? Math.round(depositAmount)
+        : Math.round(depositAmount * 100);
+    // The deposit goes to the artist's Stripe account. Check the account live
+    // so a disabled account can never receive a new charge.
+    const payout = (await db.collection("artistPayouts").doc(appt.artistId).get()).data();
+    if (!payout?.stripeAccountId) {
+        throw new https_1.HttpsError("failed-precondition", "This artist can't take deposits yet.");
+    }
+    const account = await stripe.accounts.retrieve(payout.stripeAccountId);
+    if (!account.charges_enabled) {
+        await syncPayoutStatus(appt.artistId, account);
+        throw new https_1.HttpsError("failed-precondition", "This artist can't take deposits yet.");
+    }
+    const feePercent = Math.min(Math.max(platformFeePercent.value(), 0), 30);
+    const applicationFee = Math.round((amount * feePercent) / 100);
+    const paymentIntent = await stripe.paymentIntents.create({
+        amount,
+        currency,
+        metadata: {
+            appointmentId,
+            clientId: request.auth.uid,
+            artistId: appt.artistId,
+        },
+        // Destination charge: the artist is the merchant of record and receives
+        // the deposit minus Inkflow's fee (if any).
+        on_behalf_of: account.id,
+        transfer_data: { destination: account.id },
+        ...(applicationFee > 0 ? { application_fee_amount: applicationFee } : {}),
+        // Automatic payment methods covers cards, Apple Pay, Google Pay, etc.
+        automatic_payment_methods: { enabled: true },
+    });
+    // Persist the PaymentIntent ID so the webhook can match it
+    await apptSnap.ref.update({ stripePaymentIntentId: paymentIntent.id });
+    return { clientSecret: paymentIntent.client_secret };
+});
+/**
+ * stripeWebhook — HTTP endpoint called by Stripe when payment events occur.
+ *
+ * Listens for `payment_intent.succeeded` to mark the deposit as paid on
+ * the appointment document. Stripe guarantees at-least-once delivery, so
+ * the update is idempotent (depositPaid: true is safe to write twice).
+ *
+ * Register this URL in your Stripe dashboard → Webhooks:
+ *   https://<region>-<project>.cloudfunctions.net/stripeWebhook
+ *
+ * Events to listen for (in Stripe dashboard):
+ *   payment_intent.succeeded
+ *   payment_intent.payment_failed
+ */
+exports.stripeWebhook = (0, https_1.onRequest)({ secrets: [stripeSecretKey, stripeWebhookSecret] }, async (req, res) => {
+    const sig = req.headers["stripe-signature"];
+    if (!sig) {
+        res.status(400).send("Missing Stripe signature");
+        return;
+    }
+    let event;
+    try {
+        const stripe = new stripe_1.default(stripeSecretKey.value());
+        // req.rawBody is populated by Cloud Functions HTTP triggers
+        event = stripe.webhooks.constructEvent(req.rawBody, sig, stripeWebhookSecret.value());
+    }
+    catch (err) {
+        console.error("[stripeWebhook] Signature verification failed:", err);
+        res.status(400).send("Webhook signature invalid");
+        return;
+    }
+    if (event.type === "payment_intent.succeeded") {
+        const pi = event.data.object;
+        const { appointmentId } = pi.metadata;
+        if (appointmentId) {
+            const db = (0, firestore_1.getFirestore)();
+            const appt = (await db.collection("appointments").doc(appointmentId).get()).data();
+            if (appt?.flashId) {
+                const won = await settleFlashClaim(new stripe_1.default(stripeSecretKey.value()), appointmentId, appt.flashId, appt.clientId, pi.id);
+                if (!won) {
+                    res.status(200).send("ok");
+                    return;
+                }
+            }
+            const artistDoc = appt?.artistId
+                ? (await db.collection("users").doc(appt.artistId).get()).data()
+                : undefined;
+            await db.collection("appointments").doc(appointmentId).update({
+                // Freeze the artist's cancellation window for this booking
+                cancellationWindowHours: artistDoc?.cancellationWindowHours ?? DEFAULT_CANCELLATION_HOURS,
+                depositPaid: true,
+                depositPaidAt: new Date(),
+                stripePaymentIntentId: pi.id,
+                status: "deposit_paid",
+            });
+            console.log(`[stripeWebhook] Deposit paid for appointment ${appointmentId}`);
+        }
+    }
+    else if (event.type === "payment_intent.payment_failed") {
+        const pi = event.data.object;
+        console.warn(`[stripeWebhook] Payment failed for PI ${pi.id}:`, pi.last_payment_error?.message);
+    }
+    res.status(200).send("ok");
+});
+// ─── Stripe Connect (artist payouts) ──────────────────────────────────────────
+/**
+ * Deposits go straight to the artist. Each artist gets a Stripe Express
+ * account; deposits are destination charges on the artist's behalf, so the
+ * artist is the merchant of record and Stripe handles their KYC and payouts.
+ * Inkflow can keep a platform fee (PLATFORM_FEE_PERCENT, default 0).
+ *
+ * Private payout state lives in artistPayouts/{artistId} (owner can read,
+ * only these functions write). The public artist profile only gets a
+ * `depositsEnabled` flag so clients know whether a deposit can be taken.
+ */
+const platformFeePercent = (0, params_1.defineInt)("PLATFORM_FEE_PERCENT", { default: 0 });
+/** Countries where Stripe supports Express accounts for this use. */
+const CONNECT_COUNTRIES = new Set([
+    "AT", "AU", "BE", "BG", "CA", "CH", "CY", "CZ", "DE", "DK", "EE", "ES", "FI",
+    "FR", "GB", "GR", "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "NO",
+    "NZ", "PL", "PT", "RO", "SE", "SI", "SK", "US",
+]);
+function connectReturnUrl(state) {
+    const project = process.env.GCLOUD_PROJECT ?? process.env.GCP_PROJECT;
+    return `https://us-central1-${project}.cloudfunctions.net/stripeConnectReturn?state=${state}`;
+}
+async function syncPayoutStatus(artistId, account) {
+    const db = (0, firestore_1.getFirestore)();
+    const status = {
+        stripeAccountId: account.id,
+        country: account.country ?? null,
+        chargesEnabled: account.charges_enabled,
+        payoutsEnabled: account.payouts_enabled,
+        detailsSubmitted: account.details_submitted,
+        updatedAt: firestore_1.FieldValue.serverTimestamp(),
+    };
+    await db.collection("artistPayouts").doc(artistId).set(status, { merge: true });
+    await db.collection("users").doc(artistId).update({
+        depositsEnabled: account.charges_enabled,
+    });
+    return {
+        chargesEnabled: account.charges_enabled,
+        payoutsEnabled: account.payouts_enabled,
+        detailsSubmitted: account.details_submitted,
+    };
+}
+async function requireArtist(uid) {
+    const snap = await (0, firestore_1.getFirestore)().collection("users").doc(uid).get();
+    if (snap.data()?.role !== "artist")
+        throw new https_1.HttpsError("permission-denied", "Only artists can set up payouts.");
+    return snap.data();
+}
+/**
+ * createConnectOnboardingLink — callable by an artist. Creates their Express
+ * account on first use (country picked in the app) and returns a one-time
+ * Stripe onboarding URL. Calling it again resumes onboarding.
+ */
+exports.createConnectOnboardingLink = (0, https_1.onCall)({ secrets: [stripeSecretKey] }, async (request) => {
+    if (!request.auth)
+        throw new https_1.HttpsError("unauthenticated", "Must be signed in.");
+    const uid = request.auth.uid;
+    const artist = await requireArtist(uid);
+    const stripe = new stripe_1.default(stripeSecretKey.value());
+    const db = (0, firestore_1.getFirestore)();
+    const payoutRef = db.collection("artistPayouts").doc(uid);
+    const existing = (await payoutRef.get()).data();
+    let accountId = existing?.stripeAccountId;
+    if (!accountId) {
+        const country = String(request.data?.country ?? "").toUpperCase();
+        if (!CONNECT_COUNTRIES.has(country)) {
+            throw new https_1.HttpsError("invalid-argument", "Payouts are not available in this country yet.");
+        }
+        const account = await stripe.accounts.create({
+            type: "express",
+            country,
+            email: artist.email ?? undefined,
+            business_type: "individual",
+            capabilities: {
+                card_payments: { requested: true },
+                transfers: { requested: true },
+            },
+            business_profile: {
+                mcc: "7299", // miscellaneous personal services (tattoo studios)
+                product_description: "Tattoo booking deposits via Inkflow",
+            },
+            metadata: { artistId: uid },
+        }, 
+        // Two taps on "Set up" must not create two accounts
+        { idempotencyKey: `connect-account-${uid}` });
+        accountId = account.id;
+        await syncPayoutStatus(uid, account);
+    }
+    const link = await stripe.accountLinks.create({
+        account: accountId,
+        type: "account_onboarding",
+        return_url: connectReturnUrl("return"),
+        refresh_url: connectReturnUrl("refresh"),
+    });
+    return { url: link.url };
+});
+/** refreshConnectStatus — callable by an artist; reads the account from Stripe. */
+exports.refreshConnectStatus = (0, https_1.onCall)({ secrets: [stripeSecretKey] }, async (request) => {
+    if (!request.auth)
+        throw new https_1.HttpsError("unauthenticated", "Must be signed in.");
+    const uid = request.auth.uid;
+    const snap = await (0, firestore_1.getFirestore)().collection("artistPayouts").doc(uid).get();
+    const accountId = snap.data()?.stripeAccountId;
+    if (!accountId) {
+        return { hasAccount: false, chargesEnabled: false, payoutsEnabled: false, detailsSubmitted: false };
+    }
+    const stripe = new stripe_1.default(stripeSecretKey.value());
+    const account = await stripe.accounts.retrieve(accountId);
+    return { hasAccount: true, ...(await syncPayoutStatus(uid, account)) };
+});
+/** createConnectDashboardLink — callable; opens the artist's Stripe Express dashboard. */
+exports.createConnectDashboardLink = (0, https_1.onCall)({ secrets: [stripeSecretKey] }, async (request) => {
+    if (!request.auth)
+        throw new https_1.HttpsError("unauthenticated", "Must be signed in.");
+    const snap = await (0, firestore_1.getFirestore)().collection("artistPayouts").doc(request.auth.uid).get();
+    const accountId = snap.data()?.stripeAccountId;
+    if (!accountId)
+        throw new https_1.HttpsError("failed-precondition", "No payout account yet.");
+    const stripe = new stripe_1.default(stripeSecretKey.value());
+    const link = await stripe.accounts.createLoginLink(accountId);
+    return { url: link.url };
+});
+/**
+ * stripeConnectReturn — Stripe sends the artist here after onboarding. Account
+ * links need an https URL, so this bounces back into the app's deep link,
+ * which closes the in-app browser.
+ */
+exports.stripeConnectReturn = (0, https_1.onRequest)(async (req, res) => {
+    const state = req.query.state === "refresh" ? "refresh" : "return";
+    res.redirect(302, `inkflow://payouts?state=${state}`);
+});
+// ─── Weekly flash drop ────────────────────────────────────────────────────────
+const FLASH_HOLD_MINUTES = 15;
+/**
+ * claimFlash — callable by a client. Holds a flash design for 15 minutes and
+ * creates a confirmed appointment for it, so the client can pay the deposit.
+ * The first deposit paid wins: the webhook marks the design claimed. Runs in a
+ * transaction so two clients can never hold the same design at once.
+ */
+exports.claimFlash = (0, https_1.onCall)(async (request) => {
+    if (!request.auth)
+        throw new https_1.HttpsError("unauthenticated", "Must be signed in.");
+    const uid = request.auth.uid;
+    const { flashId, bodyPlacement } = (request.data ?? {});
+    if (!flashId)
+        throw new https_1.HttpsError("invalid-argument", "flashId is required.");
+    const placement = String(bodyPlacement ?? "").trim().slice(0, 100);
+    const db = (0, firestore_1.getFirestore)();
+    const userSnap = await db.collection("users").doc(uid).get();
+    const user = userSnap.data();
+    if (user?.role !== "client")
+        throw new https_1.HttpsError("permission-denied", "Only clients can claim flash.");
+    const flashRef = db.collection("flashDesigns").doc(flashId);
+    const apptRef = db.collection("appointments").doc();
+    const now = new Date();
+    await db.runTransaction(async (tx) => {
+        const snap = await tx.get(flashRef);
+        const f = snap.data();
+        if (!f)
+            throw new https_1.HttpsError("not-found", "Design not found.");
+        if (f.status === "claimed")
+            throw new https_1.HttpsError("failed-precondition", "Already claimed.");
+        const heldUntil = f.heldUntil?.toDate?.() ?? null;
+        if (f.status === "held" && heldUntil && heldUntil > now) {
+            throw new https_1.HttpsError("failed-precondition", "Someone is paying for this design right now.");
+        }
+        if (!(f.deposit > 0))
+            throw new https_1.HttpsError("failed-precondition", "This design has no deposit.");
+        const artistSnap = await tx.get(db.collection("users").doc(f.artistId));
+        if (!artistSnap.data()?.depositsEnabled) {
+            throw new https_1.HttpsError("failed-precondition", "This artist can't take deposits yet.");
+        }
+        // An expired hold leaves a stale unpaid appointment behind: close it.
+        if (f.status === "held" && f.heldBy) {
+            tx.update(db.collection("appointments").doc(f.heldBy), {
+                status: "cancelled_by_client",
+                updatedAt: now,
+            });
+        }
+        tx.set(apptRef, {
+            slotId: "",
+            flashId,
+            artistId: f.artistId,
+            clientId: uid,
+            clientName: user.displayName ?? "",
+            clientAvatarUrl: user.avatarUrl ?? null,
+            status: "confirmed",
+            tattooDescription: `Flash: ${f.title}`,
+            tattooStyle: null,
+            referenceImageUrls: [f.imageUrl],
+            bodyPlacement: placement,
+            estimatedSizeCm: f.sizeCm ?? null,
+            budget: f.price ?? null,
+            currency: f.currency ?? "EUR",
+            preferredChannel: "in_app",
+            clientNotes: "",
+            artistNotes: "",
+            depositPaid: false,
+            depositAmount: f.deposit,
+            confirmedAt: now,
+            completedAt: null,
+            createdAt: now,
+            updatedAt: now,
+        });
+        tx.update(flashRef, {
+            status: "held",
+            heldBy: apptRef.id,
+            heldUntil: new Date(now.getTime() + FLASH_HOLD_MINUTES * 60 * 1000),
+        });
+    });
+    return { appointmentId: apptRef.id };
+});
+/**
+ * Called from the webhook once a flash deposit is paid. Marks the design
+ * claimed if this appointment still holds it. If the hold ran out and
+ * someone else claimed it meanwhile, refunds the payment in full.
+ */
+async function settleFlashClaim(stripe, appointmentId, flashId, clientId, paymentIntentId) {
+    const db = (0, firestore_1.getFirestore)();
+    const flashRef = db.collection("flashDesigns").doc(flashId);
+    const won = await db.runTransaction(async (tx) => {
+        const f = (await tx.get(flashRef)).data();
+        if (!f)
+            return false;
+        if (f.status === "claimed")
+            return f.appointmentId === appointmentId;
+        // Held by us, or nobody took it after our hold ran out: it's ours.
+        if (f.heldBy === appointmentId || f.status === "available" ||
+            (f.status === "held" && (f.heldUntil?.toDate?.() ?? new Date(0)) <= new Date())) {
+            tx.update(flashRef, {
+                status: "claimed",
+                claimedBy: clientId,
+                appointmentId,
+                heldBy: null,
+                heldUntil: null,
+            });
+            return true;
+        }
+        return false;
+    });
+    if (!won) {
+        await stripe.refunds.create({
+            payment_intent: paymentIntentId,
+            reverse_transfer: true,
+            refund_application_fee: true,
+        });
+        await db.collection("appointments").doc(appointmentId).update({
+            status: "cancelled_by_artist",
+            artistNotes: "Flash already claimed by another client. Deposit refunded automatically.",
+            updatedAt: new Date(),
+        });
+        console.warn(`[flash] ${flashId} lost by ${appointmentId}; refunded ${paymentIntentId}`);
+    }
+    return won;
+}
+// ─── Arrivals board alerts ────────────────────────────────────────────────────
+function normaliseCity(city) {
+    return city.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
+}
+/**
+ * When a trip becomes public, push a notification to clients who asked to
+ * hear when an artist of one of this artist's styles comes to that city
+ * (arrivalAlerts, set from the arrivals board).
+ */
+exports.onTripPublished = (0, firestore_2.onDocumentWritten)("trips/{tripId}", async (event) => {
+    const before = event.data?.before?.data();
+    const after = event.data?.after?.data();
+    if (!after?.isPublic || before?.isPublic)
+        return; // only on becoming public
+    const db = (0, firestore_1.getFirestore)();
+    const artist = (await db.collection("users").doc(after.artistId).get()).data();
+    const styles = (artist?.styles ?? []).slice(0, 10);
+    if (!artist || styles.length === 0)
+        return;
+    const key = normaliseCity(String(after.destinationCity ?? ""));
+    const alerts = await db
+        .collection("arrivalAlerts")
+        .where("cityKey", "==", key)
+        .where("style", "in", styles)
+        .get();
+    const clientIds = [...new Set(alerts.docs.map((d) => d.data().clientId))];
+    const start = after.startDate?.toDate?.() ?? new Date(after.startDate);
+    for (const clientId of clientIds) {
+        const { tokens, prefs } = await getUserPushData(clientId);
+        if (tokens.length === 0 || prefs.arrivals === false)
+            continue;
+        const pt = String((await db.collection("users").doc(clientId).get()).data()?.preferences?.language ?? "")
+            .startsWith("pt");
+        const date = start.toLocaleDateString(pt ? "pt-PT" : "en-GB", { day: "numeric", month: "short" });
+        await sendExpoPush(tokens, pt ? `Chegada: ${artist.displayName}` : `Arriving: ${artist.displayName}`, pt
+            ? `Vem a ${after.destinationCity} a ${date}. Reserva antes que esgote.`
+            : `Coming to ${after.destinationCity} on ${date}. Book before it fills up.`, { type: "arrival", tripId: event.params.tripId, artistId: after.artistId });
+    }
+});
+// ─── Cancellation refunds ─────────────────────────────────────────────────────
+const DEFAULT_CANCELLATION_HOURS = 48;
+/** Same rule as src/utils/cancellation.ts — keep in sync. */
+function shouldRefundDeposit(cancelledBy, sessionStart, windowHours, now) {
+    if (cancelledBy === "artist")
+        return true;
+    const hours = windowHours ?? DEFAULT_CANCELLATION_HOURS;
+    if (hours <= 0)
+        return false;
+    if (!sessionStart)
+        return true;
+    return now.getTime() <= sessionStart.getTime() - hours * 3600000;
+}
+/**
+ * When a paid appointment is cancelled, refund the deposit according to the
+ * artist's cancellation window (snapshotted on the appointment when the
+ * deposit was paid). Artist cancellations always refund in full. A cancelled
+ * flash claim puts the design back on the sheet.
+ */
+exports.onAppointmentCancelled = (0, firestore_2.onDocumentUpdated)({ document: "appointments/{appointmentId}", secrets: [stripeSecretKey] }, async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (!before || !after || before.status === after.status)
+        return;
+    const cancelledBy = after.status === "cancelled_by_client" ? "client" : after.status === "cancelled_by_artist" ? "artist" : null;
+    if (!cancelledBy)
+        return;
+    const db = (0, firestore_1.getFirestore)();
+    const apptRef = event.data.after.ref;
+    // Flash design goes back on the sheet (only if this appointment had claimed it)
+    if (after.flashId) {
+        const flashRef = db.collection("flashDesigns").doc(after.flashId);
+        await db.runTransaction(async (tx) => {
+            const f = (await tx.get(flashRef)).data();
+            if (f && (f.appointmentId === apptRef.id || f.heldBy === apptRef.id)) {
+                tx.update(flashRef, { status: "available", claimedBy: null, appointmentId: null, heldBy: null, heldUntil: null });
+            }
+        });
+    }
+    if (!after.depositPaid || !after.stripePaymentIntentId || after.refundStatus)
+        return;
+    let sessionStart = null;
+    if (after.slotId) {
+        const slot = (await db.collection("slots").doc(after.slotId).get()).data();
+        sessionStart = slot?.startTime?.toDate?.() ?? null;
+    }
+    const refund = shouldRefundDeposit(cancelledBy, sessionStart, after.cancellationWindowHours, new Date());
+    if (!refund) {
+        await apptRef.update({ refundStatus: "not_refundable", updatedAt: new Date() });
+        return;
+    }
+    try {
+        const stripe = new stripe_1.default(stripeSecretKey.value());
+        const r = await stripe.refunds.create({ payment_intent: after.stripePaymentIntentId, reverse_transfer: true, refund_application_fee: true }, { idempotencyKey: `refund-${apptRef.id}` });
+        await apptRef.update({ refundStatus: "refunded", refundId: r.id, refundedAt: new Date(), updatedAt: new Date() });
+    }
+    catch (err) {
+        console.error(`[refund] ${apptRef.id} failed:`, err);
+        await apptRef.update({ refundStatus: "failed", updatedAt: new Date() });
+    }
+});
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 async function fetchJson(url) {
     const res = await fetch(url);
@@ -394,4 +1070,55 @@ function mapTextResult(r) {
         userRatingsTotal: r.user_ratings_total ?? null,
     };
 }
+// ─── Account deletion cleanup ─────────────────────────────────────────────────
+/**
+ * Runs when a Firebase Auth user is deleted (the in-app "Delete account" flow).
+ * App Store guideline 5.1.1(v) and Google Play's data-deletion policy require
+ * that deleting an account also deletes the user's personal data.
+ *
+ * - Deletes everything the user owns (profile, portfolio, slots, trips, likes,
+ *   gamification events, CRM records they created, uploaded files).
+ * - Shared records the other party still needs (appointments, reviews) are
+ *   kept but anonymised: name and avatar are scrubbed. Conversations are kept
+ *   so the other party keeps their message history.
+ *
+ * Auth delete triggers only exist in the v1 API, hence functionsV1.
+ */
+exports.onUserDeleted = functionsV1.auth.user().onDelete(async (user) => {
+    const uid = user.uid;
+    const db = (0, firestore_1.getFirestore)();
+    async function deleteWhere(collection, field) {
+        const snap = await db.collection(collection).where(field, "==", uid).get();
+        // recursiveDelete also removes subcollections (e.g. clientRecords/media)
+        await Promise.all(snap.docs.map((d) => db.recursiveDelete(d.ref)));
+    }
+    async function anonymiseWhere(collection, field, updates) {
+        const snap = await db.collection(collection).where(field, "==", uid).get();
+        for (let i = 0; i < snap.docs.length; i += 400) {
+            const batch = db.batch();
+            snap.docs.slice(i, i + 400).forEach((d) => batch.update(d.ref, updates));
+            await batch.commit();
+        }
+    }
+    const DELETED = { clientName: "Deleted user", clientAvatarUrl: null };
+    await Promise.all([
+        db.recursiveDelete(db.collection("users").doc(uid)),
+        db.recursiveDelete(db.collection("clientProfiles").doc(uid)),
+        db.recursiveDelete(db.collection("_rateLimits").doc(uid)),
+        deleteWhere("portfolioPosts", "artistId"),
+        deleteWhere("portfolioLikes", "userId"),
+        deleteWhere("slots", "artistId"),
+        deleteWhere("trips", "artistId"),
+        deleteWhere("clientRecords", "artistId"),
+        deleteWhere("gamificationEvents", "userId"),
+        anonymiseWhere("appointments", "clientId", DELETED),
+        anonymiseWhere("reviews", "clientId", DELETED),
+    ]);
+    // Uploaded files (paths mirror storage.rules)
+    const bucket = (0, storage_1.getStorage)().bucket();
+    await Promise.all([`avatars/${uid}/`, `portfolio/${uid}/`, `trips/${uid}/`, `clientMedia/${uid}/`].map((prefix) => bucket.deleteFiles({ prefix }).catch((err) => {
+        console.error(`[onUserDeleted] failed to delete ${prefix}`, err);
+    })));
+    console.log(`[onUserDeleted] cleaned up data for ${uid}`);
+});
 //# sourceMappingURL=index.js.map

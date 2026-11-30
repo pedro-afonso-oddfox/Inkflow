@@ -131,6 +131,14 @@ export default function BodyMapScreen() {
             renderItem={({ item }) => (
               <TouchableOpacity onPress={() => setOpenPost(item)} accessibilityRole="imagebutton" accessibilityLabel={item.caption || item.bodyPart || ""}>
                 <Image source={{ uri: item.thumbnailUrl || item.mediaUrl }} style={{ width: 108, height: 88, borderRadius: 12, backgroundColor: "#2B2723" }} />
+                <TouchableOpacity
+                  onPress={() => router.push({ pathname: "/(client)/tryon", params: { imageUrl: item.mediaUrl, title: item.caption } } as any)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("tryOn.open")}
+                  style={{ position: "absolute", right: 6, bottom: 6, paddingHorizontal: 8, height: 22, borderRadius: 11, backgroundColor: "rgba(18,17,16,0.85)", justifyContent: "center" }}
+                >
+                  <Text style={{ color: "#EDE6DA", fontSize: 11, fontWeight: "700" }}>{t("tryOn.open")}</Text>
+                </TouchableOpacity>
               </TouchableOpacity>
             )}
           />

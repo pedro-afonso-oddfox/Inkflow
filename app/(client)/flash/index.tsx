@@ -203,20 +203,27 @@ export default function FlashSheetScreen() {
         {/* Claim bar */}
         {selected && (
           <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: INK, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 20, gap: 12 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ fontSize: 12, color: "#A39C90" }}>
-                  {selected.title} · {selected.artistName} · {selected.sizeCm} cm
-                </Text>
-                <Text style={{ fontSize: 15, fontWeight: "600", color: PAPER }}>
-                  {t("flash.depositToClaim", { amount: formatMoney(selected.deposit, selected.currency, lang) })}
-                </Text>
-              </View>
+            <View style={{ gap: 2 }}>
+              <Text style={{ fontSize: 12, color: "#A39C90" }} numberOfLines={1}>
+                {selected.title} · {selected.artistName} · {selected.sizeCm} cm
+              </Text>
+              <Text style={{ fontSize: 15, fontWeight: "600", color: PAPER }}>
+                {t("flash.depositToClaim", { amount: formatMoney(selected.deposit, selected.currency, lang) })}
+              </Text>
+            </View>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <TouchableOpacity
+                onPress={() => router.push({ pathname: "/(client)/tryon", params: { imageUrl: selected.imageUrl, title: selected.title } } as any)}
+                accessibilityRole="button"
+                style={{ flex: 1, height: 52, paddingHorizontal: 12, borderRadius: 4, borderWidth: 1, borderColor: "#34302B", alignItems: "center", justifyContent: "center" }}
+              >
+                <Text style={{ color: PAPER, fontSize: 14, fontWeight: "700" }}>{t("tryOn.open")}</Text>
+              </TouchableOpacity>
               <TouchableOpacity
                 onPress={handleClaim}
                 disabled={claiming}
                 accessibilityRole="button"
-                style={{ height: 52, paddingHorizontal: 22, borderRadius: 4, backgroundColor: RED, alignItems: "center", justifyContent: "center", opacity: claiming ? 0.6 : 1 }}
+                style={{ flex: 1.4, height: 52, paddingHorizontal: 22, borderRadius: 4, backgroundColor: RED, alignItems: "center", justifyContent: "center", opacity: claiming ? 0.6 : 1 }}
               >
                 {claiming ? (
                   <ActivityIndicator color={INK} />

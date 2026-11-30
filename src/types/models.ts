@@ -94,6 +94,8 @@ export interface ArtistProfile extends BaseUser {
   baseCoordinates: GeoPoint | null; // For the map pin at their home studio
   isAcceptingRequests: boolean;
   depositsEnabled?: boolean; // Set by Cloud Functions once Stripe Connect is ready
+  /** Hours before a session a client can cancel with a full refund (0 = never). Default 48. */
+  cancellationWindowHours?: number;
   portfolioImageUrls: string[]; // Preview images for the explore feed
   coverImageUrl: string | null;
   googleCalendarId: string | null;
@@ -208,6 +210,9 @@ export interface AppointmentRequest {
   artistNotes: string; // Private notes only the artist can see
   depositPaid: boolean;
   depositAmount: number | null;
+  /** Artist's cancellation window, frozen when the deposit was paid. */
+  cancellationWindowHours?: number;
+  refundStatus?: "refunded" | "not_refundable" | "failed";
   confirmedAt: Date | null;
   completedAt: Date | null;
   createdAt: Date;
