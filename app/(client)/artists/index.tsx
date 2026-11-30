@@ -22,6 +22,8 @@ import {
   ScrollView,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
+import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
 import { ArtistCard } from "@components/artist/ArtistCard";
 import { ArtistCardSkeleton } from "@components/ui/Skeleton";
@@ -56,6 +58,7 @@ function ConnectedArtistChip({ artistId }: { artistId: string }) {
 }
 
 export default function ClientBrowseArtistsScreen() {
+  const { t } = useTranslation();
   const client = useAuthStore(selectClientProfile);
 
   // Pre-select the client's first preferred style as default filter
@@ -111,6 +114,20 @@ export default function ClientBrowseArtistsScreen() {
                 Discover and book amazing talent
               </Text>
             </View>
+
+            {/* Arrivals board entry (guest spots coming to town) */}
+            <TouchableOpacity
+              onPress={() => router.push("/(client)/arrivals" as any)}
+              accessibilityRole="button"
+              style={{ marginHorizontal: 16, marginBottom: 20, padding: 14, borderRadius: 12, backgroundColor: "#0B0A09", borderWidth: 1, borderColor: "#26231F", flexDirection: "row", alignItems: "center", gap: 12 }}
+            >
+              <Feather name="navigation" size={22} color="#F2CF7A" />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>{t("arrivals.openBoard")}</Text>
+                <Text style={{ color: "#8A8378", fontSize: 12 }}>{t("arrivals.openBoardSub")}</Text>
+              </View>
+              <Feather name="chevron-right" size={20} color="#8A8378" />
+            </TouchableOpacity>
 
             {/* My Artists (previously booked) */}
             {connectedIds.length > 0 && (

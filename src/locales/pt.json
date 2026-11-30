@@ -215,5 +215,48 @@
     },
     "closesIn": "fecha em {{d}}d {{h}}h",
     "pickOne": "Toca num desenho para o reclamar."
+  },
+  "arrivals": {
+    "title": "Chegadas",
+    "subtitle": "Artistas a aterrar em {{city}} nas próximas semanas",
+    "subtitleAll": "Artistas em guest spot nas próximas semanas",
+    "colDate": "DATA",
+    "colArtist": "ARTISTA · DE",
+    "colStyle": "ESTILO",
+    "colSlots": "VAGAS",
+    "badge": {
+      "last": "ÚLTIMA",
+      "free": "{{count}} LIVRES",
+      "full": "CHEIO",
+      "soon": "EM BREVE"
+    },
+    "alertText": "Avisa-me quando um artista de <b>{{style}}</b> vier a {{city}}",
+    "alertOn": "Ativar",
+    "alertOff": "Ativo ✓",
+    "alertSet": "Vamos avisar-te.",
+    "pickStyle": "Estilo do alerta",
+    "arrivalsTab": "Chegadas",
+    "departuresTab": "Partidas: os meus artistas em viagem",
+    "empty": "Ainda não há guest spots anunciados para {{city}}.",
+    "emptyAll": "Ainda não há guest spots anunciados.",
+    "emptyDepartures": "Nenhum dos teus artistas está em viagem. Os artistas com quem já marcaste aparecem aqui quando anunciam uma viagem.",
+    "to": "para {{city}}",
+    "openBoard": "Quadro de chegadas",
+    "openBoardSub": "Artistas que vêm à cidade",
+    "departuresTitle": "Partidas"
+  },
+  "styleNames": {
+    "blackwork": "Blackwork",
+    "realism": "Realismo",
+    "traditional": "Tradicional",
+    "neo_traditional": "Neo-trad",
+    "japanese": "Japonês",
+    "watercolor": "Aguarela",
+    "geometric": "Geométrico",
+    "minimalist": "Minimal",
+    "tribal": "Tribal",
+    "dotwork": "Dotwork",
+    "new_school": "New school",
+    "ornamental": "Ornamental"
   }
 }

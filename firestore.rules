@@ -268,6 +268,19 @@ service cloud.firestore {
       allow delete: if isOwner(resource.data.artistId) && resource.data.status == 'available';
     }
 
+    // ─── Arrivals board alerts ───────────────────────────────────────────────
+    // A client's "tell me when an artist of <style> comes to <city>" switches.
+    match /arrivalAlerts/{alertId} {
+      allow read: if isSignedIn() && resource.data.clientId == request.auth.uid;
+      allow create: if isClient() &&
+                       request.resource.data.clientId == request.auth.uid &&
+                       alertId == request.auth.uid + '_' + request.resource.data.cityKey + '_' + request.resource.data.style &&
+                       request.resource.data.cityKey is string &&
+                       request.resource.data.cityKey.size() <= 100;
+      allow update: if false;
+      allow delete: if isSignedIn() && resource.data.clientId == request.auth.uid;
+    }
+
     // ─── Artist payouts ─────────────────────────────────────────────────────
     // Artist payout state (Stripe Connect). Written only by Cloud Functions.
     match /artistPayouts/{artistId} {
