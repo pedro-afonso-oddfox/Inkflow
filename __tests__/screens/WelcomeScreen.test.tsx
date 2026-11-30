@@ -34,6 +34,9 @@ jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
+// The stencil animation is decorative; the global Animated mock has no interpolate().
+jest.mock("@components/ui/StencilTransfer", () => ({ StencilTransfer: () => null }));
+
 import WelcomeScreen from "../../app/(auth)/welcome";
 
 // ─── Setup ────────────────────────────────────────────────────────────────────

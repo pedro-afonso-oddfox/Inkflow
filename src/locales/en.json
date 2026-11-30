@@ -1399,5 +1399,34 @@
     "proofsEmpty": "No healed photos yet. They appear when clients share them from their healing diary.",
     "day": "Day {{day}}",
     "healedCount": "Healed"
+  },
+  "sketch": {
+    "title": "Sketch v{{version}}",
+    "approve": "Approve this version",
+    "approved": "Approved",
+    "awaitingClient": "Waiting for your answer",
+    "awaitingArtist": "Waiting for the client",
+    "superseded": "Replaced by a newer version",
+    "approvalLine": "{{name}} approved v{{version}}",
+    "send": "Sketch",
+    "sendA11y": "Send a photo as sketch v{{version}}",
+    "preview": "✎ Sketch v{{version}}",
+    "approvedPreview": "✓ Sketch v{{version}} approved",
+    "approvalLineYou": "You approved v{{version}}"
+  },
+  "agenda": {
+    "week": "Week {{week}}",
+    "free": "Open",
+    "freeA11y": "Open slot at {{time}}",
+    "requests_one": "{{count}} request waiting for your answer",
+    "requests_other": "{{count}} requests waiting for your answer",
+    "sessions_one": "{{count}} session",
+    "sessions_other": "{{count}} sessions",
+    "freeSlots_one": "{{count}} open slot",
+    "freeSlots_other": "{{count}} open slots",
+    "later": "Further ahead",
+    "emptyWeek": "No sessions this week. Open slots so clients can book.",
+    "paid": "deposit paid",
+    "today": "Today"
   }
 }

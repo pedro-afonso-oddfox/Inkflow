@@ -27,23 +27,24 @@ import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@components/ui";
+import { StencilTransfer } from "@components/ui/StencilTransfer";
 import { colors, spacing, radii, typography, fonts } from "@theme";
 
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
+/** Skin panel with the stencil wordmark: full width less the gutters, about a third of the screen. */
+const PANEL_W = Math.min(SCREEN_WIDTH, 560) - 32;
+const PANEL_H = Math.round(Math.min(Math.max(SCREEN_HEIGHT * 0.3, 190), 300));
 
 const SLIDES = [
   {
-    emoji: "🖋️",
     titleKey: "onboarding.slide1Title",
     subtitleKey: "onboarding.slide1Subtitle",
   },
   {
-    emoji: "📅",
     titleKey: "onboarding.slide2Title",
     subtitleKey: "onboarding.slide2Subtitle",
   },
   {
-    emoji: "✈️",
     titleKey: "onboarding.slide3Title",
     subtitleKey: "onboarding.slide3Subtitle",
   },
@@ -119,6 +120,11 @@ export default function WelcomeScreen() {
         </TouchableOpacity>
       </View>
 
+      {/* The wordmark, transferred like a stencil onto skin */}
+      <View style={{ alignItems: "center", paddingTop: spacing.xs }}>
+        <StencilTransfer width={PANEL_W} height={PANEL_H} />
+      </View>
+
       {/* Slides */}
       <ScrollView
         ref={scrollRef}
@@ -139,33 +145,12 @@ export default function WelcomeScreen() {
               flex: 1,
               alignItems: "center",
               justifyContent: "center",
-              padding: spacing.xxxl,
+              paddingHorizontal: spacing.xxl,
             }}
             // Each slide is accessible as a unit; screen reader announces title + subtitle
             accessible
             accessibilityLabel={`${t(slide.titleKey)}. ${t(slide.subtitleKey)}`}
           >
-            {/* Decorative background circle — hidden from screen readers */}
-            <View
-              accessible={false}
-              importantForAccessibility="no"
-              style={{
-                position: "absolute",
-                width: 300,
-                height: 300,
-                borderRadius: 150,
-                backgroundColor: colors.primary,
-                opacity: 0.05,
-                top: "20%",
-              }}
-            />
-
-            <Text
-              accessible={false}
-              style={{ fontSize: 80, marginBottom: spacing.xxl }}
-            >
-              {slide.emoji}
-            </Text>
             <Text
               accessible={false}
               style={{

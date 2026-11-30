@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, memo, useCallback } from "react";
+import React, { useState, useRef, useEffect, memo, useCallback, useMemo } from "react";
 import { useUIStore } from "@stores/uiStore";
 import {
   View, Text, FlatList, TextInput, TouchableOpacity,
@@ -15,6 +15,9 @@ import { ImageMessage } from "@components/messaging/ImageMessage";
 import { STORAGE_PATHS } from "@utils/constants";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Feather from "@expo/vector-icons/Feather";
+import { sketchState, sketchStatus } from "@utils/sketches";
+import { SketchCard, SketchApprovalLine } from "@components/messaging/SketchCard";
 import { dateLocale } from "@utils/dateLocale";
 
 // ─── Memoized message bubble ──────────────────────────────────────────────────
@@ -113,6 +116,8 @@ export default function ClientConversationScreen() {
     (m) => !confirmedContents.has(m.senderId + m.content)
   );
   const displayMessages = [...messages, ...pendingOptimistic];
+  const sketches = useMemo(() => sketchState(messages), [messages]);
+  const versionById = useMemo(() => new Map(messages.filter((m) => m.kind === "sketch").map((m) => [m.id, m.sketchVersion ?? 0])), [messages]);
 
   useEffect(() => {
     if (displayMessages.length > 0) {
@@ -181,6 +186,34 @@ export default function ClientConversationScreen() {
     );
   }, [text, client, conversationId, sendMutation, t]);
 
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+  const handleApprove = useCallback((messageId: string, version: number) => {
+    if (!client || !conversationId) return;
+    setApprovingId(messageId);
+    sendMutation.mutate(
+      {
+        conversationId,
+        message: {
+          conversationId,
+          senderId: client.id,
+          senderRole: UserRole.CLIENT,
+          content: "",
+          mediaUrls: [],
+          channel: MessagingChannel.IN_APP,
+          externalMessageId: null,
+          isRead: false,
+          kind: "sketch_approval",
+          approvesMessageId: messageId,
+          sketchVersion: version,
+        },
+      },
+      {
+        onSettled: () => setApprovingId(null),
+        onError: () => Alert.alert(t("clientMessages.sendFailedTitle"), t("clientMessages.sendFailedBody")),
+      }
+    );
+  }, [client, conversationId, sendMutation, t]);
+
   const handlePickImage = useCallback(async () => {
     if (!client || !conversationId) return;
     const asset = await pickMedia("images");
@@ -234,16 +267,31 @@ export default function ClientConversationScreen() {
           removeClippedSubviews
           maxToRenderPerBatch={10}
           windowSize={7}
-          renderItem={({ item }) => (
-            <MessageBubble
-              msg={item}
-              senderId={client?.id ?? ""}
-              isSeen={item.id === lastSeenMsgId}
-            />
-          )}
+          renderItem={({ item }) =>
+            item.kind === "sketch" ? (
+              <SketchCard
+                version={item.sketchVersion ?? 0}
+                imageUrl={item.mediaUrls[0] ?? null}
+                note={item.content}
+                sentAt={item.sentAt ?? null}
+                status={sketchStatus(item.id, sketches)}
+                viewer="client"
+                onApprove={() => handleApprove(item.id, item.sketchVersion ?? 0)}
+                approving={approvingId === item.id}
+              />
+            ) : item.kind === "sketch_approval" ? (
+              <SketchApprovalLine mine name="" version={versionById.get(item.approvesMessageId ?? "") ?? item.sketchVersion ?? 0} />
+            ) : (
+              <MessageBubble
+                msg={item}
+                senderId={client?.id ?? ""}
+                isSeen={item.id === lastSeenMsgId}
+              />
+            )
+          }
           ListEmptyComponent={
             <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 80 }}>
-              <Text style={{ fontSize: 40, marginBottom: 12 }}>💬</Text>
+              <Feather name="message-circle" size={36} color="#5E574E" style={{ marginBottom: 12 }} />
               <Text style={{ color: "#A39C90", textAlign: "center" }}>
                 {t("clientMessages.noMessagesYet")}
               </Text>
@@ -275,7 +323,7 @@ export default function ClientConversationScreen() {
             {isUploading ? (
               <ActivityIndicator size="small" color="#E8553F" />
             ) : (
-              <Text style={{ fontSize: 20 }}>📷</Text>
+              <Feather name="camera" size={19} color="#EDE6DA" />
             )}
           </TouchableOpacity>
 
@@ -305,7 +353,7 @@ export default function ClientConversationScreen() {
               justifyContent: "center",
             }}
           >
-            <Text style={{ fontSize: 18 }}>↑</Text>
+            <Feather name="arrow-up" size={20} color="#EDE6DA" />
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>

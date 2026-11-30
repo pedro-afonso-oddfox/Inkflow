@@ -196,7 +196,15 @@ service cloud.firestore {
                           // Sender must be a participant in this conversation
                           (isOwner(get(/databases/$(database)/documents/conversations/$(conversationId)).data.artistId) ||
                            isOwner(get(/databases/$(database)/documents/conversations/$(conversationId)).data.clientId)) &&
-                          (!('content' in request.resource.data) || request.resource.data.content.size() <= 5000);
+                          (!('content' in request.resource.data) || request.resource.data.content.size() <= 5000) &&
+                          // Sketches come from the artist, approvals from the client
+                          (!('kind' in request.resource.data) || request.resource.data.kind == 'text' ||
+                           (request.resource.data.kind == 'sketch' &&
+                            request.resource.data.senderId == get(/databases/$(database)/documents/conversations/$(conversationId)).data.artistId &&
+                            request.resource.data.sketchVersion is int) ||
+                           (request.resource.data.kind == 'sketch_approval' &&
+                            request.resource.data.senderId == get(/databases/$(database)/documents/conversations/$(conversationId)).data.clientId &&
+                            request.resource.data.approvesMessageId is string));
         allow update: if false; // Messages are immutable
         allow delete: if false;
       }

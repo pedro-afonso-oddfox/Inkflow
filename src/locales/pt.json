@@ -1399,5 +1399,34 @@
     "proofsEmpty": "Ainda sem fotos cicatrizadas. Aparecem quando os clientes as partilham no diário de cicatrização.",
     "day": "Dia {{day}}",
     "healedCount": "Cicatrizadas"
+  },
+  "sketch": {
+    "title": "Esboço v{{version}}",
+    "approve": "Aprovar esta versão",
+    "approved": "Aprovado",
+    "awaitingClient": "À espera da tua resposta",
+    "awaitingArtist": "À espera do cliente",
+    "superseded": "Substituída por uma versão mais recente",
+    "approvalLine": "{{name}} aprovou a v{{version}}",
+    "send": "Esboço",
+    "sendA11y": "Enviar uma foto como esboço v{{version}}",
+    "preview": "✎ Esboço v{{version}}",
+    "approvedPreview": "✓ Esboço v{{version}} aprovado",
+    "approvalLineYou": "Aprovaste a v{{version}}"
+  },
+  "agenda": {
+    "week": "Semana {{week}}",
+    "free": "Livre",
+    "freeA11y": "Vaga livre às {{time}}",
+    "requests_one": "{{count}} pedido à espera de resposta",
+    "requests_other": "{{count}} pedidos à espera de resposta",
+    "sessions_one": "{{count}} sessão",
+    "sessions_other": "{{count}} sessões",
+    "freeSlots_one": "{{count}} vaga livre",
+    "freeSlots_other": "{{count}} vagas livres",
+    "later": "Mais à frente",
+    "emptyWeek": "Semana sem sessões. Abre vagas para os clientes marcarem.",
+    "paid": "sinal pago",
+    "today": "Hoje"
   }
 }
