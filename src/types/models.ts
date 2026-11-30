@@ -93,9 +93,9 @@ export interface ArtistProfile extends BaseUser {
   baseCountry: string;
   baseCoordinates: GeoPoint | null; // For the map pin at their home studio
   isAcceptingRequests: boolean;
-  depositsEnabled?: boolean;
+  depositsEnabled?: boolean; // Set by Cloud Functions once Stripe Connect is ready
   /** Hours before a session a client can cancel with a full refund (0 = never). Default 48. */
-  cancellationWindowHours?: number; // Set by Cloud Functions once Stripe Connect is ready
+  cancellationWindowHours?: number;
   portfolioImageUrls: string[]; // Preview images for the explore feed
   coverImageUrl: string | null;
   googleCalendarId: string | null;

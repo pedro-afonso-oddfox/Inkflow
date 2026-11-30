@@ -47,3 +47,4 @@ functions/.env
 
 # emulator logs
 *-debug.log
+functions/.secret.local
