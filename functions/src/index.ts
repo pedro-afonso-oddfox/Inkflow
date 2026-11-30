@@ -610,18 +610,17 @@ export const onAppointmentStatusChanged = onDocumentUpdated(
     let title = "";
     let body  = "";
 
-    if (nextStatus === "confirmed" && prevStatus === "pending") {
+    if (nextStatus === "confirmed" && prevStatus === "requested") {
       recipientId = clientId;
       title = "Booking Confirmed! 🎉";
       body  = `${artistName} confirmed your tattoo appointment.`;
-    } else if (nextStatus === "cancelled") {
-      // Notify whichever party didn't cancel — fall back to clientId if unknown
-      const cancelledBy = after.cancelledBy as string | undefined;
-      recipientId = cancelledBy === clientId ? artistId : clientId;
+    } else if (nextStatus === "cancelled_by_client" || nextStatus === "cancelled_by_artist") {
+      // Notify whichever party didn't cancel
+      recipientId = nextStatus === "cancelled_by_client" ? artistId : clientId;
       const otherName = recipientId === clientId ? artistName : clientName;
       title = "Appointment Cancelled";
       body  = `Your appointment with ${otherName} was cancelled.`;
-    } else if (nextStatus === "completed" && prevStatus === "confirmed") {
+    } else if (nextStatus === "completed") {
       recipientId = clientId;
       title = "Session Complete ✓";
       body  = `Thanks for your session with ${artistName}! Leave a review?`;
@@ -833,7 +832,12 @@ export const stripeWebhook = onRequest(
             return;
           }
         }
+        const artistDoc = appt?.artistId
+          ? (await db.collection("users").doc(appt.artistId).get()).data()
+          : undefined;
         await db.collection("appointments").doc(appointmentId).update({
+          // Freeze the artist's cancellation window for this booking
+          cancellationWindowHours: artistDoc?.cancellationWindowHours ?? DEFAULT_CANCELLATION_HOURS,
           depositPaid:            true,
           depositPaidAt:          new Date(),
           stripePaymentIntentId:  pi.id,
@@ -1179,6 +1183,81 @@ export const onTripPublished = onDocumentWritten("trips/{tripId}", async (event)
     );
   }
 });
+
+// ─── Cancellation refunds ─────────────────────────────────────────────────────
+
+const DEFAULT_CANCELLATION_HOURS = 48;
+
+/** Same rule as src/utils/cancellation.ts — keep in sync. */
+function shouldRefundDeposit(
+  cancelledBy: "client" | "artist",
+  sessionStart: Date | null,
+  windowHours: number | null | undefined,
+  now: Date
+): boolean {
+  if (cancelledBy === "artist") return true;
+  const hours = windowHours ?? DEFAULT_CANCELLATION_HOURS;
+  if (hours <= 0) return false;
+  if (!sessionStart) return true;
+  return now.getTime() <= sessionStart.getTime() - hours * 3_600_000;
+}
+
+/**
+ * When a paid appointment is cancelled, refund the deposit according to the
+ * artist's cancellation window (snapshotted on the appointment when the
+ * deposit was paid). Artist cancellations always refund in full. A cancelled
+ * flash claim puts the design back on the sheet.
+ */
+export const onAppointmentCancelled = onDocumentUpdated(
+  { document: "appointments/{appointmentId}", secrets: [stripeSecretKey] },
+  async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (!before || !after || before.status === after.status) return;
+    const cancelledBy =
+      after.status === "cancelled_by_client" ? "client" : after.status === "cancelled_by_artist" ? "artist" : null;
+    if (!cancelledBy) return;
+
+    const db = getFirestore();
+    const apptRef = event.data!.after.ref;
+
+    // Flash design goes back on the sheet (only if this appointment had claimed it)
+    if (after.flashId) {
+      const flashRef = db.collection("flashDesigns").doc(after.flashId);
+      await db.runTransaction(async (tx) => {
+        const f = (await tx.get(flashRef)).data();
+        if (f && (f.appointmentId === apptRef.id || f.heldBy === apptRef.id)) {
+          tx.update(flashRef, { status: "available", claimedBy: null, appointmentId: null, heldBy: null, heldUntil: null });
+        }
+      });
+    }
+
+    if (!after.depositPaid || !after.stripePaymentIntentId || after.refundStatus) return;
+
+    let sessionStart: Date | null = null;
+    if (after.slotId) {
+      const slot = (await db.collection("slots").doc(after.slotId).get()).data();
+      sessionStart = slot?.startTime?.toDate?.() ?? null;
+    }
+    const refund = shouldRefundDeposit(cancelledBy, sessionStart, after.cancellationWindowHours, new Date());
+
+    if (!refund) {
+      await apptRef.update({ refundStatus: "not_refundable", updatedAt: new Date() });
+      return;
+    }
+    try {
+      const stripe = new Stripe(stripeSecretKey.value());
+      const r = await stripe.refunds.create(
+        { payment_intent: after.stripePaymentIntentId, reverse_transfer: true, refund_application_fee: true },
+        { idempotencyKey: `refund-${apptRef.id}` }
+      );
+      await apptRef.update({ refundStatus: "refunded", refundId: r.id, refundedAt: new Date(), updatedAt: new Date() });
+    } catch (err) {
+      console.error(`[refund] ${apptRef.id} failed:`, err);
+      await apptRef.update({ refundStatus: "failed", updatedAt: new Date() });
+    }
+  }
+);
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

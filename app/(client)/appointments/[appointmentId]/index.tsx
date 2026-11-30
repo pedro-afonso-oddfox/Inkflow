@@ -33,6 +33,7 @@ import { AppointmentStatus, SlotStatus, TattooStyle } from "@/types/models";
 import { scheduleSessionReminder } from "@services/notifications";
 import { format } from "date-fns";
 import { formatMoney } from "@utils/money";
+import { shouldRefundDeposit, refundDeadline, DEFAULT_CANCELLATION_HOURS } from "@utils/cancellation";
 import { formatTattooSize } from "@utils/units";
 import { dateLocale } from "@utils/dateLocale";
 
@@ -134,7 +135,14 @@ export default function AppointmentDetailScreen() {
   const handleCancel = () => {
     Alert.alert(
       t("clientAppointments.cancelConfirmTitle"),
-      t("clientAppointments.cancelConfirmBody"),
+      appt?.depositPaid && appt.depositAmount
+        ? `${t("clientAppointments.cancelConfirmBody")}\n\n${t(
+            shouldRefundDeposit({ cancelledBy: "client", sessionStart: slot?.startTime, windowHours: appt.cancellationWindowHours })
+              ? "cancellation.cancelRefund"
+              : "cancellation.cancelNoRefund",
+            { amount: formatMoney(appt.depositAmount, appt.currency) }
+          )}`
+        : t("clientAppointments.cancelConfirmBody"),
       [
         { text: t("clientAppointments.keepIt"), style: "cancel" },
         {
@@ -313,6 +321,25 @@ export default function AppointmentDetailScreen() {
           >
             {t("healing.open")}
           </Button>
+        )}
+
+        {/* ── Deposit cancellation policy / refund outcome ─────────── */}
+        {appt.depositPaid && (
+          <Text style={{ color: appt.refundStatus === "failed" ? "#ef4444" : "#8A8378", fontSize: 13, lineHeight: 19, marginBottom: 16 }}>
+            {appt.refundStatus === "refunded"
+              ? t("cancellation.refunded")
+              : appt.refundStatus === "not_refundable"
+              ? t("cancellation.notRefundable")
+              : appt.refundStatus === "failed"
+              ? t("cancellation.refundFailed")
+              : (appt.cancellationWindowHours ?? DEFAULT_CANCELLATION_HOURS) === 0
+              ? t("cancellation.policyNone")
+              : slot?.startTime
+              ? t("cancellation.policyLine", {
+                  date: format(refundDeadline(slot.startTime, appt.cancellationWindowHours ?? DEFAULT_CANCELLATION_HOURS)!, "d MMM, p", { locale: dateLocale() }),
+                })
+              : t("cancellation.policyLineNoDate", { hours: appt.cancellationWindowHours ?? DEFAULT_CANCELLATION_HOURS })}
+          </Text>
         )}
 
         {/* ── Review section ───────────────────────────────────────── */}

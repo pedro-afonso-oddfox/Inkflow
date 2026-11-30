@@ -165,7 +165,7 @@ type SelectedPin =
 
 // ─── Component ─────────────────────────────────────────────────────────────────
 
-export default function MapScreen() {
+export default function MapScreen({ onBack }: { onBack?: () => void } = {}) {
   const { t } = useTranslation();
   const mapRef       = useRef<MapView>(null);
   const cardAnim     = useRef(new Animated.Value(0)).current;
@@ -409,7 +409,17 @@ export default function MapScreen() {
       </MapView>
 
       {/* ── Style filter chips ── */}
-      <View style={{ position: "absolute", top: 60, left: 0, right: 70, paddingLeft: 10 }}>
+      {onBack && (
+        <TouchableOpacity
+          onPress={onBack}
+          accessibilityRole="button"
+          accessibilityLabel={t("common.back")}
+          style={{ position: "absolute", top: 60, left: 10, zIndex: 2, width: 40, height: 40, borderRadius: 20, backgroundColor: "#121110", borderWidth: 1, borderColor: "#34302B", alignItems: "center", justifyContent: "center" }}
+        >
+          <Text style={{ color: "#EDE6DA", fontSize: 18 }}>←</Text>
+        </TouchableOpacity>
+      )}
+      <View style={{ position: "absolute", top: 60, left: 0, right: 70, paddingLeft: onBack ? 58 : 10 }}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}

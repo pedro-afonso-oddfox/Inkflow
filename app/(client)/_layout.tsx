@@ -15,12 +15,12 @@ export default function ClientLayout() {
         tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
       }}
     >
-      <Tabs.Screen name="appointments/index" options={{ title: t("clientNav.bookings"), tabBarIcon: ({ focused, color }) => <TabIcon name="calendar" color={color} focused={focused} /> }} />
+      <Tabs.Screen name="artists" options={{ title: t("clientNav.explore"), tabBarIcon: ({ focused, color }) => <TabIcon name="compass" color={color} focused={focused} /> }} />
       <Tabs.Screen name="flash/index" options={{ title: t("clientNav.flash"), tabBarIcon: ({ focused, color }) => <TabIcon name="zap" color={color} focused={focused} /> }} />
-      <Tabs.Screen name="artists" options={{ title: t("clientNav.artists"), tabBarIcon: ({ focused, color }) => <TabIcon name="pen-tool" color={color} focused={focused} /> }} />
-      <Tabs.Screen name="map/index" options={{ title: t("clientNav.map"), tabBarIcon: ({ focused, color }) => <TabIcon name="map" color={color} focused={focused} /> }} />
+      <Tabs.Screen name="appointments/index" options={{ title: t("clientNav.bookings"), tabBarIcon: ({ focused, color }) => <TabIcon name="calendar" color={color} focused={focused} /> }} />
       <Tabs.Screen name="messages/index" options={{ title: t("clientNav.messages"), tabBarIcon: ({ focused, color }) => <TabIcon name="message-circle" color={color} focused={focused} /> }} />
       <Tabs.Screen name="profile/index" options={{ title: t("clientNav.profile"), tabBarIcon: ({ focused, color }) => <TabIcon name="user" color={color} focused={focused} /> }} />
+      <Tabs.Screen name="map/index" options={{ href: null }} />
       <Tabs.Screen name="loyalty/index" options={{ href: null }} />
       <Tabs.Screen name="arrivals/index" options={{ href: null }} />
       <Tabs.Screen name="body/index" options={{ href: null }} />

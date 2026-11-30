@@ -26,6 +26,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Input, Button } from "@components/ui";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
 import { updateArtistProfile } from "@services/firebase/firestore";
+import { CANCELLATION_WINDOW_OPTIONS, DEFAULT_CANCELLATION_HOURS } from "@utils/cancellation";
 
 // ─── Supported currencies ────────────────────────────────────────────────────
 
@@ -87,6 +88,7 @@ export default function ArtistPricingScreen() {
     (artist?.currency as CurrencyCode) ?? "EUR"
   );
   const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
+  const [cancelHours, setCancelHours] = useState<number>(artist?.cancellationWindowHours ?? DEFAULT_CANCELLATION_HOURS);
   const [isSaving, setIsSaving] = useState(false);
 
   const {
@@ -109,6 +111,7 @@ export default function ArtistPricingScreen() {
         priceRangeMin: Number(data.priceRangeMin),
         priceRangeMax: Number(data.priceRangeMax),
         currency,
+        cancellationWindowHours: cancelHours,
       };
       await updateArtistProfile(artist.id, updates);
       if (user) setUser({ ...user, ...updates } as typeof user);
@@ -206,6 +209,34 @@ export default function ArtistPricingScreen() {
               </Text>
               <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
             </TouchableOpacity>
+          </View>
+
+          {/* Cancellation policy for deposits */}
+          <View style={{ marginBottom: 32 }}>
+            <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
+              {t("cancellation.settingTitle")}
+            </Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              {CANCELLATION_WINDOW_OPTIONS.map((h) => {
+                const active = h === cancelHours;
+                return (
+                  <TouchableOpacity
+                    key={h}
+                    onPress={() => setCancelHours(h)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: active }}
+                    style={{ paddingHorizontal: 14, height: 36, justifyContent: "center", borderRadius: 18, borderWidth: 1, borderColor: active ? "#E8553F" : "#34302B", backgroundColor: active ? "#2B1A16" : "#1C1A18" }}
+                  >
+                    <Text style={{ color: active ? "#F07A66" : "#EDE6DA", fontSize: 14, fontWeight: active ? "700" : "500" }}>
+                      {t(`cancellation.option.${h}`)}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            <Text style={{ color: "#8A8378", fontSize: 13, lineHeight: 19, marginTop: 10 }}>
+              {cancelHours === 0 ? t("cancellation.settingHintNone") : t("cancellation.settingHint", { hours: cancelHours })}
+            </Text>
           </View>
 
           <Button variant="primary" size="lg" fullWidth isLoading={isSaving} onPress={handleSubmit(onSubmit)}>

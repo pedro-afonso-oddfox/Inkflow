@@ -924,7 +924,8 @@
     "artists": "Artistas",
     "map": "Mapa",
     "messages": "Mensagens",
-    "profile": "Perfil"
+    "profile": "Perfil",
+    "explore": "Explorar"
   },
   "clientAppointments": {
     "status": {
@@ -1013,7 +1014,9 @@
     "allArtists": "Todos os artistas",
     "emptyTitle": "Nenhum artista encontrado",
     "emptySubtitle": "Experimenta outro estilo ou cidade",
-    "clearFilters": "Limpar filtros"
+    "clearFilters": "Limpar filtros",
+    "openMap": "Mapa",
+    "openMapSub": "Artistas e estúdios perto de ti"
   },
   "clientMessages": {
     "emptyTitle": "Sem mensagens",
@@ -1308,5 +1311,25 @@
     "uploadFailed": "Não foi possível enviar a foto. Tenta outra vez.",
     "camera": "Tirar foto",
     "library": "Escolher da galeria"
+  },
+  "cancellation": {
+    "settingTitle": "Política de cancelamento",
+    "option": {
+      "0": "Sem reembolso",
+      "24": "24 h",
+      "48": "48 h",
+      "72": "72 h",
+      "168": "1 semana"
+    },
+    "settingHint": "Os clientes que cancelem até {{hours}} horas antes da sessão recebem o sinal de volta. Depois disso, o sinal fica para ti. Se fores tu a cancelar, o cliente é sempre reembolsado.",
+    "settingHintNone": "Os clientes que cancelem não recebem o sinal de volta. Se fores tu a cancelar, o cliente é sempre reembolsado.",
+    "policyLine": "Cancelamento gratuito até {{date}}. Depois disso, o sinal não é reembolsado.",
+    "policyLineNoDate": "Cancelamento gratuito até {{hours}} horas antes da sessão.",
+    "policyNone": "O sinal não é reembolsável se cancelares.",
+    "cancelRefund": "Vais receber o sinal de {{amount}} de volta em 5 a 10 dias.",
+    "cancelNoRefund": "O prazo de cancelamento já passou, por isso o sinal de {{amount}} não será reembolsado.",
+    "refunded": "Sinal reembolsado",
+    "notRefundable": "Sinal não reembolsado (cancelamento tardio)",
+    "refundFailed": "O reembolso falhou. Vamos verificar."
   }
 }

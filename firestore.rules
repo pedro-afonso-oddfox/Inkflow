@@ -74,7 +74,8 @@ service cloud.firestore {
                        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'gamification', 'id', 'depositsEnabled']) &&
                        // Enforce field length limits on mutable text fields
                        (!('bio' in request.resource.data) || request.resource.data.bio.size() <= 500) &&
-                       (!('displayName' in request.resource.data) || request.resource.data.displayName.size() <= 100);
+                       (!('displayName' in request.resource.data) || request.resource.data.displayName.size() <= 100) &&
+                       (!('cancellationWindowHours' in request.resource.data) || (request.resource.data.cancellationWindowHours is int && request.resource.data.cancellationWindowHours >= 0 && request.resource.data.cancellationWindowHours <= 720));
       allow delete: if false; // Never allow profile deletion via client
     }
 
