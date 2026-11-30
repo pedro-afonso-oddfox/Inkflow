@@ -105,6 +105,7 @@ export default function ArtistLayout() {
         />
         {/* Hidden screens — navigable but not in tab bar */}
         <Tabs.Screen name="slots/index" options={{ href: null }} />
+        <Tabs.Screen name="healing/[appointmentId]" options={{ href: null }} />
         <Tabs.Screen name="appointments/[appointmentId]" options={{ href: null }} />
         <Tabs.Screen name="slots/new" options={{ href: null }} />
         <Tabs.Screen name="portfolio/index" options={{ href: null }} />

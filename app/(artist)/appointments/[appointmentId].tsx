@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Avatar, Badge, Button } from "@components/ui";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
@@ -61,6 +62,7 @@ function Row({ label, value }: { label: string; value: string | number | null | 
 }
 
 export default function AppointmentDetailScreen() {
+  const { t } = useTranslation();
   const { appointmentId } = useLocalSearchParams<{ appointmentId: string }>();
   const artist = useAuthStore(selectArtistProfile);
   const { t } = useTranslation();
@@ -269,6 +271,16 @@ export default function AppointmentDetailScreen() {
               onPress={handleComplete}
             >
               🎨 {t("artistAppointments.completeTitle")}
+            </Button>
+          )}
+          {req.status === AppointmentStatus.COMPLETED && (
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              onPress={() => router.push(`/(artist)/healing/${req.id}` as any)}
+            >
+              {t("healing.openArtist")}
             </Button>
           )}
           <Button

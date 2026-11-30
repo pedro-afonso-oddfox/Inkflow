@@ -1251,5 +1251,62 @@
     "call": "Call",
     "website": "Website",
     "noContact": "No contact info available"
+  },
+  "healing": {
+    "title": "Healing diary",
+    "dayOf": "Day {{day}}",
+    "of": "/ {{total}}",
+    "stages": {
+      "inflammation": "Swelling",
+      "peeling": "Peeling",
+      "newSkin": "New skin",
+      "healed": "Healed"
+    },
+    "todayPhoto": "Today's photo",
+    "replacePhoto": "Replace today's photo",
+    "dayLabel": "Day {{day}}",
+    "today": "Today",
+    "tasks": {
+      "inflammation": {
+        "wash": "Wash gently with fragrance-free soap, twice",
+        "thinLayer": "Thin layer of the cream your artist recommended",
+        "noSoaking": "No baths, pools or sea"
+      },
+      "peeling": {
+        "wash": "Wash gently, pat dry with a clean towel",
+        "moisturise": "Moisturise lightly, 2–3 times a day",
+        "noScratching": "Don't scratch or pick the peeling skin"
+      },
+      "newSkin": {
+        "moisturise": "Keep the skin moisturised",
+        "sunscreen": "Cover it or use SPF 50 in the sun"
+      },
+      "healed": {
+        "sunscreen": "SPF 50 in the sun keeps the lines sharp",
+        "healedPhoto": "Take a healed photo in daylight"
+      }
+    },
+    "artistNote": "Note from {{name}}",
+    "noArtistNote": "{{name}} can see your photos and leave you a note here.",
+    "writeNote": "Leave a note for {{name}}",
+    "sendNote": "Send note",
+    "noteSaved": "Note sent",
+    "portfolioTitle": "Healed. Share it?",
+    "portfolioBody": "Let {{name}} use your healed photo in their portfolio. Future clients see how the work really heals.",
+    "portfolioYes": "Yes, they can use it",
+    "portfolioNo": "Keep it private",
+    "portfolioYesState": "You agreed {{name}} can use your healed photo.",
+    "portfolioNoState": "Your healed photo stays private.",
+    "clientConsent": "Portfolio: {{state}}",
+    "consentYes": "client agreed",
+    "consentNo": "client declined",
+    "consentPending": "not asked yet",
+    "disclaimer": "General guidance only. Follow your artist's instructions, and contact them or a doctor if you see heavy redness, heat or pus.",
+    "open": "Open healing diary",
+    "openArtist": "View healing diary",
+    "noPhotos": "No photos yet.",
+    "uploadFailed": "Couldn't upload the photo. Try again.",
+    "camera": "Take a photo",
+    "library": "Choose from library"
   }
 }
