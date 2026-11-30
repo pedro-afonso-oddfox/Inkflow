@@ -34,7 +34,6 @@ import { scheduleSessionReminder } from "@services/notifications";
 import { format } from "date-fns";
 import { formatMoney } from "@utils/money";
 import { formatTattooSize } from "@utils/units";
-import { useTranslation } from "react-i18next";
 import { dateLocale } from "@utils/dateLocale";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");

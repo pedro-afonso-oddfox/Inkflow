@@ -31,7 +31,6 @@ import {
 } from "@services/firebase/firestore";
 import { showLocalNotification } from "@services/notifications";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
 import { dateLocale } from "@utils/dateLocale";
 import { formatMoney } from "@utils/money";
 import { formatTattooSize } from "@utils/units";
@@ -65,7 +64,6 @@ export default function AppointmentDetailScreen() {
   const { t } = useTranslation();
   const { appointmentId } = useLocalSearchParams<{ appointmentId: string }>();
   const artist = useAuthStore(selectArtistProfile);
-  const { t } = useTranslation();
   const confirmMutation = useConfirmAppointment();
   const { award, awardClient } = useGamification();
 
