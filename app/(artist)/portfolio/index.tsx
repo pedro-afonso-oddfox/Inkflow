@@ -36,6 +36,7 @@ import { createPortfolioPost } from "@services/firebase/firestore";
 import { useArtistPortfolio } from "@hooks/usePortfolio";
 import { queryKeys } from "@config/queryClient";
 import { useMediaUpload } from "@hooks/useMediaUpload";
+import { zoneForPlacement } from "@utils/bodyZones";
 import { useGamification } from "@hooks/useGamification";
 import { TATTOO_STYLE_LABELS, STORAGE_PATHS } from "@utils/constants";
 import { TattooStyle, PortfolioPost } from "@/types/models";
@@ -124,6 +125,7 @@ export default function PortfolioScreen() {
         caption: formData.caption,
         styles: selectedStyles,
         bodyPart: formData.bodyPart || null,
+        bodyZone: zoneForPlacement(formData.bodyPart),
         sessionDurationHours: null,
         isPublic,
       });

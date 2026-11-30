@@ -723,3 +723,13 @@ export async function getLeaderboard(topN = 20): Promise<LeaderboardEntry[]> {
     };
   });
 }
+
+// ─── Body map (concept A) ─────────────────────────────────────────────────────
+
+/** Most recent public portfolio posts across all artists (for the body map). */
+export async function getRecentPublicPosts(max = 200): Promise<PortfolioPost[]> {
+  const snap = await getDocs(
+    query(collection(db, "portfolioPosts"), where("isPublic", "==", true), orderBy("createdAt", "desc"), limit(max))
+  );
+  return snap.docs.map((d) => normalizeDoc<PortfolioPost>(d.id, d.data()));
+}

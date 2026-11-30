@@ -259,6 +259,25 @@
     "new_school": "New school",
     "ornamental": "Ornamental"
   },
+  "bodyMap": {
+    "title": "Where will\nit go?",
+    "subtitle": "Pick a piece of evidence on the body.",
+    "tape": "TATTOO ZONE · DO NOT CROSS · TATTOO ZONE · DO NOT CROSS",
+    "evidence": "Evidence {{label}} · {{zone}}",
+    "count_one": "{{count}} piece",
+    "count_other": "{{count}} pieces",
+    "zones": {
+      "head": "head & neck",
+      "arm": "arm & hand",
+      "torso": "chest, back & ribs",
+      "leg": "leg",
+      "foot": "ankle & foot"
+    },
+    "empty": "No work here yet. Artists add placements when they post.",
+    "seeAll": "See artists",
+    "openMap": "Where will it go?",
+    "openMapSub": "Find work by body zone"
+  },
   "healing": {
     "title": "Healing diary",
     "dayOf": "Day {{day}}",

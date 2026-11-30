@@ -115,6 +115,20 @@ export default function ClientBrowseArtistsScreen() {
               </Text>
             </View>
 
+            {/* Body map entry (concept A) */}
+            <TouchableOpacity
+              onPress={() => router.push("/(client)/body" as any)}
+              accessibilityRole="button"
+              style={{ marginHorizontal: 16, marginBottom: 10, padding: 14, borderRadius: 12, backgroundColor: "#2A2725", borderWidth: 1, borderColor: "#3A3734", flexDirection: "row", alignItems: "center", gap: 12 }}
+            >
+              <Feather name="crosshair" size={22} color="#F4F1EA" />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>{t("bodyMap.openMap")}</Text>
+                <Text style={{ color: "#8A8378", fontSize: 12 }}>{t("bodyMap.openMapSub")}</Text>
+              </View>
+              <Feather name="chevron-right" size={20} color="#8A8378" />
+            </TouchableOpacity>
+
             {/* Arrivals board entry (guest spots coming to town) */}
             <TouchableOpacity
               onPress={() => router.push("/(client)/arrivals" as any)}
