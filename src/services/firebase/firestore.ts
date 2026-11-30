@@ -76,7 +76,7 @@ function toDate(value: Timestamp | Date | null | undefined): Date | null {
   return value;
 }
 
-function normalizeDoc<T>(
+export function normalizeDoc<T>(
   id: string,
   data: Record<string, any>
 ): T {

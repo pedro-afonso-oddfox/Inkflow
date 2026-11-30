@@ -8,6 +8,7 @@ import { Avatar } from "@components/ui";
 const ITEMS = [
   { emoji: "💬", label: "Inbox",     route: "/(artist)/inbox"     },
   { emoji: "📅", label: "Slots",     route: "/(artist)/slots"     },
+  { emoji: "⚡", label: "Flash",     route: "/(artist)/flash"     },
   { emoji: "🎨", label: "Portfolio", route: "/(artist)/portfolio" },
   { emoji: "✈️", label: "Trips",     route: "/(artist)/trips"     },
   { emoji: "🏆", label: "Badges",    route: "/(artist)/badges"    },

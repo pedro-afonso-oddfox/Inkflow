@@ -715,6 +715,14 @@ export const createDepositPaymentIntent = onCall(
       throw new HttpsError("failed-precondition", "Deposit already paid.");
     }
 
+    if (appt.flashId) {
+      const f = (await db.collection("flashDesigns").doc(appt.flashId).get()).data();
+      const heldUntil: Date | null = f?.heldUntil?.toDate?.() ?? null;
+      if (!f || f.heldBy !== appointmentId || !heldUntil || heldUntil <= new Date()) {
+        throw new HttpsError("deadline-exceeded", "Your hold on this flash ran out. Claim it again if it's still free.");
+      }
+    }
+
     const depositAmount: number = appt.depositAmount ?? 0;
     if (depositAmount <= 0) {
       throw new HttpsError("failed-precondition", "No deposit required for this appointment.");
@@ -815,6 +823,16 @@ export const stripeWebhook = onRequest(
 
       if (appointmentId) {
         const db = getFirestore();
+        const appt = (await db.collection("appointments").doc(appointmentId).get()).data();
+        if (appt?.flashId) {
+          const won = await settleFlashClaim(
+            new Stripe(stripeSecretKey.value()), appointmentId, appt.flashId, appt.clientId, pi.id
+          );
+          if (!won) {
+            res.status(200).send("ok");
+            return;
+          }
+        }
         await db.collection("appointments").doc(appointmentId).update({
           depositPaid:            true,
           depositPaidAt:          new Date(),
@@ -981,6 +999,139 @@ export const stripeConnectReturn = onRequest(async (req, res) => {
   const state = req.query.state === "refresh" ? "refresh" : "return";
   res.redirect(302, `inkflow://payouts?state=${state}`);
 });
+
+// ─── Weekly flash drop ────────────────────────────────────────────────────────
+
+const FLASH_HOLD_MINUTES = 15;
+
+/**
+ * claimFlash — callable by a client. Holds a flash design for 15 minutes and
+ * creates a confirmed appointment for it, so the client can pay the deposit.
+ * The first deposit paid wins: the webhook marks the design claimed. Runs in a
+ * transaction so two clients can never hold the same design at once.
+ */
+export const claimFlash = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Must be signed in.");
+  const uid = request.auth.uid;
+  const { flashId, bodyPlacement } = (request.data ?? {}) as { flashId?: string; bodyPlacement?: string };
+  if (!flashId) throw new HttpsError("invalid-argument", "flashId is required.");
+  const placement = String(bodyPlacement ?? "").trim().slice(0, 100);
+
+  const db = getFirestore();
+  const userSnap = await db.collection("users").doc(uid).get();
+  const user = userSnap.data();
+  if (user?.role !== "client") throw new HttpsError("permission-denied", "Only clients can claim flash.");
+
+  const flashRef = db.collection("flashDesigns").doc(flashId);
+  const apptRef = db.collection("appointments").doc();
+  const now = new Date();
+
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(flashRef);
+    const f = snap.data();
+    if (!f) throw new HttpsError("not-found", "Design not found.");
+    if (f.status === "claimed") throw new HttpsError("failed-precondition", "Already claimed.");
+    const heldUntil: Date | null = f.heldUntil?.toDate?.() ?? null;
+    if (f.status === "held" && heldUntil && heldUntil > now) {
+      throw new HttpsError("failed-precondition", "Someone is paying for this design right now.");
+    }
+    if (!(f.deposit > 0)) throw new HttpsError("failed-precondition", "This design has no deposit.");
+
+    const artistSnap = await tx.get(db.collection("users").doc(f.artistId));
+    if (!artistSnap.data()?.depositsEnabled) {
+      throw new HttpsError("failed-precondition", "This artist can't take deposits yet.");
+    }
+
+    // An expired hold leaves a stale unpaid appointment behind: close it.
+    if (f.status === "held" && f.heldBy) {
+      tx.update(db.collection("appointments").doc(f.heldBy), {
+        status: "cancelled_by_client",
+        updatedAt: now,
+      });
+    }
+
+    tx.set(apptRef, {
+      slotId: "",
+      flashId,
+      artistId: f.artistId,
+      clientId: uid,
+      clientName: user.displayName ?? "",
+      clientAvatarUrl: user.avatarUrl ?? null,
+      status: "confirmed",
+      tattooDescription: `Flash: ${f.title}`,
+      tattooStyle: null,
+      referenceImageUrls: [f.imageUrl],
+      bodyPlacement: placement,
+      estimatedSizeCm: f.sizeCm ?? null,
+      budget: f.price ?? null,
+      currency: f.currency ?? "EUR",
+      preferredChannel: "in_app",
+      clientNotes: "",
+      artistNotes: "",
+      depositPaid: false,
+      depositAmount: f.deposit,
+      confirmedAt: now,
+      completedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    });
+    tx.update(flashRef, {
+      status: "held",
+      heldBy: apptRef.id,
+      heldUntil: new Date(now.getTime() + FLASH_HOLD_MINUTES * 60 * 1000),
+    });
+  });
+
+  return { appointmentId: apptRef.id };
+});
+
+/**
+ * Called from the webhook once a flash deposit is paid. Marks the design
+ * claimed if this appointment still holds it. If the hold ran out and
+ * someone else claimed it meanwhile, refunds the payment in full.
+ */
+async function settleFlashClaim(
+  stripe: Stripe,
+  appointmentId: string,
+  flashId: string,
+  clientId: string,
+  paymentIntentId: string
+): Promise<boolean> {
+  const db = getFirestore();
+  const flashRef = db.collection("flashDesigns").doc(flashId);
+  const won = await db.runTransaction(async (tx) => {
+    const f = (await tx.get(flashRef)).data();
+    if (!f) return false;
+    if (f.status === "claimed") return f.appointmentId === appointmentId;
+    // Held by us, or nobody took it after our hold ran out: it's ours.
+    if (f.heldBy === appointmentId || f.status === "available" ||
+        (f.status === "held" && (f.heldUntil?.toDate?.() ?? new Date(0)) <= new Date())) {
+      tx.update(flashRef, {
+        status: "claimed",
+        claimedBy: clientId,
+        appointmentId,
+        heldBy: null,
+        heldUntil: null,
+      });
+      return true;
+    }
+    return false;
+  });
+  if (!won) {
+    await stripe.refunds.create({
+      payment_intent: paymentIntentId,
+      reverse_transfer: true,
+      refund_application_fee: true,
+    });
+    await db.collection("appointments").doc(appointmentId).update({
+      status: "cancelled_by_artist",
+      artistNotes: "Flash already claimed by another client. Deposit refunded automatically.",
+      updatedAt: new Date(),
+    });
+    console.warn(`[flash] ${flashId} lost by ${appointmentId}; refunded ${paymentIntentId}`);
+  }
+  return won;
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
