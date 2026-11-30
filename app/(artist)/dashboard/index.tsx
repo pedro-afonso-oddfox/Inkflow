@@ -37,8 +37,9 @@ export default function ArtistDashboard() {
   const pending = allRequests?.filter(
     (r) => r.status === AppointmentStatus.REQUESTED
   ) ?? [];
+  // A paid deposit is still a confirmed booking: it must stay on the dashboard.
   const upcoming = allRequests?.filter(
-    (r) => r.status === AppointmentStatus.CONFIRMED
+    (r) => r.status === AppointmentStatus.CONFIRMED || r.status === AppointmentStatus.DEPOSIT_PAID
   ) ?? [];
 
   const level = artist?.gamification.level ?? 1;

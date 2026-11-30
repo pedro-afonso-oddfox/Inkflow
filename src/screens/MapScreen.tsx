@@ -483,7 +483,7 @@ export default function MapScreen({ onBack }: { onBack?: () => void } = {}) {
 
       {/* ── Legend ── */}
       <View style={{
-        position: "absolute", top: 60, right: 16,
+        position: "absolute", top: 150, right: 16,
         backgroundColor: "rgba(13,13,13,0.85)", borderRadius: 12, padding: 10, gap: 6,
       }}>
         {[

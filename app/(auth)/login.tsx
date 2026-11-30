@@ -66,7 +66,7 @@ export default function LoginScreen() {
   });
 
   const routeForRole = (role: UserRole) =>
-    role === UserRole.ARTIST ? "/(artist)/dashboard" : "/(client)/appointments";
+    role === UserRole.ARTIST ? "/(artist)/dashboard" : "/(client)/artists";
 
   const handleRoleSelect = async (role: UserRole) => {
     if (!pendingUid) return;
