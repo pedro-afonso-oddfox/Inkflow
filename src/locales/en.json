@@ -1331,5 +1331,24 @@
     "refunded": "Deposit refunded",
     "notRefundable": "Deposit not refunded (cancelled late)",
     "refundFailed": "The refund failed. We'll look into it."
+  },
+  "tryOn": {
+    "title": "Try it on",
+    "design": "Tattoo design",
+    "permission": "To see the design on your skin, Inkflow needs the camera. Photos stay on your phone unless you share them.",
+    "allow": "Allow camera",
+    "flip": "Switch camera",
+    "hint": "Drag to move, pinch to resize, twist to rotate.",
+    "ink": {
+      "0": "Light",
+      "1": "Medium",
+      "2": "Dark"
+    },
+    "capture": "Take photo",
+    "retake": "Retake",
+    "share": "Share",
+    "shareTitle": "Share try-on",
+    "shareUnavailable": "Sharing isn't available on this device.",
+    "open": "Try on"
   }
 }

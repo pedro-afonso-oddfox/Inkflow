@@ -1331,5 +1331,24 @@
     "refunded": "Sinal reembolsado",
     "notRefundable": "Sinal não reembolsado (cancelamento tardio)",
     "refundFailed": "O reembolso falhou. Vamos verificar."
+  },
+  "tryOn": {
+    "title": "Experimentar",
+    "design": "Desenho da tatuagem",
+    "permission": "Para veres o desenho na tua pele, a Inkflow precisa da câmara. As fotos ficam no teu telemóvel, a não ser que as partilhes.",
+    "allow": "Permitir câmara",
+    "flip": "Trocar câmara",
+    "hint": "Arrasta para mover, junta os dedos para mudar o tamanho, roda para girar.",
+    "ink": {
+      "0": "Clara",
+      "1": "Média",
+      "2": "Escura"
+    },
+    "capture": "Tirar foto",
+    "retake": "Repetir",
+    "share": "Partilhar",
+    "shareTitle": "Partilhar prova",
+    "shareUnavailable": "Não é possível partilhar neste dispositivo.",
+    "open": "Experimentar"
   }
 }

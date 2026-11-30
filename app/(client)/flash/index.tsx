@@ -213,6 +213,13 @@ export default function FlashSheetScreen() {
                 </Text>
               </View>
               <TouchableOpacity
+                onPress={() => router.push({ pathname: "/(client)/tryon", params: { imageUrl: selected.imageUrl, title: selected.title } } as any)}
+                accessibilityRole="button"
+                style={{ height: 52, paddingHorizontal: 12, borderRadius: 4, borderWidth: 1, borderColor: "#34302B", alignItems: "center", justifyContent: "center" }}
+              >
+                <Text style={{ color: PAPER, fontSize: 13, fontWeight: "700" }}>{t("tryOn.open")}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
                 onPress={handleClaim}
                 disabled={claiming}
                 accessibilityRole="button"
