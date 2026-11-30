@@ -1350,5 +1350,54 @@
     "shareTitle": "Partilhar prova",
     "shareUnavailable": "Não é possível partilhar neste dispositivo.",
     "open": "Experimentar"
+  },
+  "passport": {
+    "title": "Passaporte",
+    "number": "N.º {{number}}",
+    "holder": "Titular",
+    "since": "Primeira tatuagem em {{date}}",
+    "tattoos_one": "{{count}} tatuagem",
+    "tattoos_other": "{{count}} tatuagens",
+    "body": "O teu corpo",
+    "bodyHint": "Vermelho: feita. Contorno: marcada. Toca para abrir.",
+    "bodyEmpty": "As tuas tatuagens ficam marcadas aqui depois da primeira sessão.",
+    "stamps": "Carimbos",
+    "stampsEmpty": "O teu primeiro carimbo aparece aqui depois da primeira sessão.",
+    "sessions_one": "{{count}} sessão",
+    "sessions_other": "{{count}} sessões",
+    "list": "As tuas tatuagens",
+    "healing": "Diário de cicatrização",
+    "settings": "Conta"
+  },
+  "ticket": {
+    "label": "Bilhete de sessão",
+    "with": "com {{name}}",
+    "dateTbd": "Data por combinar",
+    "dateTbdSub": "Combinas a data com o artista nas mensagens.",
+    "today": "Hoje",
+    "tomorrow": "Amanhã",
+    "inDays_one": "Falta {{count}} dia",
+    "inDays_other": "Faltam {{count}} dias",
+    "past": "Feita",
+    "requested": "Pedida a {{date}}"
+  },
+  "timelineCopy": {
+    "now": "Hoje",
+    "session": "Sessão",
+    "free": "Cancelas grátis até {{date}}",
+    "after": "Depois disso, o sinal fica com o artista.",
+    "locked": "O cancelamento grátis já terminou. Se cancelares agora, o sinal fica com o artista.",
+    "none": "Este artista não devolve o sinal se cancelares.",
+    "artist": "Se o artista cancelar, recebes sempre o sinal de volta."
+  },
+  "artistSheet": {
+    "studioIn": "Estúdio · {{city}}",
+    "sheet": "Folha",
+    "proofs": "Cicatrizadas",
+    "proofsTitle": "Provas cicatrizadas",
+    "proofsSub": "Fotos que os clientes tiraram semanas depois e decidiram partilhar. Sem edição, sem encenação.",
+    "proofsEmpty": "Ainda sem fotos cicatrizadas. Aparecem quando os clientes as partilham no diário de cicatrização.",
+    "day": "Dia {{day}}",
+    "healedCount": "Cicatrizadas"
   }
 }

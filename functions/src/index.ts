@@ -1363,3 +1363,48 @@ export const onUserDeleted = functionsV1.auth.user().onDelete(async (user) => {
 
   console.log(`[onUserDeleted] cleaned up data for ${uid}`);
 });
+
+// ─── Healed proofs (public, anonymous) ────────────────────────────────────────
+//
+// When a client agrees that their healed photo can go in the artist's
+// portfolio (healing diary, from day 28), the latest diary photo is copied to
+// healedProofs/{appointmentId}. That collection is public and holds no client
+// identity: just the photo, the day it was taken, placement and description.
+// Withdrawing consent, or the diary being deleted (account deletion), removes it.
+
+async function syncHealedProof(appointmentId: string): Promise<void> {
+  const db = getFirestore();
+  const proofRef = db.collection("healedProofs").doc(appointmentId);
+  const journal = (await db.collection("healingJournals").doc(appointmentId).get()).data();
+  if (!journal || journal.portfolioConsent !== true) {
+    await proofRef.delete();
+    return;
+  }
+  const latest = await db.collection("healingJournals").doc(appointmentId)
+    .collection("entries").orderBy("day", "desc").limit(1).get();
+  const entry = latest.docs[0]?.data();
+  if (!entry?.photoUrl) {
+    await proofRef.delete();
+    return;
+  }
+  await proofRef.set({
+    artistId: journal.artistId,
+    photoUrl: entry.photoUrl,
+    day: entry.day,
+    bodyPlacement: journal.bodyPlacement ?? null,
+    tattooDescription: journal.tattooDescription ?? null,
+    sharedAt: journal.portfolioConsentAt ?? FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+}
+
+export const onHealingJournalWritten = onDocumentWritten("healingJournals/{appointmentId}", async (event) => {
+  const before = event.data?.before.data();
+  const after = event.data?.after.data();
+  if (before?.portfolioConsent === after?.portfolioConsent && after) return;
+  await syncHealedProof(event.params.appointmentId);
+});
+
+export const onHealingEntryWritten = onDocumentWritten("healingJournals/{appointmentId}/entries/{day}", async (event) => {
+  await syncHealedProof(event.params.appointmentId);
+});

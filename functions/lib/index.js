@@ -10,7 +10,7 @@
  * the role is embedded directly in the user's auth token.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.onUserDeleted = exports.onAppointmentCancelled = exports.onTripPublished = exports.claimFlash = exports.stripeConnectReturn = exports.createConnectDashboardLink = exports.refreshConnectStatus = exports.createConnectOnboardingLink = exports.stripeWebhook = exports.createDepositPaymentIntent = exports.onNewBookingRequest = exports.onAppointmentStatusChanged = exports.onNewMessage = exports.onAppointmentConfirmed = exports.exchangeGoogleCalendarCode = exports.placesProxy = exports.setRoleClaim = void 0;
+exports.onHealingEntryWritten = exports.onHealingJournalWritten = exports.onUserDeleted = exports.onAppointmentCancelled = exports.onTripPublished = exports.claimFlash = exports.stripeConnectReturn = exports.createConnectDashboardLink = exports.refreshConnectStatus = exports.createConnectOnboardingLink = exports.stripeWebhook = exports.createDepositPaymentIntent = exports.onNewBookingRequest = exports.onAppointmentStatusChanged = exports.onNewMessage = exports.onAppointmentConfirmed = exports.exchangeGoogleCalendarCode = exports.placesProxy = exports.setRoleClaim = void 0;
 const app_1 = require("firebase-admin/app");
 const auth_1 = require("firebase-admin/auth");
 const firestore_1 = require("firebase-admin/firestore");
@@ -1077,7 +1077,8 @@ function mapTextResult(r) {
  * that deleting an account also deletes the user's personal data.
  *
  * - Deletes everything the user owns (profile, portfolio, slots, trips, likes,
- *   gamification events, CRM records they created, uploaded files).
+ *   gamification events, CRM records they created, healing diaries, flash
+ *   designs, arrival alerts, payout state, uploaded files).
  * - Shared records the other party still needs (appointments, reviews) are
  *   kept but anonymised: name and avatar are scrubbed. Conversations are kept
  *   so the other party keeps their message history.
@@ -1111,14 +1112,62 @@ exports.onUserDeleted = functionsV1.auth.user().onDelete(async (user) => {
         deleteWhere("trips", "artistId"),
         deleteWhere("clientRecords", "artistId"),
         deleteWhere("gamificationEvents", "userId"),
+        deleteWhere("healingJournals", "clientId"), // includes the entries subcollection
+        deleteWhere("flashDesigns", "artistId"),
+        deleteWhere("arrivalAlerts", "clientId"),
+        db.recursiveDelete(db.collection("artistPayouts").doc(uid)),
         anonymiseWhere("appointments", "clientId", DELETED),
         anonymiseWhere("reviews", "clientId", DELETED),
+        // The client keeps their healing diary if the artist leaves
+        anonymiseWhere("healingJournals", "artistId", { artistName: "Deleted artist", artistNote: null }),
     ]);
     // Uploaded files (paths mirror storage.rules)
     const bucket = (0, storage_1.getStorage)().bucket();
-    await Promise.all([`avatars/${uid}/`, `portfolio/${uid}/`, `trips/${uid}/`, `clientMedia/${uid}/`].map((prefix) => bucket.deleteFiles({ prefix }).catch((err) => {
+    await Promise.all([`avatars/${uid}/`, `portfolio/${uid}/`, `trips/${uid}/`, `clientMedia/${uid}/`, `flash/${uid}/`, `healing/${uid}/`].map((prefix) => bucket.deleteFiles({ prefix }).catch((err) => {
         console.error(`[onUserDeleted] failed to delete ${prefix}`, err);
     })));
     console.log(`[onUserDeleted] cleaned up data for ${uid}`);
+});
+// ─── Healed proofs (public, anonymous) ────────────────────────────────────────
+//
+// When a client agrees that their healed photo can go in the artist's
+// portfolio (healing diary, from day 28), the latest diary photo is copied to
+// healedProofs/{appointmentId}. That collection is public and holds no client
+// identity: just the photo, the day it was taken, placement and description.
+// Withdrawing consent, or the diary being deleted (account deletion), removes it.
+async function syncHealedProof(appointmentId) {
+    const db = (0, firestore_1.getFirestore)();
+    const proofRef = db.collection("healedProofs").doc(appointmentId);
+    const journal = (await db.collection("healingJournals").doc(appointmentId).get()).data();
+    if (!journal || journal.portfolioConsent !== true) {
+        await proofRef.delete();
+        return;
+    }
+    const latest = await db.collection("healingJournals").doc(appointmentId)
+        .collection("entries").orderBy("day", "desc").limit(1).get();
+    const entry = latest.docs[0]?.data();
+    if (!entry?.photoUrl) {
+        await proofRef.delete();
+        return;
+    }
+    await proofRef.set({
+        artistId: journal.artistId,
+        photoUrl: entry.photoUrl,
+        day: entry.day,
+        bodyPlacement: journal.bodyPlacement ?? null,
+        tattooDescription: journal.tattooDescription ?? null,
+        sharedAt: journal.portfolioConsentAt ?? firestore_1.FieldValue.serverTimestamp(),
+        updatedAt: firestore_1.FieldValue.serverTimestamp(),
+    });
+}
+exports.onHealingJournalWritten = (0, firestore_2.onDocumentWritten)("healingJournals/{appointmentId}", async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (before?.portfolioConsent === after?.portfolioConsent && after)
+        return;
+    await syncHealedProof(event.params.appointmentId);
+});
+exports.onHealingEntryWritten = (0, firestore_2.onDocumentWritten)("healingJournals/{appointmentId}/entries/{day}", async (event) => {
+    await syncHealedProof(event.params.appointmentId);
 });
 //# sourceMappingURL=index.js.map
