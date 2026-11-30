@@ -30,8 +30,8 @@ interface LangOption {
 }
 
 const LANGUAGES: LangOption[] = [
-  { code: "en", nativeName: "English",   englishName: "English",    flag: "🇺🇸" },
-  { code: "pt", nativeName: "Português", englishName: "Portuguese", flag: "🇧🇷" },
+  { code: "en", nativeName: "English",   englishName: "English",    flag: "🇬🇧" },
+  { code: "pt", nativeName: "Português", englishName: "Portuguese", flag: "🇵🇹" },
 ];
 
 export default function LanguageScreen() {
