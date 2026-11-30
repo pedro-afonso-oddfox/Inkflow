@@ -120,6 +120,7 @@ export const STORAGE_PATHS = {
   clientMedia: (artistId: string, clientId: string, mediaId: string) =>
     `clientMedia/${artistId}/${clientId}/${mediaId}`,
   tripBanners: (artistId: string, tripId: string) => `trips/${artistId}/${tripId}/banner`,
+  flash: (artistId: string, fileName: string) => `flash/${artistId}/${fileName}`,
   messages: (conversationId: string, fileName: string) =>
     `messages/${conversationId}/${fileName}`,
 } as const;

@@ -14,6 +14,7 @@ export default function ClientLayout() {
       }}
     >
       <Tabs.Screen name="appointments/index" options={{ title: "Bookings", tabBarIcon: ({ focused, color }) => <TabIcon name="calendar" color={color} focused={focused} /> }} />
+      <Tabs.Screen name="flash/index" options={{ title: "Flash", tabBarIcon: ({ focused, color }) => <TabIcon name="zap" color={color} focused={focused} /> }} />
       <Tabs.Screen name="artists" options={{ title: "Artists", tabBarIcon: ({ focused, color }) => <TabIcon name="pen-tool" color={color} focused={focused} /> }} />
       <Tabs.Screen name="map/index" options={{ title: "Map", tabBarIcon: ({ focused, color }) => <TabIcon name="map" color={color} focused={focused} /> }} />
       <Tabs.Screen name="messages/index" options={{ title: "Messages", tabBarIcon: ({ focused, color }) => <TabIcon name="message-circle" color={color} focused={focused} /> }} />

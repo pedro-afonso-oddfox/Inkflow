@@ -141,7 +141,8 @@ export default function AppointmentDetailScreen() {
         style: "destructive",
         onPress: async () => {
           await updateAppointmentStatus(req.id, AppointmentStatus.CANCELLED_BY_ARTIST);
-          await updateSlot(req.slotId, { status: SlotStatus.AVAILABLE });
+          // Flash claims have no slot (the date is agreed in messages)
+          if (req.slotId) await updateSlot(req.slotId, { status: SlotStatus.AVAILABLE });
           refetch();
         },
       },

@@ -183,7 +183,9 @@ export interface Trip {
 
 export interface AppointmentRequest {
   id: string;
-  slotId: string;
+  slotId: string; // "" for flash claims (date is agreed in messages)
+  /** Set when the appointment comes from claiming a weekly flash design. */
+  flashId?: string | null;
   artistId: string;
   clientId: string;
   clientName: string; // Denormalized for quick display without extra DB call
@@ -208,6 +210,30 @@ export interface AppointmentRequest {
   completedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+// ─── Weekly flash drop ────────────────────────────────────────────────────────
+
+export interface FlashDesign {
+  id: string;
+  artistId: string;
+  artistName: string;
+  artistAvatarUrl: string | null;
+  city: string;     // As the artist typed it, for display
+  cityKey: string;  // Normalised (see utils/flash cityKey), for queries
+  weekId: string;   // ISO week, e.g. "2026-W49"
+  imageUrl: string;
+  title: string;
+  sizeCm: number;
+  price: number;
+  deposit: number;
+  currency: string;
+  status: "available" | "held" | "claimed";
+  heldBy: string | null;        // Appointment id holding it while the client pays
+  heldUntil: Date | null;
+  claimedBy: string | null;     // Client id once the deposit is paid
+  appointmentId: string | null; // Appointment of the paid claim
+  createdAt: Date;
 }
 
 // ─── Client Records (CRM) ─────────────────────────────────────────────────────

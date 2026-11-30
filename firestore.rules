@@ -278,6 +278,33 @@ service cloud.firestore {
       allow delete: if false; // Reviews are immutable
     }
 
+    // ─── Weekly flash drop ───────────────────────────────────────────────────
+    // Anyone signed in can see the sheets. Artists add their own designs as
+    // "available"; holds and claims are written only by Cloud Functions
+    // (claimFlash and the Stripe webhook). A design can be deleted only while
+    // nobody has claimed it or is paying for it.
+    match /flashDesigns/{flashId} {
+      allow read: if isSignedIn();
+      allow create: if isArtist() &&
+                       request.resource.data.artistId == request.auth.uid &&
+                       request.resource.data.status == 'available' &&
+                       request.resource.data.heldBy == null &&
+                       request.resource.data.claimedBy == null &&
+                       request.resource.data.appointmentId == null &&
+                       request.resource.data.title is string &&
+                       request.resource.data.title.size() > 0 &&
+                       request.resource.data.title.size() <= 60 &&
+                       request.resource.data.price is number &&
+                       request.resource.data.deposit is number &&
+                       request.resource.data.deposit > 0 &&
+                       request.resource.data.deposit <= request.resource.data.price &&
+                       request.resource.data.sizeCm is number &&
+                       request.resource.data.weekId is string &&
+                       request.resource.data.cityKey is string;
+      allow update: if false;
+      allow delete: if isOwner(resource.data.artistId) && resource.data.status == 'available';
+    }
+
     // ─── Artist payouts ─────────────────────────────────────────────────────
     // Artist payout state (Stripe Connect). Written only by Cloud Functions.
     match /artistPayouts/{artistId} {

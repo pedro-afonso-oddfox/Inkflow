@@ -46,6 +46,13 @@ service firebase.storage {
       allow delete: if isSignedIn() && isOwner(artistId);
     }
 
+    // ─── Weekly flash designs ─────────────────────────────────────────────────
+    match /flash/{artistId}/{fileName} {
+      allow read: if true;
+      allow write: if isSignedIn() && isOwner(artistId) && isValidImage();
+      allow delete: if isSignedIn() && isOwner(artistId);
+    }
+
     // ─── Client media (CRM) ───────────────────────────────────────────────────
     // Path: clientMedia/{artistId}/{clientId}/{mediaId}
     // Private: only the artist (owner of the record) can read/write
