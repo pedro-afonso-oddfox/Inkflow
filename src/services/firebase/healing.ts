@@ -9,10 +9,10 @@
  * only write artistNote; only the client sets portfolioConsent.
  */
 
-import { doc, getDoc, setDoc, updateDoc, collection, query, orderBy, onSnapshot, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, getDocs, setDoc, updateDoc, collection, query, where, limit, orderBy, onSnapshot, serverTimestamp } from "firebase/firestore";
 import { db } from "./config";
 import { normalizeDoc } from "./firestore";
-import { AppointmentRequest, HealingEntry, HealingJournal } from "@/types/models";
+import { AppointmentRequest, HealedProof, HealingEntry, HealingJournal } from "@/types/models";
 
 const journalRef = (appointmentId: string) => doc(db, "healingJournals", appointmentId);
 
@@ -83,4 +83,12 @@ export async function setHealingPortfolioConsent(appointmentId: string, consent:
     portfolioConsent: consent,
     portfolioConsentAt: serverTimestamp(),
   });
+}
+
+/** Healed photos clients shared for this artist's public profile, newest first. */
+export async function getHealedProofs(artistId: string): Promise<HealedProof[]> {
+  const snap = await getDocs(query(collection(db, "healedProofs"), where("artistId", "==", artistId), limit(60)));
+  return snap.docs
+    .map((d) => normalizeDoc<HealedProof>(d.id, d.data()))
+    .sort((a, b) => new Date(b.sharedAt).getTime() - new Date(a.sharedAt).getTime());
 }

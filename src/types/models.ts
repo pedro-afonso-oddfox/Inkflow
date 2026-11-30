@@ -526,6 +526,17 @@ export interface HealingJournal {
   createdAt: Date;
 }
 
+/** A healed photo a client chose to share; public and anonymous (doc id = appointment id). */
+export interface HealedProof {
+  id: string;
+  artistId: string;
+  photoUrl: string;
+  day: number;
+  bodyPlacement: string | null;
+  tattooDescription: string | null;
+  sharedAt: Date;
+}
+
 /** A dated photo in the diary. Doc id = the day number, so one photo per day. */
 export interface HealingEntry {
   id: string;

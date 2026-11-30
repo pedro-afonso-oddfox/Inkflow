@@ -36,17 +36,21 @@ import { formatMoney } from "@utils/money";
 import { shouldRefundDeposit, refundDeadline, DEFAULT_CANCELLATION_HOURS } from "@utils/cancellation";
 import { formatTattooSize } from "@utils/units";
 import { dateLocale } from "@utils/dateLocale";
+import { policyTimeline } from "@utils/cancellation";
+import { useArtistProfile } from "@hooks/useArtistProfile";
+import { SessionTicket } from "@components/booking/SessionTicket";
+import { CancellationTimeline } from "@components/booking/CancellationTimeline";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
-const STATUS_VARIANTS: Record<string, "success" | "warning" | "error" | "neutral" | "info"> = {
-  [AppointmentStatus.REQUESTED]: "warning",
-  [AppointmentStatus.CONFIRMED]: "success",
-  [AppointmentStatus.DEPOSIT_PAID]: "success",
-  [AppointmentStatus.COMPLETED]: "info",
-  [AppointmentStatus.CANCELLED_BY_CLIENT]: "error",
-  [AppointmentStatus.CANCELLED_BY_ARTIST]: "error",
-  [AppointmentStatus.NO_SHOW]: "error",
+const TICKET_TONE: Record<string, "good" | "wait" | "bad" | "done"> = {
+  [AppointmentStatus.REQUESTED]: "wait",
+  [AppointmentStatus.CONFIRMED]: "good",
+  [AppointmentStatus.DEPOSIT_PAID]: "good",
+  [AppointmentStatus.COMPLETED]: "done",
+  [AppointmentStatus.CANCELLED_BY_CLIENT]: "bad",
+  [AppointmentStatus.CANCELLED_BY_ARTIST]: "bad",
+  [AppointmentStatus.NO_SHOW]: "bad",
 };
 
 const STAR_LABEL_KEYS = [
@@ -75,6 +79,8 @@ export default function AppointmentDetailScreen() {
   });
 
   const appt = appointments?.find((a) => a.id === appointmentId);
+
+  const { data: artist } = useArtistProfile(appt?.artistId);
 
   const { data: slot } = useQuery({
     queryKey: ["slot", appt?.slotId],
@@ -175,6 +181,7 @@ export default function AppointmentDetailScreen() {
     appt.status === AppointmentStatus.DEPOSIT_PAID;
 
   const isCompleted = appt.status === AppointmentStatus.COMPLETED;
+  const timeline = policyTimeline({ sessionStart: slot?.startTime, windowHours: appt.cancellationWindowHours });
   const canReview = isCompleted && !alreadyReviewed && !reviewSubmitted;
 
   return (
@@ -184,49 +191,30 @@ export default function AppointmentDetailScreen() {
           <Text style={{ color: "#F07A66", fontSize: 16 }}>{t("clientAppointments.back")}</Text>
         </TouchableOpacity>
 
-        <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 4 }}>
-          {t("clientAppointments.detailsTitle")}
-        </Text>
-        <Text style={{ color: "#8A8378", fontSize: 12, marginBottom: 20 }}>
-          {t("clientAppointments.requestedOn", { date: format(appt.createdAt, "d MMMM yyyy", { locale: dateLocale() }) })}
-        </Text>
-
-        {/* Status */}
-        <Card style={{ marginBottom: 16 }}>
-          <Text style={{ color: "#A39C90", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
-            {t("clientAppointments.statusLabel")}
-          </Text>
-          <Badge
-            label={t(`clientAppointments.statusFull.${appt.status}`, {
-              defaultValue: appt.status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
-            })}
-            variant={STATUS_VARIANTS[appt.status] ?? "neutral"}
-            size="md"
-            dot
+        <View style={{ marginBottom: 16 }}>
+          <SessionTicket
+            artistName={artist?.displayName ?? null}
+            description={appt.tattooDescription}
+            placement={appt.bodyPlacement}
+            start={slot?.startTime ?? (isCompleted ? appt.completedAt : null)}
+            end={slot?.endTime ?? null}
+            showTime={!!slot}
+            place={slot ? `${slot.location.studioName ? `${slot.location.studioName} · ` : ""}${slot.location.city}` : null}
+            statusLabel={t(`clientAppointments.statusFull.${appt.status}`, { defaultValue: appt.status.replace(/_/g, " ") })}
+            statusTone={TICKET_TONE[appt.status] ?? "wait"}
+            done={isCompleted}
           />
-          {isConfirmed && slot?.startTime && (
-            <Text style={{ color: "#10b981", fontSize: 12, marginTop: 8 }}>
-              {t("clientAppointments.reminderSet")}
-            </Text>
-          )}
-        </Card>
+          <Text style={{ color: "#8A8378", fontSize: 12, marginTop: 8 }}>
+            {t("ticket.requested", { date: format(appt.createdAt, "d MMM yyyy", { locale: dateLocale() }) })}
+            {isConfirmed && slot?.startTime ? ` · ${t("clientAppointments.reminderSet")}` : ""}
+          </Text>
+        </View>
 
-        {/* Slot info */}
-        {slot && (
-          <Card style={{ marginBottom: 16 }}>
-            <Text style={{ color: "#A39C90", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
-              {t("clientAppointments.sessionDateTime")}
-            </Text>
-            <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>
-              {format(slot.startTime, "EEEE, d MMMM yyyy", { locale: dateLocale() })}
-            </Text>
-            <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 2 }}>
-              {format(slot.startTime, "p", { locale: dateLocale() })} – {format(slot.endTime, "p", { locale: dateLocale() })}
-            </Text>
-            <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 4 }}>
-              📍 {slot.location.studioName ? `${slot.location.studioName} · ` : ""}{slot.location.city}, {slot.location.country}
-            </Text>
-          </Card>
+        {/* Deposit policy as a timeline (before the session, while nothing was refunded yet) */}
+        {appt.depositPaid && !appt.refundStatus && isActive && timeline && (
+          <View style={{ marginBottom: 16 }}>
+            <CancellationTimeline timeline={timeline} />
+          </View>
         )}
 
         {/* Tattoo idea */}
@@ -235,12 +223,11 @@ export default function AppointmentDetailScreen() {
             {t("clientAppointments.yourIdea")}
           </Text>
           <Text style={{ color: "#EDE6DA", fontSize: 14, lineHeight: 22 }}>{appt.tattooDescription}</Text>
-          <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 6 }}>📍 {appt.bodyPlacement}</Text>
           {formatTattooSize(appt) && (
-            <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 2 }}>📏 {formatTattooSize(appt)}</Text>
+            <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 6 }}>{formatTattooSize(appt)}</Text>
           )}
           {appt.budget && (
-            <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 2 }}>💰 {t("clientAppointments.budget", { amount: formatMoney(appt.budget, appt.currency) })}</Text>
+            <Text style={{ color: "#A39C90", fontSize: 13, marginTop: 2 }}>{t("clientAppointments.budget", { amount: formatMoney(appt.budget, appt.currency) })}</Text>
           )}
         </Card>
 
@@ -324,7 +311,7 @@ export default function AppointmentDetailScreen() {
         )}
 
         {/* ── Deposit cancellation policy / refund outcome ─────────── */}
-        {appt.depositPaid && (
+        {appt.depositPaid && (appt.refundStatus || (isActive && !timeline)) && (
           <Text style={{ color: appt.refundStatus === "failed" ? "#ef4444" : "#8A8378", fontSize: 13, lineHeight: 19, marginBottom: 16 }}>
             {appt.refundStatus === "refunded"
               ? t("cancellation.refunded")
@@ -405,7 +392,7 @@ export default function AppointmentDetailScreen() {
           onPress={() => router.push("/(client)/messages")}
           style={{ marginBottom: 12 }}
         >
-          💬 {t("clientAppointments.messageArtist")}
+          {t("clientAppointments.messageArtist")}
         </Button>
 
         {isActive && (

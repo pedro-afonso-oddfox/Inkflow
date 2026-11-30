@@ -248,6 +248,13 @@ service cloud.firestore {
       }
     }
 
+    // healedProofs/{appointmentId}: written only by Cloud Functions when a
+    // client shares a healed photo. Public, holds no client identity.
+    match /healedProofs/{appointmentId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     // ─── Reviews ─────────────────────────────────────────────────────────────
     // Only the verified client of a COMPLETED appointment may create a review.
     // Reviews are immutable once written — no update or delete.

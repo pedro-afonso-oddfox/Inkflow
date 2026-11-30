@@ -45,11 +45,18 @@ import { format } from "date-fns";
 import { PortfolioPost } from "@/types/models";
 import { PortfolioPostModal } from "@components/portfolio/PortfolioPostModal";
 import { formatMoney } from "@utils/money";
+import Feather from "@expo/vector-icons/Feather";
+import { fonts } from "@theme";
+import { getHealedProofs } from "@services/firebase/healing";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const THUMB_SIZE = (SCREEN_WIDTH - 4) / 3;
+const CONTENT_WIDTH = Math.min(SCREEN_WIDTH, 600);
+/** Portfolio is printed as a flash sheet: 3 columns inside a 16px paper margin and a 2px ink border. */
+const THUMB_SIZE = (CONTENT_WIDTH - 32 - 4) / 3;
+const PAPER = "#EDE6DA";
+const INK = "#121110";
 
-type TabKey = "portfolio" | "slots" | "trips" | "reviews";
+type TabKey = "portfolio" | "proofs" | "slots" | "trips" | "reviews";
 
 // ─── Portfolio thumbnail with shimmer while loading ───────────────────────────
 
@@ -64,27 +71,28 @@ const PortfolioThumb = memo(function PortfolioThumb({
 }) {
   const [loaded, setLoaded] = useState(false);
   return (
-    <View style={{ width: THUMB_SIZE, height: THUMB_SIZE, padding: 1 }}>
+    <View style={{ width: THUMB_SIZE, height: THUMB_SIZE, padding: 6 }}>
       {/* Skeleton shown until image fires onLoad */}
       {!loaded && (
-        <View style={{ position: "absolute", inset: 1, backgroundColor: "#26231F" }}>
-          <Skeleton width="100%" height={THUMB_SIZE - 2} borderRadius={0} />
+        <View style={{ position: "absolute", inset: 6, backgroundColor: "#D6CCBC" }}>
+          <Skeleton width="100%" height={THUMB_SIZE - 12} borderRadius={0} />
         </View>
       )}
       <Image
         source={{ uri }}
-        style={{ width: "100%", height: "100%", backgroundColor: "#26231F" }}
+        style={{ width: "100%", height: "100%", backgroundColor: "#D6CCBC" }}
         resizeMode="cover"
         onLoad={() => setLoaded(true)}
       />
       {isVideo && (
-        <View style={{ position: "absolute", top: 6, right: 6 }}>
-          <Text style={{ fontSize: 14 }}>▶️</Text>
+        <View style={{ position: "absolute", top: 12, right: 12, width: 22, height: 22, borderRadius: 11, backgroundColor: "rgba(18,17,16,0.7)", alignItems: "center", justifyContent: "center" }}>
+          <Feather name="play" size={11} color={PAPER} />
         </View>
       )}
       {likeCount > 0 && (
-        <View style={{ position: "absolute", bottom: 5, right: 5, backgroundColor: "rgba(0,0,0,0.6)", borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 }}>
-          <Text style={{ color: "#EDE6DA", fontSize: 10 }}>❤️ {likeCount}</Text>
+        <View style={{ position: "absolute", bottom: 10, right: 10, flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "rgba(18,17,16,0.7)", borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 }}>
+          <Feather name="heart" size={10} color={PAPER} />
+          <Text style={{ color: PAPER, fontSize: 10 }}>{likeCount}</Text>
         </View>
       )}
     </View>
@@ -95,7 +103,7 @@ function StarRating({ rating }: { rating: number }) {
   return (
     <View style={{ flexDirection: "row", gap: 2 }}>
       {[1, 2, 3, 4, 5].map((s) => (
-        <Text key={s} style={{ fontSize: 13, opacity: s <= rating ? 1 : 0.2 }}>⭐</Text>
+        <Feather key={s} name="star" size={13} color={s <= rating ? "#F2CF7A" : "#4A453E"} />
       ))}
     </View>
   );
@@ -128,6 +136,12 @@ export default function ArtistProfileScreen() {
     enabled: !!artistId,
   });
 
+  const { data: proofs } = useQuery({
+    queryKey: ["healedProofs", artistId],
+    queryFn: () => getHealedProofs(artistId!),
+    enabled: !!artistId,
+  });
+
   if (artistLoading || !artist) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
@@ -147,7 +161,8 @@ export default function ArtistProfileScreen() {
   const avgRating = artist.stats.averageRating;
 
   const TABS: { key: TabKey; label: string; count: number }[] = [
-    { key: "portfolio", label: t("artistProfile.tabs.portfolio"), count: portfolio?.length ?? 0 },
+    { key: "portfolio", label: t("artistSheet.sheet"), count: portfolio?.length ?? 0 },
+    { key: "proofs", label: t("artistSheet.proofs"), count: proofs?.length ?? 0 },
     { key: "slots", label: t("artistProfile.tabs.slots"), count: slots?.length ?? 0 },
     { key: "trips", label: t("artistProfile.tabs.trips"), count: trips?.length ?? 0 },
     { key: "reviews", label: t("artistProfile.tabs.reviews"), count: reviewCount },
@@ -173,62 +188,55 @@ export default function ArtistProfileScreen() {
           <Text style={{ color: "#EDE6DA", fontSize: 16 }}>←</Text>
         </TouchableOpacity>
 
-        {/* Cover image / hero */}
-        <View style={{ height: 220, backgroundColor: "#1C1A18" }}>
+        {/* Shop window: the work behind the glass, the name on a painted sign */}
+        <View style={{ height: 260, backgroundColor: "#1C1A18" }}>
           {(artist.coverImageUrl || artist.portfolioImageUrls[0]) ? (
             <Image
               source={{ uri: artist.coverImageUrl ?? artist.portfolioImageUrls[0] }}
               style={{ width: "100%", height: "100%" }}
               resizeMode="cover"
             />
-          ) : (
-            <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ fontSize: 60 }}>🖋️</Text>
+          ) : null}
+        </View>
+
+        <View style={{ marginTop: -64, marginHorizontal: 16, backgroundColor: PAPER, borderRadius: 4, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, flexDirection: "row", alignItems: "center", gap: 12, shadowColor: "#000", shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 6 }}>
+          <View style={{ flex: 1 }}>
+            <Text
+              accessibilityRole="header"
+              numberOfLines={2}
+              adjustsFontSizeToFit
+              style={{ fontFamily: fonts.display, fontSize: 42, lineHeight: 42, color: INK, textTransform: "uppercase" }}
+            >
+              {artist.displayName}
+            </Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 }}>
+              <Text style={{ color: "#5E574E", fontSize: 13, fontWeight: "600" }}>
+                {t("artistSheet.studioIn", { city: artist.baseCity })}
+              </Text>
+              {artist.isVerified && <Feather name="check-circle" size={14} color="#2E7D52" />}
             </View>
-          )}
+          </View>
+          <Avatar uri={artist.avatarUrl} name={artist.displayName} size="lg" />
         </View>
 
         {/* Artist info section */}
         <View style={{ padding: 16 }}>
-          {/* Avatar + name */}
-          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 14, marginBottom: 16 }}>
-            <View style={{ marginTop: -32 }}>
-              <Avatar uri={artist.avatarUrl} name={artist.displayName} size="xl" />
-            </View>
-            <View style={{ flex: 1, paddingTop: 8 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <Text style={{ color: "#EDE6DA", fontSize: 20, fontWeight: "800" }}>
-                  {artist.displayName}
-                </Text>
-                {artist.isVerified && <Text>✅</Text>}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 14 }}>
+            {avgRating !== null && reviewCount > 0 && (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                <Feather name="star" size={14} color="#F2CF7A" />
+                <Text style={{ color: "#EDE6DA", fontSize: 14, fontWeight: "700" }}>{avgRating.toFixed(1)}</Text>
+                <Text style={{ color: "#8A8378", fontSize: 13 }}>· {t("artistProfile.reviewCount", { count: reviewCount })}</Text>
               </View>
-              <Text style={{ color: "#A39C90", fontSize: 13 }}>
-                📍 {artist.baseCity}, {artist.baseCountry}
+            )}
+            <View style={{ backgroundColor: "#3A1D17", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
+              <Text style={{ color: "#F2A595", fontSize: 12, fontWeight: "700" }}>
+                {t("artistProfile.level", { level: artist.gamification.level })} · {levelTitle}
               </Text>
-              {/* Rating */}
-              {avgRating !== null && reviewCount > 0 && (
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 }}>
-                  <StarRating rating={Math.round(avgRating)} />
-                  <Text style={{ color: "#f59e0b", fontSize: 13, fontWeight: "700" }}>
-                    {avgRating.toFixed(1)}
-                  </Text>
-                  <Text style={{ color: "#8A8378", fontSize: 12 }}>
-                    ({t("artistProfile.reviewCount", { count: reviewCount })})
-                  </Text>
-                </View>
-              )}
-              {/* Level badge */}
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 }}>
-                <View style={{ backgroundColor: "#3A1D17", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-                  <Text style={{ color: "#F2A595", fontSize: 12, fontWeight: "700" }}>
-                    {t("artistProfile.level", { level: artist.gamification.level })} · {levelTitle}
-                  </Text>
-                </View>
-                {artist.isAcceptingRequests && (
-                  <Badge label={t("artistProfile.openForBookings")} variant="success" size="sm" dot />
-                )}
-              </View>
             </View>
+            {artist.isAcceptingRequests && (
+              <Badge label={t("artistProfile.openForBookings")} variant="success" size="sm" dot />
+            )}
           </View>
 
           {/* Bio */}
@@ -241,14 +249,18 @@ export default function ArtistProfileScreen() {
           {/* Style tags */}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 16 }}>
             {artist.styles.map((style) => (
-              <Badge key={style} label={t(`styleNames.${style}`, { defaultValue: style })} variant="purple" />
+              <View key={style} style={{ borderWidth: 1, borderColor: "#5E574E", borderRadius: 3, paddingHorizontal: 8, paddingVertical: 3 }}>
+                <Text style={{ fontFamily: fonts.displayBold, fontSize: 15, color: PAPER, textTransform: "uppercase", letterSpacing: 0.5 }}>
+                  {t(`styleNames.${style}`, { defaultValue: style })}
+                </Text>
+              </View>
             ))}
           </View>
 
           {/* Price range */}
           {artist.priceRangeMin > 0 && (
             <Text style={{ color: "#A39C90", fontSize: 13, marginBottom: 16 }}>
-              💰 {t("artistProfile.priceFrom", { amount: formatMoney(artist.priceRangeMin, artist.currency) })}
+              {t("artistProfile.priceFrom", { amount: formatMoney(artist.priceRangeMin, artist.currency) })}
             </Text>
           )}
 
@@ -317,9 +329,8 @@ export default function ArtistProfileScreen() {
         >
           {[
             { label: t("artistProfile.stats.tattoos"), value: artist.stats.completedAppointments },
-            { label: t("artistProfile.stats.portfolio"), value: portfolio?.length ?? 0 },
-            { label: `${t("artistProfile.stats.rating")} ⭐`, value: avgRating !== null ? avgRating.toFixed(1) : "—" },
-            { label: `${t("artistProfile.stats.streak")} 🔥`, value: artist.gamification.streaks.postingStreak },
+            { label: t("artistSheet.healedCount"), value: proofs?.length ?? 0 },
+            { label: t("artistProfile.stats.rating"), value: avgRating !== null ? avgRating.toFixed(1) : "—" },
           ].map((stat, i) => (
             <View
               key={stat.label}
@@ -331,7 +342,7 @@ export default function ArtistProfileScreen() {
                 borderColor: "#34302B",
               }}
             >
-              <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "800" }}>
+              <Text style={{ color: "#EDE6DA", fontFamily: fonts.display, fontSize: 26 }}>
                 {stat.value}
               </Text>
               <Text style={{ color: "#A39C90", fontSize: 11 }}>{stat.label}</Text>
@@ -378,13 +389,19 @@ export default function ArtistProfileScreen() {
           {activeTab === "portfolio" && (
             portfolio?.length === 0 ? (
               <View style={{ padding: 40, alignItems: "center" }}>
-                <Text style={{ fontSize: 36, marginBottom: 8 }}>🎨</Text>
+                <Feather name="image" size={30} color="#5E574E" style={{ marginBottom: 8 }} />
                 <Text style={{ color: "#A39C90", textAlign: "center" }}>{t("artistProfile.emptyPortfolio")}</Text>
               </View>
             ) : (
-              <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
-                {portfolio?.map((post) => (
-                  <TouchableOpacity key={post.id} activeOpacity={0.8} onPress={() => openPost(post)}>
+              <View style={{ backgroundColor: PAPER, padding: 16 }}>
+               <View style={{ flexDirection: "row", flexWrap: "wrap", borderWidth: 2, borderColor: INK }}>
+                {portfolio?.map((post, i) => (
+                  <TouchableOpacity
+                    key={post.id}
+                    activeOpacity={0.8}
+                    onPress={() => openPost(post)}
+                    style={{ borderRightWidth: i % 3 < 2 ? 1 : 0, borderBottomWidth: 1, borderColor: INK }}
+                  >
                     <PortfolioThumb
                       uri={post.thumbnailUrl || post.mediaUrl}
                       isVideo={post.mediaType === "video"}
@@ -392,8 +409,41 @@ export default function ArtistProfileScreen() {
                     />
                   </TouchableOpacity>
                 ))}
+               </View>
               </View>
             )
+          )}
+
+          {/* Healed proofs */}
+          {activeTab === "proofs" && (
+            <View style={{ padding: 16, gap: 14 }}>
+              <View>
+                <Text style={{ fontFamily: fonts.display, fontSize: 28, color: PAPER, textTransform: "uppercase" }}>{t("artistSheet.proofsTitle")}</Text>
+                <Text style={{ color: "#A39C90", fontSize: 13, lineHeight: 19 }}>{t("artistSheet.proofsSub")}</Text>
+              </View>
+              {!proofs?.length ? (
+                <View style={{ alignItems: "center", paddingVertical: 32, gap: 8 }}>
+                  <Feather name="sun" size={30} color="#5E574E" />
+                  <Text style={{ color: "#A39C90", textAlign: "center", lineHeight: 20 }}>{t("artistSheet.proofsEmpty")}</Text>
+                </View>
+              ) : (
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+                  {proofs.map((p) => (
+                    <View key={p.id} style={{ width: (CONTENT_WIDTH - 42) / 2 }}>
+                      <Image source={{ uri: p.photoUrl }} style={{ width: "100%", aspectRatio: 4 / 5, borderRadius: 6, backgroundColor: "#26231F" }} resizeMode="cover" />
+                      <View style={{ position: "absolute", top: 8, left: 8, backgroundColor: PAPER, borderRadius: 3, paddingHorizontal: 6, paddingVertical: 1 }}>
+                        <Text style={{ fontFamily: fonts.display, fontSize: 16, color: INK, textTransform: "uppercase" }}>{t("artistSheet.day", { day: p.day })}</Text>
+                      </View>
+                      {(p.tattooDescription || p.bodyPlacement) ? (
+                        <Text numberOfLines={1} style={{ color: "#A39C90", fontSize: 12, marginTop: 6 }}>
+                          {[p.tattooDescription, p.bodyPlacement].filter(Boolean).join(" · ")}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
           )}
 
           {/* Slots */}
@@ -401,7 +451,7 @@ export default function ArtistProfileScreen() {
             <View style={{ padding: 16 }}>
               {slots?.length === 0 ? (
                 <View style={{ alignItems: "center", paddingVertical: 40 }}>
-                  <Text style={{ fontSize: 36, marginBottom: 8 }}>📅</Text>
+                  <Feather name="calendar" size={30} color="#5E574E" style={{ marginBottom: 8 }} />
                   <Text style={{ color: "#A39C90", textAlign: "center" }}>{t("artistProfile.emptySlots")}</Text>
                 </View>
               ) : (
@@ -426,7 +476,7 @@ export default function ArtistProfileScreen() {
             <View style={{ padding: 16 }}>
               {trips?.length === 0 ? (
                 <View style={{ alignItems: "center", paddingVertical: 40 }}>
-                  <Text style={{ fontSize: 36, marginBottom: 8 }}>✈️</Text>
+                  <Feather name="send" size={30} color="#5E574E" style={{ marginBottom: 8 }} />
                   <Text style={{ color: "#A39C90", textAlign: "center" }}>{t("artistProfile.emptyTrips")}</Text>
                 </View>
               ) : (
@@ -449,7 +499,7 @@ export default function ArtistProfileScreen() {
                   borderWidth: 1,
                   borderColor: "#34302B",
                 }}>
-                  <Text style={{ color: "#f59e0b", fontSize: 48, fontWeight: "800" }}>
+                  <Text style={{ color: "#EDE6DA", fontSize: 52, fontFamily: fonts.display }}>
                     {avgRating.toFixed(1)}
                   </Text>
                   <StarRating rating={Math.round(avgRating)} />
@@ -462,7 +512,7 @@ export default function ArtistProfileScreen() {
               {/* Review list */}
               {reviews?.length === 0 ? (
                 <View style={{ alignItems: "center", paddingVertical: 40 }}>
-                  <Text style={{ fontSize: 36, marginBottom: 8 }}>⭐</Text>
+                  <Feather name="star" size={30} color="#5E574E" style={{ marginBottom: 8 }} />
                   <Text style={{ color: "#A39C90", textAlign: "center" }}>{t("artistProfile.emptyReviews")}</Text>
                   <Text style={{ color: "#8A8378", fontSize: 12, marginTop: 4, textAlign: "center" }}>
                     {t("artistProfile.emptyReviewsSub")}
@@ -500,7 +550,7 @@ export default function ArtistProfileScreen() {
                     ) : null}
                     {review.bodyPlacement && (
                       <Text style={{ color: "#8A8378", fontSize: 12, marginTop: 6 }}>
-                        📍 {review.bodyPlacement}
+                        {review.bodyPlacement}
                       </Text>
                     )}
                   </View>

@@ -10,7 +10,7 @@
  * a future iteration.
  */
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -18,10 +18,11 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
+  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { Avatar, Card, Badge } from "@components/ui";
+import { Card } from "@components/ui";
 import { useAuthStore, selectClientProfile } from "@stores/authStore";
 import { signOut } from "@services/firebase/auth";
 import { DeleteAccountModal } from "@components/ui/DeleteAccountModal";
@@ -31,6 +32,28 @@ import { TattooStyle } from "@/types/models";
 import { STORAGE_PATHS } from "@utils/constants";
 import { useTranslation } from "react-i18next";
 import { openLegal } from "@utils/legal";
+import Feather from "@expo/vector-icons/Feather";
+import { format } from "date-fns";
+import { useQuery, useQueries } from "@tanstack/react-query";
+import { getClientAppointments, getArtistProfile } from "@services/firebase/firestore";
+import { queryKeys } from "@config/queryClient";
+import { dateLocale } from "@utils/dateLocale";
+import { fonts } from "@theme";
+import { doneTattoos, plannedTattoos, byZone, stampsFor, stampTilt, passportNumber } from "@utils/passport";
+import type { BodyZone } from "@utils/bodyZones";
+import { Stamp } from "@components/ui/Stamp";
+import { PassportDataPage } from "@components/passport/PassportDataPage";
+import { BodyRecord } from "@components/passport/BodyRecord";
+
+const STAMP_COLORS = ["#E8553F", "#7FA7C9", "#F2CF7A", "#8FC79A"];
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <Text style={{ fontFamily: fonts.display, fontSize: 26, color: "#EDE6DA", textTransform: "uppercase", marginTop: 28, marginBottom: 12 }}>
+      {children}
+    </Text>
+  );
+}
 
 const ALL_STYLES = Object.values(TattooStyle);
 
@@ -91,6 +114,35 @@ export default function ClientProfileScreen() {
 
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
 
+  // ── Passport data: tattoos, where they are, who did them ──
+  const { width } = useWindowDimensions();
+  const contentWidth = Math.min(width, 600) - 32;
+  const { data: appointments } = useQuery({
+    queryKey: queryKeys.myAppointments(client?.id ?? ""),
+    queryFn: () => getClientAppointments(client!.id),
+    enabled: !!client?.id,
+  });
+  const done = useMemo(() => doneTattoos(appointments ?? []), [appointments]);
+  const planned = useMemo(() => plannedTattoos(appointments ?? []), [appointments]);
+  const doneByZone = useMemo(() => byZone(done), [done]);
+  const plannedByZone = useMemo(() => byZone(planned), [planned]);
+  const doneCounts = useMemo(() => new Map([...doneByZone].map(([z, list]) => [z, list.length])), [doneByZone]);
+  const plannedZones = useMemo(() => new Set(plannedByZone.keys()), [plannedByZone]);
+  const stamps = useMemo(() => stampsFor(done), [done]);
+  const firstDate = stamps[0]?.firstAt;
+  const artistIds = useMemo(() => [...new Set([...done, ...planned].map((a) => a.artistId))], [done, planned]);
+  const artistQueries = useQueries({
+    queries: artistIds.map((id) => ({ queryKey: queryKeys.artist(id), queryFn: () => getArtistProfile(id) })),
+  });
+  const artistById = new Map(artistQueries.flatMap((q) => (q.data ? [[q.data.id, q.data] as const] : [])));
+
+  const openZone = (zone: BodyZone) => {
+    const latest = doneByZone.get(zone)?.[0];
+    if (latest) return router.push(`/(client)/healing/${latest.id}` as any);
+    const next = plannedByZone.get(zone)?.[0];
+    if (next) router.push(`/(client)/appointments/${next.id}` as any);
+  };
+
   const handleDeleteAccount = () => {
     Alert.alert(
       t("clientProfile.deleteAccount"),
@@ -128,57 +180,97 @@ export default function ClientProfileScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["top"]}>
       <ScrollView testID="profile-scroll-view" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-        <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 24 }}>
-          {t("clientProfile.title")}
+        <PassportDataPage
+          name={client.displayName}
+          email={client.email}
+          number={passportNumber(client.id)}
+          avatarUrl={client.avatarUrl}
+          uploading={avatarUploading}
+          onPhoto={handleAvatarUpload}
+          summary={
+            done.length
+              ? `${t("passport.tattoos", { count: done.length })} · ${t("passport.since", { date: format(firstDate!, "MMM yyyy", { locale: dateLocale() }) })}`
+              : t("passport.tattoos", { count: 0 })
+          }
+        />
+
+        {/* Your body */}
+        <SectionTitle>{t("passport.body")}</SectionTitle>
+        <BodyRecord width={contentWidth} done={doneCounts} planned={plannedZones} onZone={openZone} />
+        <Text style={{ color: "#8A8378", fontSize: 13, marginTop: 8 }}>
+          {done.length || planned.length ? t("passport.bodyHint") : t("passport.bodyEmpty")}
         </Text>
 
-        {/* Avatar — tappable */}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 28 }}>
-          <TouchableOpacity onPress={handleAvatarUpload} disabled={avatarUploading}>
-            <View>
-              <Avatar uri={client.avatarUrl} name={client.displayName} size="xl" />
-              {avatarUploading && (
-                <View style={{
-                  position: "absolute", inset: 0, backgroundColor: "rgba(0,0,0,0.6)",
-                  borderRadius: 999, alignItems: "center", justifyContent: "center",
-                }}>
-                  <ActivityIndicator color="#E8553F" />
-                </View>
-              )}
-              {!avatarUploading && (
-                <View style={{
-                  position: "absolute", bottom: 0, right: 0,
-                  backgroundColor: "#C8402B", borderRadius: 10, width: 20, height: 20,
-                  alignItems: "center", justifyContent: "center",
-                }}>
-                  <Text style={{ fontSize: 10 }}>📷</Text>
-                </View>
-              )}
-            </View>
-          </TouchableOpacity>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: "#EDE6DA", fontSize: 20, fontWeight: "700" }}>
-              {client.displayName}
-            </Text>
-            <Text style={{ color: "#A39C90", fontSize: 14 }}>{client.email}</Text>
-            {client.phone && <Text style={{ color: "#A39C90", fontSize: 14 }}>{client.phone}</Text>}
-            <Text style={{ color: "#8A8378", fontSize: 12, marginTop: 4 }}>
-              {t("clientProfile.tapPhoto")}
-            </Text>
+        {/* Stamps */}
+        <SectionTitle>{t("passport.stamps")}</SectionTitle>
+        {stamps.length === 0 ? (
+          <Text style={{ color: "#8A8378", fontSize: 13, lineHeight: 19 }}>{t("passport.stampsEmpty")}</Text>
+        ) : (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, paddingVertical: 4 }}>
+            {stamps.map((st, i) => {
+              const a = artistById.get(st.artistId);
+              return (
+                <TouchableOpacity
+                  key={st.artistId}
+                  onPress={() => router.push(`/(client)/artists/${st.artistId}` as any)}
+                  accessibilityRole="button"
+                  accessibilityLabel={a?.displayName ?? ""}
+                >
+                  <Stamp
+                    title={a?.displayName ?? "…"}
+                    top={a?.baseCity ?? ""}
+                    bottom={`${format(st.firstAt, "MMM yyyy", { locale: dateLocale() })} · ${st.count}×`}
+                    tilt={stampTilt(st.artistId)}
+                    color={STAMP_COLORS[i % STAMP_COLORS.length]}
+                  />
+                </TouchableOpacity>
+              );
+            })}
           </View>
-        </View>
+        )}
+
+        {/* Tattoo list */}
+        {done.length > 0 && (
+          <>
+            <SectionTitle>{t("passport.list")}</SectionTitle>
+            <View style={{ borderTopWidth: 1, borderColor: "#26231F", marginBottom: 8 }}>
+              {done.map((a) => (
+                <TouchableOpacity
+                  key={a.id}
+                  onPress={() => router.push(`/(client)/healing/${a.id}` as any)}
+                  accessibilityRole="button"
+                  style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, borderBottomWidth: 1, borderColor: "#26231F" }}
+                >
+                  <Text style={{ fontFamily: fonts.display, fontSize: 22, color: "#E8553F", width: 54 }}>
+                    {format(a.completedAt ?? a.createdAt, "MM.yy")}
+                  </Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "600" }} numberOfLines={1}>{a.tattooDescription}</Text>
+                    <Text style={{ color: "#A39C90", fontSize: 13 }} numberOfLines={1}>
+                      {a.bodyPlacement}{artistById.get(a.artistId) ? ` · ${artistById.get(a.artistId)!.displayName}` : ""}
+                    </Text>
+                  </View>
+                  <Feather name="book-open" size={16} color="#F07A66" accessibilityLabel={t("passport.healing")} />
+                  <Feather name="chevron-right" size={16} color="#8A8378" />
+                </TouchableOpacity>
+              ))}
+            </View>
+          </>
+        )}
+
+        <SectionTitle>{t("passport.settings")}</SectionTitle>
 
         {/* Loyalty points */}
         {client.gamification.loyaltyPoints > 0 && (
-          <Card style={{ marginBottom: 20, flexDirection: "row", alignItems: "center", gap: 14 }}>
-            <Text style={{ fontSize: 32 }}>⭐</Text>
-            <View>
-              <Text style={{ color: "#f59e0b", fontSize: 20, fontWeight: "800" }}>
-                {client.gamification.loyaltyPoints}
-              </Text>
-              <Text style={{ color: "#A39C90", fontSize: 13 }}>{t("clientProfile.loyaltyPoints")}</Text>
-            </View>
-          </Card>
+          <TouchableOpacity
+            onPress={() => router.push("/(client)/loyalty")}
+            style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 20 }}
+          >
+            <Feather name="award" size={18} color="#F2CF7A" />
+            <Text style={{ color: "#EDE6DA", fontSize: 15 }}>
+              <Text style={{ fontWeight: "800", color: "#F2CF7A" }}>{client.gamification.loyaltyPoints}</Text> {t("clientProfile.loyaltyPoints")}
+            </Text>
+          </TouchableOpacity>
         )}
 
         {/* Preferred Styles */}
@@ -224,7 +316,7 @@ export default function ClientProfileScreen() {
             style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#26231F", flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => router.push("/(client)/profile/edit" as any)}
           >
-            <Text style={{ color: "#EDE6DA", fontSize: 15 }}>✏️  {t("clientProfile.editNamePhone")}</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 15 }}><Feather name="edit-2" size={15} color="#A39C90" />{"   "}{t("clientProfile.editNamePhone")}</Text>
             <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -232,7 +324,7 @@ export default function ClientProfileScreen() {
             style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#26231F", flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => router.push("/(client)/profile/notifications" as any)}
           >
-            <Text style={{ color: "#EDE6DA", fontSize: 15 }}>🔔  {t("clientProfile.notifications")}</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 15 }}><Feather name="bell" size={15} color="#A39C90" />{"   "}{t("clientProfile.notifications")}</Text>
             <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -240,7 +332,7 @@ export default function ClientProfileScreen() {
             style={{ paddingVertical: 14, flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => router.push("/(client)/loyalty")}
           >
-            <Text style={{ color: "#EDE6DA", fontSize: 15 }}>⭐  {t("clientProfile.loyaltyRewards")}</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 15 }}><Feather name="award" size={15} color="#A39C90" />{"   "}{t("clientProfile.loyaltyRewards")}</Text>
             <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
         </Card>
@@ -252,7 +344,7 @@ export default function ClientProfileScreen() {
             style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#26231F", flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => openLegal("privacy")}
           >
-            <Text style={{ color: "#EDE6DA", fontSize: 15 }}>🔒  {t("clientProfile.privacyPolicy")}</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 15 }}><Feather name="lock" size={15} color="#A39C90" />{"   "}{t("clientProfile.privacyPolicy")}</Text>
             <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -260,7 +352,7 @@ export default function ClientProfileScreen() {
             style={{ paddingVertical: 14, flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => openLegal("terms")}
           >
-            <Text style={{ color: "#EDE6DA", fontSize: 15 }}>📄  {t("clientProfile.termsOfService")}</Text>
+            <Text style={{ color: "#EDE6DA", fontSize: 15 }}><Feather name="file-text" size={15} color="#A39C90" />{"   "}{t("clientProfile.termsOfService")}</Text>
             <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
         </Card>

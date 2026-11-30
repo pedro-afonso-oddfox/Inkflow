@@ -1350,5 +1350,54 @@
     "shareTitle": "Share try-on",
     "shareUnavailable": "Sharing isn't available on this device.",
     "open": "Try on"
+  },
+  "passport": {
+    "title": "Passport",
+    "number": "No. {{number}}",
+    "holder": "Holder",
+    "since": "First tattoo {{date}}",
+    "tattoos_one": "{{count}} tattoo",
+    "tattoos_other": "{{count}} tattoos",
+    "body": "Your body",
+    "bodyHint": "Red: done. Outline: booked. Tap one to open it.",
+    "bodyEmpty": "Your tattoos will be marked here after your first session.",
+    "stamps": "Stamps",
+    "stampsEmpty": "Your first stamp lands here after your first session.",
+    "sessions_one": "{{count}} session",
+    "sessions_other": "{{count}} sessions",
+    "list": "Your tattoos",
+    "healing": "Healing diary",
+    "settings": "Account"
+  },
+  "ticket": {
+    "label": "Session ticket",
+    "with": "with {{name}}",
+    "dateTbd": "Date to agree",
+    "dateTbdSub": "You'll set it with the artist in messages.",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "inDays_one": "In {{count}} day",
+    "inDays_other": "In {{count}} days",
+    "past": "Done",
+    "requested": "Requested {{date}}"
+  },
+  "timelineCopy": {
+    "now": "Today",
+    "session": "Session",
+    "free": "Cancel for free until {{date}}",
+    "after": "After that, the deposit stays with the artist.",
+    "locked": "Free cancellation has ended. If you cancel now, the deposit stays with the artist.",
+    "none": "This artist doesn't refund deposits when you cancel.",
+    "artist": "If the artist cancels, you always get your deposit back."
+  },
+  "artistSheet": {
+    "studioIn": "Studio · {{city}}",
+    "sheet": "Sheet",
+    "proofs": "Healed",
+    "proofsTitle": "Healed proofs",
+    "proofsSub": "Photos clients took weeks later and chose to share. Not edited, not staged.",
+    "proofsEmpty": "No healed photos yet. They appear when clients share them from their healing diary.",
+    "day": "Day {{day}}",
+    "healedCount": "Healed"
   }
 }
