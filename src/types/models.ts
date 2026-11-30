@@ -493,3 +493,36 @@ export interface Review {
   isPublic: boolean;
   createdAt: Date;
 }
+
+// ─── Healing Diary ────────────────────────────────────────────────────────────
+
+/**
+ * One per completed appointment (doc id = appointment id). Created by the
+ * client the first time they open the diary. The artist can read it and
+ * leave a note; only the client adds photos and decides on portfolio use.
+ */
+export interface HealingJournal {
+  id: string; // = appointmentId
+  appointmentId: string;
+  artistId: string;
+  clientId: string;
+  clientName: string;
+  artistName: string;
+  tattooDescription: string;
+  bodyPlacement: string;
+  startedAt: Date; // the appointment's completedAt (day 1)
+  artistNote: string | null;
+  artistNoteAt: Date | null;
+  /** null = not asked yet; true = client agreed the healed photo can go in the artist's portfolio */
+  portfolioConsent: boolean | null;
+  portfolioConsentAt: Date | null;
+  createdAt: Date;
+}
+
+/** A dated photo in the diary. Doc id = the day number, so one photo per day. */
+export interface HealingEntry {
+  id: string;
+  day: number;
+  photoUrl: string;
+  createdAt: Date;
+}
