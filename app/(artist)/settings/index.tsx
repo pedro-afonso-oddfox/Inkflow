@@ -35,6 +35,7 @@ import { useGoogleCalendar } from "@hooks/useGoogleCalendar";
 import { STORAGE_PATHS } from "@utils/constants";
 import { openLegal } from "@utils/legal";
 import { formatMoney } from "@utils/money";
+import { useTranslation } from "react-i18next";
 
 function SettingRow({
   emoji,
@@ -68,6 +69,7 @@ function SettingRow({
 
 export default function ArtistSettingsScreen() {
   const artist = useAuthStore(selectArtistProfile);
+  const { t } = useTranslation();
   const { clearUser, setUser, user } = useAuthStore();
   const { pickMedia, uploadToStorage } = useMediaUpload();
   const { isConnected: calendarConnected, connectGoogleCalendar, disconnectGoogleCalendar } = useGoogleCalendar();
@@ -239,6 +241,15 @@ export default function ArtistSettingsScreen() {
             label="Pricing"
             subtitle={`${formatMoney(artist.priceRangeMin, artist.currency)}–${formatMoney(artist.priceRangeMax, artist.currency)}`}
             onPress={() => router.push("/(artist)/settings/pricing" as any)}
+          />
+          <SettingRow
+            emoji="💳"
+            label={t("payouts.row")}
+            subtitle={t(artist.depositsEnabled ? "payouts.rowSubtitle.ready" : "payouts.rowSubtitle.none")}
+            onPress={() => router.push("/(artist)/settings/payouts" as any)}
+            rightElement={
+              <Badge label={artist.depositsEnabled ? "On" : "Off"} variant={artist.depositsEnabled ? "success" : "neutral"} size="sm" />
+            }
           />
         </Card>
 

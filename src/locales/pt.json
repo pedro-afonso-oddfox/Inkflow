@@ -128,6 +128,39 @@
     "notFound": "Não encontrado",
     "uploadFailed": "Falha no envio — tente novamente"
   },
+  "payouts": {
+    "title": "Pagamentos",
+    "row": "Pagamentos",
+    "rowSubtitle": {
+      "none": "Configura para receber sinais",
+      "incomplete": "Termina a configuração",
+      "pending": "A Stripe está a verificar",
+      "ready": "Os sinais vão para a tua conta"
+    },
+    "intro": "Os sinais dos clientes vão diretamente para a tua conta bancária através da Stripe. A Stripe verifica a tua identidade uma vez e faz as transferências automaticamente.",
+    "stage": {
+      "none": "Por configurar",
+      "incomplete": "Configuração por terminar",
+      "pending": "Em verificação",
+      "ready": "Pronto para receber sinais"
+    },
+    "stageHint": {
+      "none": "Enquanto não configurares, os clientes podem marcar contigo mas não podem pagar o sinal na app.",
+      "incomplete": "A Stripe ainda precisa de alguns dados teus. Demora cerca de 5 minutos.",
+      "pending": "Já enviaste tudo. A Stripe costuma confirmar em menos de um dia.",
+      "ready": "Os clientes podem pagar o sinal e o dinheiro é transferido para o teu banco."
+    },
+    "payoutsPaused": "A Stripe suspendeu as transferências. Abre o painel da Stripe para ver o que falta.",
+    "country": "País",
+    "countryHint": "O país onde tens residência fiscal e conta bancária. Não pode ser alterado depois.",
+    "setUp": "Configurar com a Stripe",
+    "continue": "Continuar configuração",
+    "openDashboard": "Abrir painel da Stripe",
+    "footer": "A Inkflow nunca vê os teus dados bancários nem o teu documento de identificação. É a Stripe que os trata, e é regulada na UE.",
+    "errorTitle": "Não foi possível abrir a Stripe",
+    "errorBody": "Tenta novamente daqui a pouco.",
+    "slotWarning": "Os clientes só podem pagar este sinal depois de configurares os pagamentos."
+  },
   "healing": {
     "title": "Diário de cicatrização",
     "dayOf": "Dia {{day}}",

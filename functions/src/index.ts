@@ -14,7 +14,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
 import { onDocumentUpdated, onDocumentCreated } from "firebase-functions/v2/firestore";
-import { defineSecret } from "firebase-functions/params";
+import { defineSecret, defineInt } from "firebase-functions/params";
 import * as functionsV1 from "firebase-functions/v1";
 import { getStorage } from "firebase-admin/storage";
 import Stripe from "stripe";
@@ -732,6 +732,21 @@ export const createDepositPaymentIntent = onCall(
       ? Math.round(depositAmount)
       : Math.round(depositAmount * 100);
 
+    // The deposit goes to the artist's Stripe account. Check the account live
+    // so a disabled account can never receive a new charge.
+    const payout = (await db.collection("artistPayouts").doc(appt.artistId).get()).data();
+    if (!payout?.stripeAccountId) {
+      throw new HttpsError("failed-precondition", "This artist can't take deposits yet.");
+    }
+    const account = await stripe.accounts.retrieve(payout.stripeAccountId);
+    if (!account.charges_enabled) {
+      await syncPayoutStatus(appt.artistId, account);
+      throw new HttpsError("failed-precondition", "This artist can't take deposits yet.");
+    }
+
+    const feePercent = Math.min(Math.max(platformFeePercent.value(), 0), 30);
+    const applicationFee = Math.round((amount * feePercent) / 100);
+
     const paymentIntent = await stripe.paymentIntents.create({
       amount,
       currency,
@@ -740,6 +755,11 @@ export const createDepositPaymentIntent = onCall(
         clientId: request.auth.uid,
         artistId: appt.artistId,
       },
+      // Destination charge: the artist is the merchant of record and receives
+      // the deposit minus Inkflow's fee (if any).
+      on_behalf_of: account.id,
+      transfer_data: { destination: account.id },
+      ...(applicationFee > 0 ? { application_fee_amount: applicationFee } : {}),
       // Automatic payment methods covers cards, Apple Pay, Google Pay, etc.
       automatic_payment_methods: { enabled: true },
     });
@@ -811,6 +831,156 @@ export const stripeWebhook = onRequest(
     res.status(200).send("ok");
   }
 );
+
+// ─── Stripe Connect (artist payouts) ──────────────────────────────────────────
+
+/**
+ * Deposits go straight to the artist. Each artist gets a Stripe Express
+ * account; deposits are destination charges on the artist's behalf, so the
+ * artist is the merchant of record and Stripe handles their KYC and payouts.
+ * Inkflow can keep a platform fee (PLATFORM_FEE_PERCENT, default 0).
+ *
+ * Private payout state lives in artistPayouts/{artistId} (owner can read,
+ * only these functions write). The public artist profile only gets a
+ * `depositsEnabled` flag so clients know whether a deposit can be taken.
+ */
+
+const platformFeePercent = defineInt("PLATFORM_FEE_PERCENT", { default: 0 });
+
+/** Countries where Stripe supports Express accounts for this use. */
+const CONNECT_COUNTRIES = new Set([
+  "AT", "AU", "BE", "BG", "CA", "CH", "CY", "CZ", "DE", "DK", "EE", "ES", "FI",
+  "FR", "GB", "GR", "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "NO",
+  "NZ", "PL", "PT", "RO", "SE", "SI", "SK", "US",
+]);
+
+function connectReturnUrl(state: "return" | "refresh"): string {
+  const project = process.env.GCLOUD_PROJECT ?? process.env.GCP_PROJECT;
+  return `https://us-central1-${project}.cloudfunctions.net/stripeConnectReturn?state=${state}`;
+}
+
+async function syncPayoutStatus(artistId: string, account: Stripe.Account) {
+  const db = getFirestore();
+  const status = {
+    stripeAccountId: account.id,
+    country: account.country ?? null,
+    chargesEnabled: account.charges_enabled,
+    payoutsEnabled: account.payouts_enabled,
+    detailsSubmitted: account.details_submitted,
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+  await db.collection("artistPayouts").doc(artistId).set(status, { merge: true });
+  await db.collection("users").doc(artistId).update({
+    depositsEnabled: account.charges_enabled,
+  });
+  return {
+    chargesEnabled: account.charges_enabled,
+    payoutsEnabled: account.payouts_enabled,
+    detailsSubmitted: account.details_submitted,
+  };
+}
+
+async function requireArtist(uid: string) {
+  const snap = await getFirestore().collection("users").doc(uid).get();
+  if (snap.data()?.role !== "artist") throw new HttpsError("permission-denied", "Only artists can set up payouts.");
+  return snap.data()!;
+}
+
+/**
+ * createConnectOnboardingLink — callable by an artist. Creates their Express
+ * account on first use (country picked in the app) and returns a one-time
+ * Stripe onboarding URL. Calling it again resumes onboarding.
+ */
+export const createConnectOnboardingLink = onCall(
+  { secrets: [stripeSecretKey] },
+  async (request) => {
+    if (!request.auth) throw new HttpsError("unauthenticated", "Must be signed in.");
+    const uid = request.auth.uid;
+    const artist = await requireArtist(uid);
+    const stripe = new Stripe(stripeSecretKey.value());
+    const db = getFirestore();
+    const payoutRef = db.collection("artistPayouts").doc(uid);
+    const existing = (await payoutRef.get()).data();
+
+    let accountId: string | undefined = existing?.stripeAccountId;
+    if (!accountId) {
+      const country = String((request.data as { country?: string })?.country ?? "").toUpperCase();
+      if (!CONNECT_COUNTRIES.has(country)) {
+        throw new HttpsError("invalid-argument", "Payouts are not available in this country yet.");
+      }
+      const account = await stripe.accounts.create(
+        {
+          type: "express",
+          country,
+          email: artist.email ?? undefined,
+          business_type: "individual",
+          capabilities: {
+            card_payments: { requested: true },
+            transfers: { requested: true },
+          },
+          business_profile: {
+            mcc: "7299", // miscellaneous personal services (tattoo studios)
+            product_description: "Tattoo booking deposits via Inkflow",
+          },
+          metadata: { artistId: uid },
+        },
+        // Two taps on "Set up" must not create two accounts
+        { idempotencyKey: `connect-account-${uid}` }
+      );
+      accountId = account.id;
+      await syncPayoutStatus(uid, account);
+    }
+
+    const link = await stripe.accountLinks.create({
+      account: accountId,
+      type: "account_onboarding",
+      return_url: connectReturnUrl("return"),
+      refresh_url: connectReturnUrl("refresh"),
+    });
+    return { url: link.url };
+  }
+);
+
+/** refreshConnectStatus — callable by an artist; reads the account from Stripe. */
+export const refreshConnectStatus = onCall(
+  { secrets: [stripeSecretKey] },
+  async (request) => {
+    if (!request.auth) throw new HttpsError("unauthenticated", "Must be signed in.");
+    const uid = request.auth.uid;
+    const snap = await getFirestore().collection("artistPayouts").doc(uid).get();
+    const accountId = snap.data()?.stripeAccountId;
+    if (!accountId) {
+      return { hasAccount: false, chargesEnabled: false, payoutsEnabled: false, detailsSubmitted: false };
+    }
+    const stripe = new Stripe(stripeSecretKey.value());
+    const account = await stripe.accounts.retrieve(accountId);
+    return { hasAccount: true, ...(await syncPayoutStatus(uid, account)) };
+  }
+);
+
+/** createConnectDashboardLink — callable; opens the artist's Stripe Express dashboard. */
+export const createConnectDashboardLink = onCall(
+  { secrets: [stripeSecretKey] },
+  async (request) => {
+    if (!request.auth) throw new HttpsError("unauthenticated", "Must be signed in.");
+    const snap = await getFirestore().collection("artistPayouts").doc(request.auth.uid).get();
+    const accountId = snap.data()?.stripeAccountId;
+    if (!accountId) throw new HttpsError("failed-precondition", "No payout account yet.");
+    const stripe = new Stripe(stripeSecretKey.value());
+    const link = await stripe.accounts.createLoginLink(accountId);
+    return { url: link.url };
+  }
+);
+
+/**
+ * stripeConnectReturn — Stripe sends the artist here after onboarding. Account
+ * links need an https URL, so this bounces back into the app's deep link,
+ * which closes the in-app browser.
+ */
+export const stripeConnectReturn = onRequest(async (req, res) => {
+  const state = req.query.state === "refresh" ? "refresh" : "return";
+  res.redirect(302, `inkflow://payouts?state=${state}`);
+});
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

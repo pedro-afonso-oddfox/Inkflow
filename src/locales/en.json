@@ -128,6 +128,39 @@
     "notFound": "Not found",
     "uploadFailed": "Upload failed — please try again"
   },
+  "payouts": {
+    "title": "Payouts",
+    "row": "Payouts",
+    "rowSubtitle": {
+      "none": "Set up to receive deposits",
+      "incomplete": "Finish setup",
+      "pending": "Stripe is verifying",
+      "ready": "Deposits go to your account"
+    },
+    "intro": "Client deposits go straight to your bank account through Stripe. Stripe checks your identity once and pays out automatically.",
+    "stage": {
+      "none": "Not set up",
+      "incomplete": "Setup not finished",
+      "pending": "Being verified",
+      "ready": "Ready for deposits"
+    },
+    "stageHint": {
+      "none": "Until you set this up, clients can book you but can't pay a deposit in the app.",
+      "incomplete": "Stripe still needs a few details from you. It takes about 5 minutes.",
+      "pending": "You've sent everything. Stripe usually confirms within a day.",
+      "ready": "Clients can pay deposits and the money is paid out to your bank."
+    },
+    "payoutsPaused": "Stripe has paused payouts. Open the Stripe dashboard to see what it needs.",
+    "country": "Country",
+    "countryHint": "The country where you're a tax resident and have a bank account. It can't be changed later.",
+    "setUp": "Set up with Stripe",
+    "continue": "Continue setup",
+    "openDashboard": "Open Stripe dashboard",
+    "footer": "Inkflow never sees your bank or ID details. Stripe handles them and is regulated in the EU.",
+    "errorTitle": "Couldn't open Stripe",
+    "errorBody": "Please try again in a moment.",
+    "slotWarning": "Clients can only pay this deposit once your payouts are set up."
+  },
   "healing": {
     "title": "Healing diary",
     "dayOf": "Day {{day}}",
