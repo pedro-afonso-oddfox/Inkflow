@@ -22,6 +22,7 @@ a storage path or a Cloud Function.
 | Expo push tokens | `pushTokens/{uid}` | The owner |
 | Stripe payout state | `artistPayouts/{uid}` | The owner (written by functions) |
 | Rate-limit counters | `_rateLimits/…` | Cloud Functions only |
+| Login email | Firebase Auth only (never on `users/{uid}`) | The owner, via Auth |
 
 ## Rules worth knowing
 
@@ -35,6 +36,8 @@ a storage path or a Cloud Function.
 - Reviews: only the client of a `completed` appointment, once, with doc id
   `{clientId}_{appointmentId}`. Ratings on the artist are updated by the
   `onReviewCreated` function; artists can't edit `stats` or `isVerified`.
+- Artist profiles can't gain an `email` (or `integrations.email.address`);
+  the app removes old ones at sign-in and `stripPublicEmails` runs daily.
 - `likeCount` moves by exactly one, together with the caller's own like doc.
 - Uploads accept only JPEG/PNG/WebP/HEIC/GIF and MP4/MOV/WebM/3GP (no SVG).
 

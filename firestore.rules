@@ -58,6 +58,17 @@ service cloud.firestore {
     // ─── Users collection ────────────────────────────────────────────────────
 
     match /users/{userId} {
+      // Artist profiles are public, so they must never carry the login email
+      // (the app reads it from Firebase Auth). Older docs may still have one;
+      // writes can keep or remove it but never add or change it.
+      function noNewEmail() {
+        return (!('email' in request.resource.data) ||
+                (resource != null && request.resource.data.email == resource.data.get('email', null))) &&
+               (request.resource.data.get('integrations', {}).get('email', {}).get('address', null) == null ||
+                (resource != null &&
+                 request.resource.data.integrations.email.address == resource.data.get('integrations', {}).get('email', {}).get('address', null)));
+      }
+
       // Single document read: owner always; other users can read public artist profiles
       allow get: if isOwner(userId) ||
                     (resource.data.role == 'artist' && resource.data.isAcceptingRequests == true);
@@ -71,6 +82,7 @@ service cloud.firestore {
       // A new profile starts clean: no verified badge, no deposits switched on,
       // no ratings or XP carried in from the client.
       allow create: if isOwner(userId) &&
+                       noNewEmail() &&
                        request.resource.data.get('id', userId) == userId &&
                        request.resource.data.get('role', '') in ['artist', 'client'] &&
                        request.resource.data.get('depositsEnabled', false) == false &&
@@ -80,6 +92,7 @@ service cloud.firestore {
                        request.resource.data.get('gamification', {}).get('totalXP', 0) == 0 &&
                        request.resource.data.get('gamification', {}).get('badges', []).size() == 0;
       allow update: if isOwner(userId) &&
+                       noNewEmail() &&
                        // Prevent role escalation and direct gamification / rating manipulation.
                        // stats (ratings, review counts) are written by Cloud Functions only.
                        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'gamification', 'id', 'depositsEnabled', 'stats', 'isVerified']) &&

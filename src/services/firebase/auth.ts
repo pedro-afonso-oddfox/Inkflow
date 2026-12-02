@@ -29,7 +29,7 @@ import {
   EmailAuthProvider,
   User,
 } from "@firebase/auth";
-import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
+import { doc, setDoc, getDoc, updateDoc, deleteField, serverTimestamp } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { auth, db, functions } from "./config";
 import { removeCurrentDevicePushToken } from "@services/pushTokens";
@@ -128,7 +128,9 @@ export async function registerArtist(
     ageConfirmedAt: ReturnType<typeof serverTimestamp>;
   } = {
     id: user.uid,
-    email,
+    // The artist profile is readable by every signed-in user, so the login
+    // email is not stored on it. The app reads it from Firebase Auth instead.
+    email: "",
     displayName,
     avatarUrl: null,
     role: UserRole.ARTIST,
@@ -159,7 +161,7 @@ export async function registerArtist(
       tiktok: { connected: false, userId: null, accessToken: null },
       googleCalendar: { connected: false, calendarId: null, refreshToken: null },
       googleChat: { connected: false, spaceId: null, webhookUrl: null },
-      email: { connected: false, address: email, smtpConfigured: false },
+      email: { connected: false, address: null, smtpConfigured: false },
     },
     gamification: {
       level: 1,
@@ -190,13 +192,15 @@ export async function registerArtist(
     slug: generateSlug(displayName),
   };
 
-  await setDoc(doc(db, "users", user.uid), artistProfile);
+  const { email: _privateEmail, ...publicProfile } = artistProfile;
+  await setDoc(doc(db, "users", user.uid), publicProfile);
 
   // Embed role in auth token so Firestore rules skip the doc read
   await applyRoleClaim(user, "artist");
 
   return {
     ...artistProfile,
+    email,
     createdAt: new Date(),
     updatedAt: new Date(),
     ageConfirmedAt: new Date(),
@@ -314,7 +318,16 @@ export async function fetchUserProfile(
       }
     }
 
-    return { id: snap.id, ...snap.data() } as ArtistProfile;
+    const data = snap.data();
+    // Older profiles still carry the login email on the public doc: remove it
+    // (best effort; the daily stripPublicEmails function catches the rest).
+    if (currentUser?.uid === uid && (data.email || data.integrations?.email?.address)) {
+      updateDoc(doc(db, "users", uid), {
+        email: deleteField(),
+        "integrations.email.address": null,
+      }).catch(() => {});
+    }
+    return { id: snap.id, ...data, email: currentUser?.email ?? "" } as ArtistProfile;
   }
 
   // Client: check dedicated collection first, fall back to "users" (seed data)
@@ -337,7 +350,7 @@ export async function fetchUserProfile(
         applyRoleClaim(currentUser, "client"); // fire-and-forget
       }
     }
-    return { id: fallback.id, ...fallback.data() } as ClientProfile;
+    return { id: fallback.id, ...fallback.data(), email: currentUser?.email ?? fallback.data().email ?? "" } as ClientProfile;
   }
   return null;
 }

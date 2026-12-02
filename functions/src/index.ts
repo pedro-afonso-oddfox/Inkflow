@@ -14,6 +14,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
 import { onDocumentUpdated, onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
+import { onSchedule } from "firebase-functions/v2/scheduler";
 import { defineSecret, defineInt } from "firebase-functions/params";
 import * as functionsV1 from "firebase-functions/v1";
 import { getStorage } from "firebase-admin/storage";
@@ -1125,7 +1126,7 @@ export const createConnectOnboardingLink = onCall(
     if (!request.auth) throw new HttpsError("unauthenticated", "Must be signed in.");
     await checkRateLimit(request.auth.uid, "connect");
     const uid = request.auth.uid;
-    const artist = await requireArtist(uid);
+    await requireArtist(uid);
     const stripe = new Stripe(stripeSecretKey.value());
     const db = getFirestore();
     const payoutRef = db.collection("artistPayouts").doc(uid);
@@ -1141,7 +1142,8 @@ export const createConnectOnboardingLink = onCall(
         {
           type: "express",
           country,
-          email: artist.email ?? undefined,
+          // From Auth: the public profile doesn't hold the email
+          email: (await getAuth().getUser(uid)).email ?? undefined,
           business_type: "individual",
           capabilities: {
             card_payments: { requested: true },
@@ -1506,6 +1508,28 @@ function mapTextResult(r: any) {
   };
 }
 
+
+// ─── Public profile privacy ───────────────────────────────────────────────────
+
+/**
+ * Artist profiles (users/{uid}) are readable by every signed-in user, so they
+ * must not hold the login email. New profiles never get one (rules), the app
+ * removes it when an artist signs in, and this daily job removes it from any
+ * profile still carrying one (e.g. artists who haven't opened the app since).
+ */
+export const stripPublicEmails = onSchedule("every 24 hours", async () => {
+  const db = getFirestore();
+  for (const field of ["email", "integrations.email.address"]) {
+    const snap = await db.collection("users").where(field, ">", "").limit(500).get();
+    for (let i = 0; i < snap.docs.length; i += 400) {
+      const batch = db.batch();
+      snap.docs.slice(i, i + 400).forEach((d) =>
+        batch.update(d.ref, { email: FieldValue.delete(), "integrations.email.address": null }));
+      await batch.commit();
+    }
+    if (snap.size) console.log(`[stripPublicEmails] removed ${field} from ${snap.size} profiles`);
+  }
+});
 
 // ─── Review stats ─────────────────────────────────────────────────────────────
 

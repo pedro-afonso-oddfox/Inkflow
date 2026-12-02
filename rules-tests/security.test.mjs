@@ -14,7 +14,7 @@ import {
   assertSucceeds,
 } from "@firebase/rules-unit-testing";
 import {
-  doc, getDoc, setDoc, updateDoc, writeBatch, collection, query, where, getDocs, increment,
+  doc, getDoc, setDoc, updateDoc, writeBatch, collection, query, where, getDocs, increment, deleteField,
 } from "firebase/firestore";
 import { ref, uploadBytes } from "firebase/storage";
 
@@ -129,6 +129,18 @@ test("new profiles can't start verified or with deposits on", async () => {
     id: "new4", role: "artist", isVerified: false, stats: { reviewCount: 0, averageRating: null },
     gamification: { totalXP: 0, badges: [] },
   }));
+});
+
+test("artist profiles never gain a login email", async () => {
+  await assertFails(setDoc(doc(as("new5"), "users", "new5"), { id: "new5", role: "artist", email: "a@b.pt" }));
+  await assertFails(setDoc(doc(as("new6"), "users", "new6"), {
+    id: "new6", role: "artist", integrations: { email: { connected: false, address: "a@b.pt" } },
+  }));
+  await assertFails(updateDoc(doc(as(ARTIST), "users", ARTIST), { email: "a@b.pt" }));
+  // An older profile that still has one can drop it
+  await env.withSecurityRulesDisabled((ctx) =>
+    updateDoc(doc(ctx.firestore(), "users", ARTIST), { email: "old@b.pt" }));
+  await assertSucceeds(updateDoc(doc(as(ARTIST), "users", ARTIST), { email: deleteField() }));
 });
 
 test("nobody reads someone else's OAuth tokens or push tokens", async () => {

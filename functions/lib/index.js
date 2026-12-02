@@ -10,12 +10,13 @@
  * the role is embedded directly in the user's auth token.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.onHealingEntryWritten = exports.onHealingJournalWritten = exports.onUserDeleted = exports.onReviewCreated = exports.onAppointmentCancelled = exports.onTripPublished = exports.claimFlash = exports.stripeConnectReturn = exports.createConnectDashboardLink = exports.refreshConnectStatus = exports.createConnectOnboardingLink = exports.stripeWebhook = exports.createDepositPaymentIntent = exports.onNewBookingRequest = exports.onAppointmentStatusChanged = exports.onNewMessage = exports.onAppointmentConfirmed = exports.disconnectGoogleCalendar = exports.exchangeGoogleCalendarCode = exports.placesProxy = exports.setRoleClaim = void 0;
+exports.onHealingEntryWritten = exports.onHealingJournalWritten = exports.onUserDeleted = exports.onReviewCreated = exports.stripPublicEmails = exports.onAppointmentCancelled = exports.onTripPublished = exports.claimFlash = exports.stripeConnectReturn = exports.createConnectDashboardLink = exports.refreshConnectStatus = exports.createConnectOnboardingLink = exports.stripeWebhook = exports.createDepositPaymentIntent = exports.onNewBookingRequest = exports.onAppointmentStatusChanged = exports.onNewMessage = exports.onAppointmentConfirmed = exports.disconnectGoogleCalendar = exports.exchangeGoogleCalendarCode = exports.placesProxy = exports.setRoleClaim = void 0;
 const app_1 = require("firebase-admin/app");
 const auth_1 = require("firebase-admin/auth");
 const firestore_1 = require("firebase-admin/firestore");
 const https_1 = require("firebase-functions/v2/https");
 const firestore_2 = require("firebase-functions/v2/firestore");
+const scheduler_1 = require("firebase-functions/v2/scheduler");
 const params_1 = require("firebase-functions/params");
 const functionsV1 = require("firebase-functions/v1");
 const storage_1 = require("firebase-admin/storage");
@@ -942,7 +943,7 @@ exports.createConnectOnboardingLink = (0, https_1.onCall)({ ...callOpts, secrets
         throw new https_1.HttpsError("unauthenticated", "Must be signed in.");
     await checkRateLimit(request.auth.uid, "connect");
     const uid = request.auth.uid;
-    const artist = await requireArtist(uid);
+    await requireArtist(uid);
     const stripe = new stripe_1.default(stripeSecretKey.value());
     const db = (0, firestore_1.getFirestore)();
     const payoutRef = db.collection("artistPayouts").doc(uid);
@@ -956,7 +957,8 @@ exports.createConnectOnboardingLink = (0, https_1.onCall)({ ...callOpts, secrets
         const account = await stripe.accounts.create({
             type: "express",
             country,
-            email: artist.email ?? undefined,
+            // From Auth: the public profile doesn't hold the email
+            email: (await (0, auth_1.getAuth)().getUser(uid)).email ?? undefined,
             business_type: "individual",
             capabilities: {
                 card_payments: { requested: true },
@@ -1275,6 +1277,26 @@ function mapTextResult(r) {
         userRatingsTotal: r.user_ratings_total ?? null,
     };
 }
+// ─── Public profile privacy ───────────────────────────────────────────────────
+/**
+ * Artist profiles (users/{uid}) are readable by every signed-in user, so they
+ * must not hold the login email. New profiles never get one (rules), the app
+ * removes it when an artist signs in, and this daily job removes it from any
+ * profile still carrying one (e.g. artists who haven't opened the app since).
+ */
+exports.stripPublicEmails = (0, scheduler_1.onSchedule)("every 24 hours", async () => {
+    const db = (0, firestore_1.getFirestore)();
+    for (const field of ["email", "integrations.email.address"]) {
+        const snap = await db.collection("users").where(field, ">", "").limit(500).get();
+        for (let i = 0; i < snap.docs.length; i += 400) {
+            const batch = db.batch();
+            snap.docs.slice(i, i + 400).forEach((d) => batch.update(d.ref, { email: firestore_1.FieldValue.delete(), "integrations.email.address": null }));
+            await batch.commit();
+        }
+        if (snap.size)
+            console.log(`[stripPublicEmails] removed ${field} from ${snap.size} profiles`);
+    }
+});
 // ─── Review stats ─────────────────────────────────────────────────────────────
 /**
  * Keeps the artist's average rating and review count up to date. This used

@@ -200,6 +200,7 @@ describe("fetchUserProfile", () => {
     const mockData = { id: "uid-1", role: "artist", displayName: "Mario" };
     mockGetDoc.mockResolvedValue({ exists: () => true, data: () => mockData });
     const profile = await fetchUserProfile("uid-1", UserRole.ARTIST);
-    expect(profile).toEqual(mockData);
+    // The email comes from Firebase Auth, never from the public profile doc
+    expect(profile).toEqual({ ...mockData, email: "" });
   });
 });
