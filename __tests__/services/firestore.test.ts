@@ -274,15 +274,11 @@ describe("updateAppointmentStatus", () => {
 // ─── Review tests ─────────────────────────────────────────────────────────────
 
 describe("createReview", () => {
-  it("writes the review to Firestore and updates artist stats", async () => {
-    mockGetDoc.mockResolvedValue({
-      exists: () => true,
-      data: () => ({ stats: { averageRating: 4.8, reviewCount: 10 } }),
-    });
+  it("writes only the review; artist stats are updated server-side", async () => {
     mockSetDoc.mockResolvedValue(undefined);
     mockUpdateDoc.mockResolvedValue(undefined);
 
-    await createReview({
+    const id = await createReview({
       artistId: "artist-1",
       clientId: "client-1",
       clientName: "Alex Rivera",
@@ -295,13 +291,11 @@ describe("createReview", () => {
       isPublic: true,
     });
 
-    // createReview uses runTransaction with tx.set (review) and tx.update (artist stats)
+    // One review per (client, appointment); the onReviewCreated Cloud Function
+    // updates the artist's rating, so the client never writes to the artist.
+    expect(id).toBe("client-1_appt-1");
     expect(mockSetDoc).toHaveBeenCalledTimes(1);
-    expect(mockUpdateDoc).toHaveBeenCalledTimes(1);
-
-    const updateCall = mockUpdateDoc.mock.calls[0][1];
-    expect(updateCall["stats.reviewCount"]).toBe(11);
-    expect(typeof updateCall["stats.averageRating"]).toBe("number");
+    expect(mockUpdateDoc).not.toHaveBeenCalled();
   });
 });
 

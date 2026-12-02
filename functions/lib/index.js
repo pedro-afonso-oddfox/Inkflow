@@ -10,7 +10,7 @@
  * the role is embedded directly in the user's auth token.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.onHealingEntryWritten = exports.onHealingJournalWritten = exports.onUserDeleted = exports.onAppointmentCancelled = exports.onTripPublished = exports.claimFlash = exports.stripeConnectReturn = exports.createConnectDashboardLink = exports.refreshConnectStatus = exports.createConnectOnboardingLink = exports.stripeWebhook = exports.createDepositPaymentIntent = exports.onNewBookingRequest = exports.onAppointmentStatusChanged = exports.onNewMessage = exports.onAppointmentConfirmed = exports.exchangeGoogleCalendarCode = exports.placesProxy = exports.setRoleClaim = void 0;
+exports.onHealingEntryWritten = exports.onHealingJournalWritten = exports.onUserDeleted = exports.onReviewCreated = exports.onAppointmentCancelled = exports.onTripPublished = exports.claimFlash = exports.stripeConnectReturn = exports.createConnectDashboardLink = exports.refreshConnectStatus = exports.createConnectOnboardingLink = exports.stripeWebhook = exports.createDepositPaymentIntent = exports.onNewBookingRequest = exports.onAppointmentStatusChanged = exports.onNewMessage = exports.onAppointmentConfirmed = exports.disconnectGoogleCalendar = exports.exchangeGoogleCalendarCode = exports.placesProxy = exports.setRoleClaim = void 0;
 const app_1 = require("firebase-admin/app");
 const auth_1 = require("firebase-admin/auth");
 const firestore_1 = require("firebase-admin/firestore");
@@ -25,7 +25,42 @@ const stripe_1 = require("stripe");
 const RATE_LIMITS = {
     placesProxy: { maxCalls: 100, windowMs: 60 * 60 * 1000 }, // 100 calls/user/hour
     setRoleClaim: { maxCalls: 10, windowMs: 60 * 60 * 1000 }, // 10 calls/user/hour
+    calendar: { maxCalls: 10, windowMs: 60 * 60 * 1000 },
+    payment: { maxCalls: 20, windowMs: 60 * 60 * 1000 },
+    claimFlash: { maxCalls: 20, windowMs: 60 * 60 * 1000 },
+    connect: { maxCalls: 20, windowMs: 60 * 60 * 1000 },
 };
+// ─── App Check ────────────────────────────────────────────────────────────────
+/**
+ * App Check makes callables refuse requests that don't come from the real
+ * Inkflow app (scripts, cloned apps). Turn it on only once the App Check
+ * console shows the app's requests as verified, by putting
+ * ENFORCE_APP_CHECK=true in functions/.env and redeploying.
+ */
+const ENFORCE_APP_CHECK = process.env.ENFORCE_APP_CHECK === "true";
+const callOpts = { enforceAppCheck: ENFORCE_APP_CHECK };
+// ─── Roles ────────────────────────────────────────────────────────────────────
+/** Artists live in users/{uid} with role "artist". */
+async function isArtistAccount(uid) {
+    const snap = await (0, firestore_1.getFirestore)().collection("users").doc(uid).get();
+    return snap.data()?.role === "artist";
+}
+/** Clients live in clientProfiles/{uid} (older seed data: users/{uid} with role "client"). */
+async function isClientAccount(uid) {
+    const db = (0, firestore_1.getFirestore)();
+    if ((await db.collection("clientProfiles").doc(uid).get()).exists)
+        return true;
+    return (await db.collection("users").doc(uid).get()).data()?.role === "client";
+}
+/** Reads the client's profile from wherever it lives. */
+async function getClientProfile(uid) {
+    const db = (0, firestore_1.getFirestore)();
+    const cp = await db.collection("clientProfiles").doc(uid).get();
+    if (cp.exists)
+        return cp.data();
+    const u = (await db.collection("users").doc(uid).get()).data();
+    return u?.role === "client" ? u : undefined;
+}
 /**
  * Firestore-backed rate limiter.
  *
@@ -86,7 +121,7 @@ const stripeWebhookSecret = (0, params_1.defineSecret)("STRIPE_WEBHOOK_SECRET");
  * After this returns, the client MUST call `getIdToken(true)` to force-
  * refresh the local token and pick up the new claim immediately.
  */
-exports.setRoleClaim = (0, https_1.onCall)(async (request) => {
+exports.setRoleClaim = (0, https_1.onCall)(callOpts, async (request) => {
     if (!request.auth) {
         throw new https_1.HttpsError("unauthenticated", "Must be signed in.");
     }
@@ -97,6 +132,12 @@ exports.setRoleClaim = (0, https_1.onCall)(async (request) => {
     }
     const uid = request.auth.uid;
     const claimKey = role === "artist" ? "isArtist" : "isClient";
+    // The claim must match a profile the user actually has. Before, anyone
+    // could call this and give themselves the artist claim.
+    const hasProfile = role === "artist" ? await isArtistAccount(uid) : await isClientAccount(uid);
+    if (!hasProfile) {
+        throw new https_1.HttpsError("failed-precondition", `No ${role} profile for this account.`);
+    }
     // Fetch existing claims so we don't overwrite the other role
     const user = await (0, auth_1.getAuth)().getUser(uid);
     const existing = (user.customClaims ?? {});
@@ -117,7 +158,7 @@ exports.setRoleClaim = (0, https_1.onCall)(async (request) => {
  *   const fn = httpsCallable(functions, "placesProxy");
  *   const { data } = await fn({ action: "nearbySearch", lat, lng });
  */
-exports.placesProxy = (0, https_1.onCall)({ secrets: [googlePlacesKey] }, async (request) => {
+exports.placesProxy = (0, https_1.onCall)({ ...callOpts, secrets: [googlePlacesKey] }, async (request) => {
     if (!request.auth) {
         throw new https_1.HttpsError("unauthenticated", "Must be signed in.");
     }
@@ -128,9 +169,26 @@ exports.placesProxy = (0, https_1.onCall)({ secrets: [googlePlacesKey] }, async 
     }
     const key = googlePlacesKey.value();
     const BASE = "https://maps.googleapis.com/maps/api";
+    // Everything that goes into a Google URL is checked first, so a caller
+    // can't smuggle extra query parameters into the request.
+    const coord = (v, max) => {
+        const n = Number(v);
+        if (!Number.isFinite(n) || Math.abs(n) > max) {
+            throw new https_1.HttpsError("invalid-argument", "Invalid coordinates.");
+        }
+        return n;
+    };
+    const text = (v, optional = false) => {
+        const t = String(v ?? "").trim();
+        if ((!t && !optional) || t.length > 100)
+            throw new https_1.HttpsError("invalid-argument", "Invalid text.");
+        return t;
+    };
     switch (payload.action) {
         case "nearbySearch": {
-            const { lat, lng, radiusMeters = 5000 } = payload;
+            const lat = coord(payload.lat, 90);
+            const lng = coord(payload.lng, 180);
+            const radiusMeters = Math.min(Math.max(Math.round(Number(payload.radiusMeters) || 5000), 100), 50000);
             const url = `${BASE}/place/nearbysearch/json` +
                 `?location=${lat},${lng}&radius=${radiusMeters}&keyword=tattoo+shop&key=${key}`;
             const json = await fetchJson(url);
@@ -142,7 +200,8 @@ exports.placesProxy = (0, https_1.onCall)({ secrets: [googlePlacesKey] }, async 
             };
         }
         case "textSearch": {
-            const { city, country } = payload;
+            const city = text(payload.city);
+            const country = text(payload.country, true);
             const q = encodeURIComponent(`tattoo shop in ${city}, ${country}`);
             const url = `${BASE}/place/textsearch/json?query=${q}&key=${key}`;
             const json = await fetchJson(url);
@@ -154,7 +213,8 @@ exports.placesProxy = (0, https_1.onCall)({ secrets: [googlePlacesKey] }, async 
             };
         }
         case "reverseGeocode": {
-            const { lat, lng } = payload;
+            const lat = coord(payload.lat, 90);
+            const lng = coord(payload.lng, 180);
             const url = `${BASE}/geocode/json?latlng=${lat},${lng}&key=${key}`;
             const json = await fetchJson(url);
             if (json.status !== "OK" || !json.results?.length) {
@@ -171,7 +231,8 @@ exports.placesProxy = (0, https_1.onCall)({ secrets: [googlePlacesKey] }, async 
             };
         }
         case "geocodeCity": {
-            const { city, country } = payload;
+            const city = text(payload.city);
+            const country = text(payload.country, true);
             const address = encodeURIComponent(`${city}, ${country}`);
             const url = `${BASE}/geocode/json?address=${address}&key=${key}`;
             const json = await fetchJson(url);
@@ -182,7 +243,10 @@ exports.placesProxy = (0, https_1.onCall)({ secrets: [googlePlacesKey] }, async 
             return { latitude: loc.lat, longitude: loc.lng };
         }
         case "placeDetails": {
-            const { placeId } = payload;
+            const placeId = String(payload.placeId ?? "");
+            if (!/^[A-Za-z0-9_-]{10,300}$/.test(placeId)) {
+                throw new https_1.HttpsError("invalid-argument", "Invalid placeId.");
+            }
             const fields = "name,formatted_address,geometry,rating,user_ratings_total,formatted_phone_number,website";
             const url = `${BASE}/place/details/json?place_id=${placeId}&fields=${fields}&key=${key}`;
             const json = await fetchJson(url);
@@ -224,9 +288,13 @@ exports.placesProxy = (0, https_1.onCall)({ secrets: [googlePlacesKey] }, async 
  *        firebase functions:secrets:set GOOGLE_CALENDAR_CLIENT_ID
  *        firebase functions:secrets:set GOOGLE_CALENDAR_CLIENT_SECRET
  */
-exports.exchangeGoogleCalendarCode = (0, https_1.onCall)({ secrets: [googleCalendarClientId, googleCalendarSecret] }, async (request) => {
+exports.exchangeGoogleCalendarCode = (0, https_1.onCall)({ ...callOpts, secrets: [googleCalendarClientId, googleCalendarSecret] }, async (request) => {
     if (!request.auth) {
         throw new https_1.HttpsError("unauthenticated", "Must be signed in.");
+    }
+    await checkRateLimit(request.auth.uid, "calendar");
+    if (!(await isArtistAccount(request.auth.uid))) {
+        throw new https_1.HttpsError("permission-denied", "Only artists can connect a calendar.");
     }
     const { code, codeVerifier, redirectUri } = request.data;
     if (!code || !redirectUri) {
@@ -249,21 +317,75 @@ exports.exchangeGoogleCalendarCode = (0, https_1.onCall)({ secrets: [googleCalen
         body: body.toString(),
     });
     if (!res.ok) {
-        const err = await res.text();
-        throw new https_1.HttpsError("internal", `Token exchange failed: ${err}`);
+        // Log Google's answer for us; the app only gets a generic error.
+        console.error("[exchangeGoogleCalendarCode] token exchange failed:", res.status, await res.text());
+        throw new https_1.HttpsError("internal", "Token exchange failed.");
     }
     const tokens = await res.json();
-    // Persist tokens on the artist profile (Admin SDK bypasses Firestore rules)
+    // Tokens go to userSecrets/{uid}, which no app user can read. The artist
+    // profile is readable by every signed-in user, so it only gets the
+    // "connected" flag (before, the tokens themselves were stored there).
     const db = (0, firestore_1.getFirestore)();
+    await db.collection("userSecrets").doc(request.auth.uid).set({
+        googleCalendar: {
+            accessToken: tokens.access_token,
+            refreshToken: tokens.refresh_token ?? null,
+            updatedAt: new Date(),
+        },
+    }, { merge: true });
     await db.collection("users").doc(request.auth.uid).update({
         "integrations.googleCalendar.connected": true,
-        "integrations.googleCalendar.accessToken": tokens.access_token,
-        "integrations.googleCalendar.refreshToken": tokens.refresh_token ?? null,
+        "integrations.googleCalendar.accessToken": firestore_1.FieldValue.delete(),
+        "integrations.googleCalendar.refreshToken": firestore_1.FieldValue.delete(),
         "integrations.googleCalendar.connectedAt": new Date(),
         "integrations.googleCalendar.calendarId": "primary",
     });
     return { success: true };
 });
+/**
+ * disconnectGoogleCalendar — callable by an artist. Revokes the Google token,
+ * deletes it from userSecrets and clears the connected flag.
+ */
+exports.disconnectGoogleCalendar = (0, https_1.onCall)(callOpts, async (request) => {
+    if (!request.auth)
+        throw new https_1.HttpsError("unauthenticated", "Must be signed in.");
+    const uid = request.auth.uid;
+    const db = (0, firestore_1.getFirestore)();
+    const secrets = await getCalendarTokens(uid);
+    const token = secrets?.refreshToken ?? secrets?.accessToken;
+    if (token) {
+        await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(token)}`, { method: "POST" })
+            .catch((err) => console.warn("[disconnectGoogleCalendar] revoke failed:", err));
+    }
+    await db.collection("userSecrets").doc(uid).set({ googleCalendar: firestore_1.FieldValue.delete() }, { merge: true });
+    await db.collection("users").doc(uid).update({
+        "integrations.googleCalendar": {
+            connected: false, calendarId: null, connectedAt: null, accessToken: null, refreshToken: null,
+        },
+    });
+    return { success: true };
+});
+/**
+ * Reads an artist's Google Calendar tokens. Older accounts still have them
+ * on the public profile: those are moved to userSecrets on first use.
+ */
+async function getCalendarTokens(artistId) {
+    const db = (0, firestore_1.getFirestore)();
+    const secret = (await db.collection("userSecrets").doc(artistId).get()).data()?.googleCalendar;
+    if (secret?.accessToken || secret?.refreshToken) {
+        return { accessToken: secret.accessToken ?? null, refreshToken: secret.refreshToken ?? null };
+    }
+    const legacy = (await db.collection("users").doc(artistId).get()).data()?.integrations?.googleCalendar;
+    if (!legacy?.accessToken && !legacy?.refreshToken)
+        return null;
+    const tokens = { accessToken: legacy.accessToken ?? null, refreshToken: legacy.refreshToken ?? null };
+    await db.collection("userSecrets").doc(artistId).set({ googleCalendar: { ...tokens, updatedAt: new Date() } }, { merge: true });
+    await db.collection("users").doc(artistId).update({
+        "integrations.googleCalendar.accessToken": firestore_1.FieldValue.delete(),
+        "integrations.googleCalendar.refreshToken": firestore_1.FieldValue.delete(),
+    });
+    return tokens;
+}
 // ─── onAppointmentConfirmed ───────────────────────────────────────────────────
 /**
  * Firestore trigger: fires whenever an appointment document is updated.
@@ -291,8 +413,11 @@ exports.onAppointmentConfirmed = (0, firestore_2.onDocumentUpdated)({ document: 
     const artistSnap = await db.collection("users").doc(artistId).get();
     const artist = artistSnap.data();
     const gcal = artist?.integrations?.googleCalendar;
-    if (!gcal?.connected || !gcal?.accessToken)
+    if (!gcal?.connected)
         return; // Calendar not connected
+    const stored = await getCalendarTokens(artistId);
+    if (!stored?.accessToken && !stored?.refreshToken)
+        return;
     // Fetch the slot for start/end times
     const slotSnap = await db.collection("slots").doc(slotId).get();
     const slot = slotSnap.data();
@@ -301,9 +426,9 @@ exports.onAppointmentConfirmed = (0, firestore_2.onDocumentUpdated)({ document: 
     const startTime = slot.startTime?.toDate?.() ?? new Date(slot.startTime);
     const endTime = slot.endTime?.toDate?.() ?? new Date(slot.endTime);
     // Get a valid access token (refresh if needed)
-    let accessToken = gcal.accessToken;
+    let accessToken;
     try {
-        accessToken = await getValidAccessToken(gcal.accessToken, gcal.refreshToken, artistId, googleCalendarClientId.value(), googleCalendarSecret.value());
+        accessToken = await getValidAccessToken(stored.accessToken ?? "", stored.refreshToken, artistId, googleCalendarClientId.value(), googleCalendarSecret.value());
     }
     catch {
         // Token refresh failed — skip silently (artist can reconnect)
@@ -343,9 +468,15 @@ exports.onAppointmentConfirmed = (0, firestore_2.onDocumentUpdated)({ document: 
  */
 async function getValidAccessToken(currentToken, refreshToken, artistId, clientId, clientSecret) {
     // Quick validity check — try a lightweight API call
-    const checkRes = await fetch("https://www.googleapis.com/oauth2/v1/tokeninfo?access_token=" + currentToken);
-    if (checkRes.ok)
-        return currentToken; // Still valid
+    if (currentToken) {
+        const checkRes = await fetch("https://oauth2.googleapis.com/tokeninfo", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({ access_token: currentToken }).toString(),
+        });
+        if (checkRes.ok)
+            return currentToken; // Still valid
+    }
     if (!refreshToken)
         throw new Error("No refresh token stored.");
     const body = new URLSearchParams({
@@ -362,11 +493,11 @@ async function getValidAccessToken(currentToken, refreshToken, artistId, clientI
     if (!res.ok)
         throw new Error("Token refresh failed.");
     const tokens = await res.json();
-    // Persist the fresh token
+    // Persist the fresh token (private collection, never the public profile)
     await (0, firestore_1.getFirestore)()
-        .collection("users")
+        .collection("userSecrets")
         .doc(artistId)
-        .update({ "integrations.googleCalendar.accessToken": tokens.access_token });
+        .set({ googleCalendar: { accessToken: tokens.access_token, updatedAt: new Date() } }, { merge: true });
     return tokens.access_token;
 }
 // ─── Push notifications ────────────────────────────────────────────────────────
@@ -404,11 +535,24 @@ async function sendExpoPush(tokens, title, body, data) {
  * Returns { tokens: [], prefs: {} } if the document doesn't exist.
  */
 async function getUserPushData(uid) {
-    const snap = await (0, firestore_1.getFirestore)().collection("users").doc(uid).get();
-    const data = snap.data() ?? {};
+    const db = (0, firestore_1.getFirestore)();
+    // Tokens now live in the private pushTokens/{uid} doc. Profiles saved
+    // before that still carry fcmTokens; clients' profiles are in clientProfiles.
+    const [pushSnap, userSnap, clientSnap] = await Promise.all([
+        db.collection("pushTokens").doc(uid).get(),
+        db.collection("users").doc(uid).get(),
+        db.collection("clientProfiles").doc(uid).get(),
+    ]);
+    const user = userSnap.data() ?? {};
+    const client = clientSnap.data() ?? {};
+    const tokens = new Set([
+        ...(pushSnap.data()?.tokens ?? []),
+        ...(user.fcmTokens ?? []),
+        ...(client.fcmTokens ?? []),
+    ]);
     return {
-        tokens: data.fcmTokens ?? [],
-        prefs: data.notificationPreferences ?? {},
+        tokens: [...tokens],
+        prefs: (user.notificationPreferences ?? client.notificationPreferences) ?? {},
     };
 }
 // ─── onNewMessage ─────────────────────────────────────────────────────────────
@@ -429,7 +573,7 @@ exports.onNewMessage = (0, firestore_2.onDocumentCreated)("conversations/{conver
     if (!msg)
         return;
     const { conversationId } = event.params;
-    const { senderRole, content, mediaUrls } = msg;
+    const { senderId, content, mediaUrls } = msg;
     // Fetch conversation to get participant IDs and names
     const convSnap = await (0, firestore_1.getFirestore)()
         .collection("conversations")
@@ -438,7 +582,11 @@ exports.onNewMessage = (0, firestore_2.onDocumentCreated)("conversations/{conver
     const conv = convSnap.data();
     if (!conv)
         return;
-    // Determine recipient
+    // Determine recipient from who actually sent it (rules check senderId),
+    // not from the senderRole field, which the sender writes themselves.
+    if (senderId !== conv.artistId && senderId !== conv.clientId)
+        return;
+    const senderRole = senderId === conv.artistId ? "artist" : "client";
     const recipientId = senderRole === "artist" ? conv.clientId : conv.artistId;
     const senderName = senderRole === "artist" ? conv.artistName : conv.clientName;
     const { tokens, prefs } = await getUserPushData(recipientId);
@@ -547,12 +695,13 @@ exports.onNewBookingRequest = (0, firestore_2.onDocumentCreated)("appointments/{
  *   const { clientSecret } = await callFunction("createDepositPaymentIntent", { appointmentId });
  *   await initPaymentSheet({ paymentIntentClientSecret: clientSecret, ... });
  */
-exports.createDepositPaymentIntent = (0, https_1.onCall)({ secrets: [stripeSecretKey] }, async (request) => {
+exports.createDepositPaymentIntent = (0, https_1.onCall)({ ...callOpts, secrets: [stripeSecretKey] }, async (request) => {
     if (!request.auth) {
         throw new https_1.HttpsError("unauthenticated", "Must be signed in.");
     }
+    await checkRateLimit(request.auth.uid, "payment");
     const { appointmentId } = request.data;
-    if (!appointmentId) {
+    if (typeof appointmentId !== "string" || !appointmentId || appointmentId.includes("/")) {
         throw new https_1.HttpsError("invalid-argument", "appointmentId is required.");
     }
     const db = (0, firestore_1.getFirestore)();
@@ -566,6 +715,10 @@ exports.createDepositPaymentIntent = (0, https_1.onCall)({ secrets: [stripeSecre
     }
     if (appt.depositPaid) {
         throw new https_1.HttpsError("failed-precondition", "Deposit already paid.");
+    }
+    // Only a booking the artist accepted can take a deposit.
+    if (appt.status !== "confirmed") {
+        throw new https_1.HttpsError("failed-precondition", "This booking can't take a deposit right now.");
     }
     if (appt.flashId) {
         const f = (await db.collection("flashDesigns").doc(appt.flashId).get()).data();
@@ -599,6 +752,28 @@ exports.createDepositPaymentIntent = (0, https_1.onCall)({ secrets: [stripeSecre
         await syncPayoutStatus(appt.artistId, account);
         throw new https_1.HttpsError("failed-precondition", "This artist can't take deposits yet.");
     }
+    if (amount < 50 || amount > 1000000) {
+        throw new https_1.HttpsError("failed-precondition", "Deposit amount is out of range.");
+    }
+    // Opening the payment sheet twice must not create two charges: reuse the
+    // PaymentIntent we already made if it's still waiting for payment.
+    if (appt.stripePaymentIntentId) {
+        try {
+            const existing = await stripe.paymentIntents.retrieve(appt.stripePaymentIntentId);
+            const reusable = ["requires_payment_method", "requires_confirmation", "requires_action"];
+            if (reusable.includes(existing.status) && existing.amount === amount && existing.currency === currency) {
+                return { clientSecret: existing.client_secret };
+            }
+            if (existing.status === "succeeded" || existing.status === "processing") {
+                throw new https_1.HttpsError("failed-precondition", "This deposit is already being paid.");
+            }
+        }
+        catch (err) {
+            if (err instanceof https_1.HttpsError)
+                throw err;
+            // Unknown or deleted PaymentIntent: fall through and make a new one.
+        }
+    }
     const feePercent = Math.min(Math.max(platformFeePercent.value(), 0), 30);
     const applicationFee = Math.round((amount * feePercent) / 100);
     const paymentIntent = await stripe.paymentIntents.create({
@@ -616,6 +791,9 @@ exports.createDepositPaymentIntent = (0, https_1.onCall)({ secrets: [stripeSecre
         ...(applicationFee > 0 ? { application_fee_amount: applicationFee } : {}),
         // Automatic payment methods covers cards, Apple Pay, Google Pay, etc.
         automatic_payment_methods: { enabled: true },
+    }, {
+        // Double taps within the same state reuse one PaymentIntent
+        idempotencyKey: `deposit-${appointmentId}-${amount}-${currency}-${appt.stripePaymentIntentId ?? "first"}`,
     });
     // Persist the PaymentIntent ID so the webhook can match it
     await apptSnap.ref.update({ stripePaymentIntentId: paymentIntent.id });
@@ -658,6 +836,27 @@ exports.stripeWebhook = (0, https_1.onRequest)({ secrets: [stripeSecretKey, stri
         if (appointmentId) {
             const db = (0, firestore_1.getFirestore)();
             const appt = (await db.collection("appointments").doc(appointmentId).get()).data();
+            if (!appt || appt.clientId !== pi.metadata.clientId) {
+                console.error(`[stripeWebhook] PI ${pi.id} doesn't match appointment ${appointmentId}`);
+                res.status(200).send("ok");
+                return;
+            }
+            // Already paid with another PaymentIntent, or cancelled while paying:
+            // give this payment back in full instead of keeping it.
+            const duplicate = appt.depositPaid === true && appt.stripePaymentIntentId !== pi.id;
+            const cancelled = String(appt.status ?? "").startsWith("cancelled");
+            if (duplicate || cancelled) {
+                if (!(appt.depositPaid === true && appt.stripePaymentIntentId === pi.id)) {
+                    await new stripe_1.default(stripeSecretKey.value()).refunds.create({ payment_intent: pi.id, reverse_transfer: true, refund_application_fee: true }, { idempotencyKey: `refund-unwanted-${pi.id}` });
+                    console.warn(`[stripeWebhook] refunded ${pi.id} (${duplicate ? "duplicate" : "cancelled"} ${appointmentId})`);
+                }
+                res.status(200).send("ok");
+                return;
+            }
+            if (appt.depositPaid === true) {
+                res.status(200).send("ok"); // Stripe retried an event we already handled
+                return;
+            }
             if (appt?.flashId) {
                 const won = await settleFlashClaim(new stripe_1.default(stripeSecretKey.value()), appointmentId, appt.flashId, appt.clientId, pi.id);
                 if (!won) {
@@ -738,9 +937,10 @@ async function requireArtist(uid) {
  * account on first use (country picked in the app) and returns a one-time
  * Stripe onboarding URL. Calling it again resumes onboarding.
  */
-exports.createConnectOnboardingLink = (0, https_1.onCall)({ secrets: [stripeSecretKey] }, async (request) => {
+exports.createConnectOnboardingLink = (0, https_1.onCall)({ ...callOpts, secrets: [stripeSecretKey] }, async (request) => {
     if (!request.auth)
         throw new https_1.HttpsError("unauthenticated", "Must be signed in.");
+    await checkRateLimit(request.auth.uid, "connect");
     const uid = request.auth.uid;
     const artist = await requireArtist(uid);
     const stripe = new stripe_1.default(stripeSecretKey.value());
@@ -782,9 +982,10 @@ exports.createConnectOnboardingLink = (0, https_1.onCall)({ secrets: [stripeSecr
     return { url: link.url };
 });
 /** refreshConnectStatus — callable by an artist; reads the account from Stripe. */
-exports.refreshConnectStatus = (0, https_1.onCall)({ secrets: [stripeSecretKey] }, async (request) => {
+exports.refreshConnectStatus = (0, https_1.onCall)({ ...callOpts, secrets: [stripeSecretKey] }, async (request) => {
     if (!request.auth)
         throw new https_1.HttpsError("unauthenticated", "Must be signed in.");
+    await checkRateLimit(request.auth.uid, "connect");
     const uid = request.auth.uid;
     const snap = await (0, firestore_1.getFirestore)().collection("artistPayouts").doc(uid).get();
     const accountId = snap.data()?.stripeAccountId;
@@ -796,9 +997,10 @@ exports.refreshConnectStatus = (0, https_1.onCall)({ secrets: [stripeSecretKey] 
     return { hasAccount: true, ...(await syncPayoutStatus(uid, account)) };
 });
 /** createConnectDashboardLink — callable; opens the artist's Stripe Express dashboard. */
-exports.createConnectDashboardLink = (0, https_1.onCall)({ secrets: [stripeSecretKey] }, async (request) => {
+exports.createConnectDashboardLink = (0, https_1.onCall)({ ...callOpts, secrets: [stripeSecretKey] }, async (request) => {
     if (!request.auth)
         throw new https_1.HttpsError("unauthenticated", "Must be signed in.");
+    await checkRateLimit(request.auth.uid, "connect");
     const snap = await (0, firestore_1.getFirestore)().collection("artistPayouts").doc(request.auth.uid).get();
     const accountId = snap.data()?.stripeAccountId;
     if (!accountId)
@@ -824,18 +1026,21 @@ const FLASH_HOLD_MINUTES = 15;
  * The first deposit paid wins: the webhook marks the design claimed. Runs in a
  * transaction so two clients can never hold the same design at once.
  */
-exports.claimFlash = (0, https_1.onCall)(async (request) => {
+exports.claimFlash = (0, https_1.onCall)(callOpts, async (request) => {
     if (!request.auth)
         throw new https_1.HttpsError("unauthenticated", "Must be signed in.");
     const uid = request.auth.uid;
+    await checkRateLimit(uid, "claimFlash");
     const { flashId, bodyPlacement } = (request.data ?? {});
-    if (!flashId)
+    if (typeof flashId !== "string" || !flashId || flashId.includes("/")) {
         throw new https_1.HttpsError("invalid-argument", "flashId is required.");
+    }
     const placement = String(bodyPlacement ?? "").trim().slice(0, 100);
     const db = (0, firestore_1.getFirestore)();
-    const userSnap = await db.collection("users").doc(uid).get();
-    const user = userSnap.data();
-    if (user?.role !== "client")
+    // Clients live in clientProfiles (the old check only looked at users/, so
+    // real client accounts were refused).
+    const user = await getClientProfile(uid);
+    if (!user)
         throw new https_1.HttpsError("permission-denied", "Only clients can claim flash.");
     const flashRef = db.collection("flashDesigns").doc(flashId);
     const apptRef = db.collection("appointments").doc();
@@ -1070,6 +1275,36 @@ function mapTextResult(r) {
         userRatingsTotal: r.user_ratings_total ?? null,
     };
 }
+// ─── Review stats ─────────────────────────────────────────────────────────────
+/**
+ * Keeps the artist's average rating and review count up to date. This used
+ * to be written by the reviewing client's app straight onto the artist
+ * profile, which the rules (rightly) refuse: nobody but the server may touch
+ * an artist's rating.
+ */
+exports.onReviewCreated = (0, firestore_2.onDocumentCreated)("reviews/{reviewId}", async (event) => {
+    const review = event.data?.data();
+    if (!review?.artistId)
+        return;
+    const rating = Number(review.rating);
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5)
+        return;
+    const db = (0, firestore_1.getFirestore)();
+    const artistRef = db.collection("users").doc(review.artistId);
+    await db.runTransaction(async (tx) => {
+        const artist = (await tx.get(artistRef)).data();
+        if (!artist)
+            return;
+        const count = artist.stats?.reviewCount ?? 0;
+        const avg = artist.stats?.averageRating ?? 0;
+        const newCount = count + 1;
+        const newAvg = (avg * count + rating) / newCount;
+        tx.update(artistRef, {
+            "stats.averageRating": Math.round(newAvg * 10) / 10,
+            "stats.reviewCount": newCount,
+        });
+    });
+});
 // ─── Account deletion cleanup ─────────────────────────────────────────────────
 /**
  * Runs when a Firebase Auth user is deleted (the in-app "Delete account" flow).
@@ -1116,6 +1351,8 @@ exports.onUserDeleted = functionsV1.auth.user().onDelete(async (user) => {
         deleteWhere("flashDesigns", "artistId"),
         deleteWhere("arrivalAlerts", "clientId"),
         db.recursiveDelete(db.collection("artistPayouts").doc(uid)),
+        db.recursiveDelete(db.collection("userSecrets").doc(uid)),
+        db.recursiveDelete(db.collection("pushTokens").doc(uid)),
         anonymiseWhere("appointments", "clientId", DELETED),
         anonymiseWhere("reviews", "clientId", DELETED),
         // The client keeps their healing diary if the artist leaves
@@ -1123,7 +1360,7 @@ exports.onUserDeleted = functionsV1.auth.user().onDelete(async (user) => {
     ]);
     // Uploaded files (paths mirror storage.rules)
     const bucket = (0, storage_1.getStorage)().bucket();
-    await Promise.all([`avatars/${uid}/`, `portfolio/${uid}/`, `trips/${uid}/`, `clientMedia/${uid}/`, `flash/${uid}/`, `healing/${uid}/`].map((prefix) => bucket.deleteFiles({ prefix }).catch((err) => {
+    await Promise.all([`avatars/${uid}/`, `portfolio/${uid}/`, `trips/${uid}/`, `clientMedia/${uid}/`, `flash/${uid}/`, `healing/${uid}/`, `appointmentRefs/${uid}/`].map((prefix) => bucket.deleteFiles({ prefix }).catch((err) => {
         console.error(`[onUserDeleted] failed to delete ${prefix}`, err);
     })));
     console.log(`[onUserDeleted] cleaned up data for ${uid}`);

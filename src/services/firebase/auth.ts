@@ -32,6 +32,7 @@ import {
 import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { auth, db, functions } from "./config";
+import { removeCurrentDevicePushToken } from "@services/pushTokens";
 import { UserRole, ArtistProfile, ClientProfile } from "@/types/models";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -276,6 +277,9 @@ export async function signIn(email: string, password: string): Promise<User> {
 }
 
 export async function signOut(): Promise<void> {
+  if (auth.currentUser) {
+    await removeCurrentDevicePushToken(auth.currentUser.uid);
+  }
   await firebaseSignOut(auth);
 }
 

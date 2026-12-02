@@ -68,10 +68,21 @@ service cloud.firestore {
       // check any signed-in user could list every user doc (emails, FCM tokens).
       allow list: if isSignedIn() && resource.data.role == 'artist';
 
-      allow create: if isOwner(userId);
+      // A new profile starts clean: no verified badge, no deposits switched on,
+      // no ratings or XP carried in from the client.
+      allow create: if isOwner(userId) &&
+                       request.resource.data.get('id', userId) == userId &&
+                       request.resource.data.get('role', '') in ['artist', 'client'] &&
+                       request.resource.data.get('depositsEnabled', false) == false &&
+                       request.resource.data.get('isVerified', false) == false &&
+                       request.resource.data.get('stats', {}).get('reviewCount', 0) == 0 &&
+                       request.resource.data.get('stats', {}).get('averageRating', null) == null &&
+                       request.resource.data.get('gamification', {}).get('totalXP', 0) == 0 &&
+                       request.resource.data.get('gamification', {}).get('badges', []).size() == 0;
       allow update: if isOwner(userId) &&
-                       // Prevent role escalation and direct gamification manipulation
-                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'gamification', 'id', 'depositsEnabled']) &&
+                       // Prevent role escalation and direct gamification / rating manipulation.
+                       // stats (ratings, review counts) are written by Cloud Functions only.
+                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'gamification', 'id', 'depositsEnabled', 'stats', 'isVerified']) &&
                        // Enforce field length limits on mutable text fields
                        (!('bio' in request.resource.data) || request.resource.data.bio.size() <= 500) &&
                        (!('displayName' in request.resource.data) || request.resource.data.displayName.size() <= 100) &&
@@ -83,9 +94,29 @@ service cloud.firestore {
 
     match /clientProfiles/{clientId} {
       allow read: if isOwner(clientId);
-      allow create: if isOwner(clientId);
-      allow update: if isOwner(clientId);
+      allow create: if isOwner(clientId) &&
+                       request.resource.data.get('id', clientId) == clientId &&
+                       request.resource.data.get('role', 'client') == 'client';
+      allow update: if isOwner(clientId) &&
+                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'id']);
       allow delete: if false;
+    }
+
+    // ─── Private per-user data ───────────────────────────────────────────────
+    // Push tokens: only the owner reads and writes them. They used to live on
+    // the profile doc, where anyone signed in could read an artist's tokens
+    // and send pushes to their phone.
+    match /pushTokens/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId) &&
+                      request.resource.data.keys().hasOnly(['tokens', 'updatedAt']) &&
+                      request.resource.data.tokens is list &&
+                      request.resource.data.tokens.size() <= 10;
+    }
+
+    // OAuth tokens (Google Calendar) and other secrets: Cloud Functions only.
+    match /userSecrets/{userId} {
+      allow read, write: if false;
     }
 
     // ─── Portfolio Posts ─────────────────────────────────────────────────────
@@ -93,10 +124,21 @@ service cloud.firestore {
     match /portfolioPosts/{postId} {
       allow read: if resource.data.isPublic == true || isOwner(resource.data.artistId);
       allow create: if isArtist() && request.resource.data.artistId == request.auth.uid;
-      // Artist can update any field; signed-in users may only touch likeCount
-      allow update: if isOwner(resource.data.artistId) ||
+      // Artist can update any field (but not hand the post to someone else).
+      // Other signed-in users may only move likeCount by one, and only in the
+      // same write that adds or removes their own like doc.
+      allow update: if (isOwner(resource.data.artistId) &&
+                        request.resource.data.artistId == resource.data.artistId) ||
                        (isSignedIn() &&
-                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount']));
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount']) &&
+                        request.resource.data.likeCount is int &&
+                        request.resource.data.likeCount >= 0 &&
+                        ((request.resource.data.likeCount == resource.data.get('likeCount', 0) + 1 &&
+                          !exists(/databases/$(database)/documents/portfolioLikes/$(postId + '__' + request.auth.uid)) &&
+                          existsAfter(/databases/$(database)/documents/portfolioLikes/$(postId + '__' + request.auth.uid))) ||
+                         (request.resource.data.likeCount == resource.data.get('likeCount', 0) - 1 &&
+                          exists(/databases/$(database)/documents/portfolioLikes/$(postId + '__' + request.auth.uid)) &&
+                          !existsAfter(/databases/$(database)/documents/portfolioLikes/$(postId + '__' + request.auth.uid)))));
       allow delete: if isOwner(resource.data.artistId);
     }
 
@@ -105,7 +147,9 @@ service cloud.firestore {
 
     match /portfolioLikes/{likeId} {
       allow read: if isSignedIn();
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() &&
+                       request.resource.data.userId == request.auth.uid &&
+                       likeId == request.resource.data.postId + '__' + request.auth.uid;
       allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
       allow update: if false;
     }
@@ -119,12 +163,19 @@ service cloud.firestore {
     match /slots/{slotId} {
       allow read: if true;
       allow create: if isArtist() && request.resource.data.artistId == request.auth.uid;
-      allow update: if isOwner(resource.data.artistId) ||
+      allow update: if (isOwner(resource.data.artistId) &&
+                        request.resource.data.artistId == resource.data.artistId) ||
                        (isClient() &&
                         request.resource.data.status == 'pending' &&
                         resource.data.status == 'available' &&
-                        // Ensure the client cannot change any field except status
-                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']));
+                        // The client may only change status (+ the request it belongs to)...
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'pendingRequestId']) &&
+                        // ...and only in the same write that creates their booking request
+                        // for this slot, so nobody can lock slots without booking them.
+                        request.resource.data.pendingRequestId is string &&
+                        !exists(/databases/$(database)/documents/appointments/$(request.resource.data.pendingRequestId)) &&
+                        getAfter(/databases/$(database)/documents/appointments/$(request.resource.data.pendingRequestId)).data.slotId == slotId &&
+                        getAfter(/databases/$(database)/documents/appointments/$(request.resource.data.pendingRequestId)).data.clientId == request.auth.uid);
       allow delete: if isOwner(resource.data.artistId);
     }
 
@@ -133,7 +184,8 @@ service cloud.firestore {
     match /trips/{tripId} {
       allow read: if resource.data.isPublic == true || isOwner(resource.data.artistId);
       allow create: if isArtist() && request.resource.data.artistId == request.auth.uid;
-      allow update: if isOwner(resource.data.artistId);
+      allow update: if isOwner(resource.data.artistId) &&
+                       request.resource.data.artistId == resource.data.artistId;
       allow delete: if isOwner(resource.data.artistId);
     }
 
@@ -143,16 +195,65 @@ service cloud.firestore {
     // Clients may cancel their own request.
 
     match /appointments/{requestId} {
+      function isOpenStatus(status) {
+        return status in ['requested', 'confirmed', 'deposit_paid'];
+      }
+      function optString(data, key, max) {
+        return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= max);
+      }
+
       allow read: if isOwner(resource.data.artistId) || isOwner(resource.data.clientId);
+
+      // A client creates a plain request. Everything about money and progress
+      // (status, deposit, Stripe ids, refund state, cancellation window) starts
+      // empty and is only ever set by the artist or by Cloud Functions, so a
+      // client can't fake a paid deposit and then cancel it into a refund.
       allow create: if isClient() &&
+                       request.resource.data.keys().hasOnly([
+                         'slotId', 'artistId', 'clientId', 'clientName', 'clientAvatarUrl',
+                         'status', 'tattooDescription', 'tattooStyle', 'referenceImageUrls',
+                         'bodyPlacement', 'estimatedSizeCm', 'budget', 'currency',
+                         'preferredChannel', 'clientNotes', 'artistNotes', 'depositPaid',
+                         'depositAmount', 'confirmedAt', 'completedAt', 'createdAt', 'updatedAt']) &&
                        request.resource.data.clientId == request.auth.uid &&
+                       request.resource.data.artistId is string &&
+                       request.resource.data.status == 'requested' &&
+                       request.resource.data.get('depositPaid', false) == false &&
+                       request.resource.data.get('depositAmount', null) == null &&
+                       request.resource.data.get('confirmedAt', null) == null &&
+                       request.resource.data.get('completedAt', null) == null &&
+                       request.resource.data.get('artistNotes', '') == '' &&
                        request.resource.data.tattooDescription is string &&
-                       request.resource.data.tattooDescription.size() <= 2000;
+                       request.resource.data.tattooDescription.size() <= 2000 &&
+                       optString(request.resource.data, 'clientNotes', 2000) &&
+                       optString(request.resource.data, 'clientName', 100) &&
+                       optString(request.resource.data, 'bodyPlacement', 100) &&
+                       (!('referenceImageUrls' in request.resource.data) ||
+                        (request.resource.data.referenceImageUrls is list &&
+                         request.resource.data.referenceImageUrls.size() <= 10)) &&
+                       // A slot booking must point at a slot of the same artist
+                       (request.resource.data.get('slotId', '') == '' ||
+                        getAfter(/databases/$(database)/documents/slots/$(request.resource.data.slotId)).data.artistId == request.resource.data.artistId);
+
+      // Artist: confirm / complete / no-show / cancel, notes, and the deposit
+      // they ask for (only before it's paid). Never the parties or payment state,
+      // and a cancelled booking stays cancelled.
       allow update: if (isOwner(resource.data.artistId) &&
-                        // Artist may only change status, timestamps, and notes — not clientId, artistId, etc.
-                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'confirmedAt', 'completedAt', 'artistNotes', 'depositPaid', 'depositAmount'])) ||
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'confirmedAt', 'completedAt', 'artistNotes', 'depositAmount']) &&
+                        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status']) ||
+                         (request.resource.data.status in ['confirmed', 'completed', 'cancelled_by_artist', 'no_show'] &&
+                          !(resource.data.status in ['cancelled_by_client', 'cancelled_by_artist']))) &&
+                        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['depositAmount']) ||
+                         (resource.data.get('depositPaid', false) != true &&
+                          (request.resource.data.depositAmount == null ||
+                           (request.resource.data.depositAmount is number &&
+                            request.resource.data.depositAmount >= 0 &&
+                            request.resource.data.depositAmount <= 100000)))) &&
+                        optString(request.resource.data, 'artistNotes', 2000)) ||
+                       // Client: may only cancel a booking that is still open
                        (isOwner(resource.data.clientId) &&
-                        request.resource.data.status in ['cancelled_by_client'] &&
+                        isOpenStatus(resource.data.status) &&
+                        request.resource.data.status == 'cancelled_by_client' &&
                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']));
       allow delete: if false;
     }
@@ -161,13 +262,17 @@ service cloud.firestore {
     // PRIVATE — only the owning artist can read/write these records.
 
     match /clientRecords/{recordId} {
-      allow read, write: if isOwner(resource.data.artistId);
+      allow read, delete: if isOwner(resource.data.artistId);
+      // (Before, create always failed: resource is null on create.)
+      allow create: if isArtist() && request.resource.data.artistId == request.auth.uid;
+      allow update: if isOwner(resource.data.artistId) &&
+                       request.resource.data.artistId == resource.data.artistId;
 
       match /media/{mediaId} {
         allow read: if isOwner(get(/databases/$(database)/documents/clientRecords/$(recordId)).data.artistId) ||
                        isOwner(get(/databases/$(database)/documents/clientRecords/$(recordId)).data.clientId);
-        allow write: if isOwner(get(/databases/$(database)/documents/clientRecords/$(recordId)).data.artistId) ||
-                        isOwner(get(/databases/$(database)/documents/clientRecords/$(recordId)).data.clientId);
+        // The CRM is the artist's private file: only they add to it.
+        allow write: if isOwner(get(/databases/$(database)/documents/clientRecords/$(recordId)).data.artistId);
       }
 
       match /sessions/{sessionId} {
@@ -186,7 +291,10 @@ service cloud.firestore {
                        (request.resource.data.artistId == request.auth.uid ||
                         request.resource.data.clientId == request.auth.uid);
 
-      allow update: if isOwner(resource.data.artistId) || isOwner(resource.data.clientId);
+      // Participants can update the conversation (last message, unread
+      // counts...) but can never swap who is in it.
+      allow update: if (isOwner(resource.data.artistId) || isOwner(resource.data.clientId)) &&
+                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['artistId', 'clientId']);
       allow delete: if false;
 
       match /messages/{messageId} {
@@ -196,7 +304,10 @@ service cloud.firestore {
                           // Sender must be a participant in this conversation
                           (isOwner(get(/databases/$(database)/documents/conversations/$(conversationId)).data.artistId) ||
                            isOwner(get(/databases/$(database)/documents/conversations/$(conversationId)).data.clientId)) &&
-                          (!('content' in request.resource.data) || request.resource.data.content.size() <= 5000) &&
+                          (!('content' in request.resource.data) ||
+                           (request.resource.data.content is string && request.resource.data.content.size() <= 5000)) &&
+                          (!('mediaUrls' in request.resource.data) ||
+                           (request.resource.data.mediaUrls is list && request.resource.data.mediaUrls.size() <= 10)) &&
                           // Sketches come from the artist, approvals from the client
                           (!('kind' in request.resource.data) || request.resource.data.kind == 'text' ||
                            (request.resource.data.kind == 'sketch' &&
@@ -276,10 +387,20 @@ service cloud.firestore {
       // Public reviews visible to anyone; private ones only to the reviewer.
       allow get: if resource.data.isPublic == true ||
                     (isSignedIn() && isOwner(resource.data.clientId));
-      allow list: if isSignedIn();
+      // Lists must ask for public reviews or the caller's own (before, any
+      // signed-in user could list private reviews too).
+      allow list: if isSignedIn() &&
+                     (resource.data.isPublic == true || resource.data.clientId == request.auth.uid);
 
+      // Only the client of a COMPLETED appointment with this artist can review
+      // it, once. Ratings on the artist profile are updated by a Cloud Function.
       allow create: if isSignedIn() &&
                        isOwner(request.resource.data.clientId) &&
+                       reviewId == request.auth.uid + '_' + request.resource.data.appointmentId &&
+                       get(/databases/$(database)/documents/appointments/$(request.resource.data.appointmentId)).data.clientId == request.auth.uid &&
+                       get(/databases/$(database)/documents/appointments/$(request.resource.data.appointmentId)).data.artistId == request.resource.data.artistId &&
+                       get(/databases/$(database)/documents/appointments/$(request.resource.data.appointmentId)).data.status == 'completed' &&
+                       request.resource.data.keys().hasOnly(['artistId', 'clientId', 'clientName', 'clientAvatarUrl', 'appointmentId', 'rating', 'comment', 'tattooStyle', 'bodyPlacement', 'isPublic', 'createdAt']) &&
                        // Rating must be a valid integer 1–5
                        request.resource.data.rating is int &&
                        request.resource.data.rating >= 1 &&
@@ -314,6 +435,7 @@ service cloud.firestore {
                        request.resource.data.deposit is number &&
                        request.resource.data.deposit > 0 &&
                        request.resource.data.deposit <= request.resource.data.price &&
+                       request.resource.data.price <= 100000 &&
                        request.resource.data.sizeCm is number &&
                        request.resource.data.weekId is string &&
                        request.resource.data.cityKey is string;

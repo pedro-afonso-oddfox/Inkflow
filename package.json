@@ -10,6 +10,7 @@
     "test": "jest --watchAll=false",
     "test:watch": "jest --watchAll",
     "test:coverage": "jest --coverage --watchAll=false",
+    "test:rules": "firebase emulators:exec --only firestore,storage --project demo-inkflow-rules \"node --test rules-tests/security.test.mjs\"",
     "commit": "node scripts/commit.js",
     "seed": "ts-node --project tsconfig.json -e \"require('dotenv').config({path:'.env.local'})\" scripts/seed.ts",
     "e2e:build": "EXPO_PUBLIC_USE_EMULATOR=true npx detox build --configuration android.emu.debug",
@@ -71,6 +72,7 @@
     "zustand": "^5.0.2"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^3.0.4",
     "@testing-library/jest-native": "^5.4.3",
     "@testing-library/react-native": "^13.3.3",
     "@types/jest": "29.5.14",

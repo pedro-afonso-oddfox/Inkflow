@@ -18,6 +18,7 @@ import * as Sharing from "expo-sharing";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useSharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { fonts } from "@theme";
+import { isTrustedImageUrl } from "@utils/safeUrl";
 
 const BONE = "#EDE6DA";
 const INK = "#121110";
@@ -27,7 +28,10 @@ const INK_LEVELS = [0.55, 0.75, 0.92] as const;
 export default function TryOnScreen() {
   const { t } = useTranslation();
   const { top, bottom } = useSafeAreaInsets();
-  const { imageUrl, title } = useLocalSearchParams<{ imageUrl: string; title?: string }>();
+  const params = useLocalSearchParams<{ imageUrl: string; title?: string }>();
+  // This screen can be opened by a deep link: only show designs from our storage.
+  const imageUrl = isTrustedImageUrl(params.imageUrl) ? params.imageUrl : undefined;
+  const title = typeof params.title === "string" ? params.title.slice(0, 80) : undefined;
   const [permission, requestPermission] = useCameraPermissions();
   const [facing, setFacing] = useState<CameraType>("back");
   const [photoUri, setPhotoUri] = useState<string | null>(null);
