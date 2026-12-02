@@ -173,7 +173,7 @@ export function HealingDiary({ appointmentId, role, initialJournal = null }: Pro
             return (
               <View key={d} style={{ width: 104, gap: 6 }}>
                 {entry ? (
-                  <Image source={{ uri: entry.photoUrl }} style={{ width: 104, height: 128, borderRadius: radii.md, backgroundColor: colors.bgCard }} />
+                  <Image accessible accessibilityRole="image" accessibilityLabel={t("a11y.healingPhoto", { day: d })} source={{ uri: entry.photoUrl }} style={{ width: 104, height: 128, borderRadius: radii.md, backgroundColor: colors.bgCard }} />
                 ) : (
                   <View style={{ width: 104, height: 128, borderRadius: radii.md, backgroundColor: colors.bgCard }} />
                 )}

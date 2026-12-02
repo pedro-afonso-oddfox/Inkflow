@@ -187,7 +187,7 @@ export default function AppointmentDetailScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["top"]}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-        <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 20 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.back()} style={{ marginBottom: 20 }}>
           <Text style={{ color: "#F07A66", fontSize: 16 }}>{t("clientAppointments.back")}</Text>
         </TouchableOpacity>
 
@@ -243,8 +243,11 @@ export default function AppointmentDetailScreen() {
               showsHorizontalScrollIndicator={false}
               keyExtractor={(uri) => uri}
               contentContainerStyle={{ gap: 8 }}
-              renderItem={({ item: uri }) => (
+              renderItem={({ item: uri, index }) => (
                 <Image
+                  accessible
+                  accessibilityRole="image"
+                  accessibilityLabel={t("a11y.referenceImage", { n: index + 1 })}
                   source={{ uri }}
                   style={{ width: 100, height: 100, borderRadius: 10, backgroundColor: "#26231F" }}
                   resizeMode="cover"
@@ -350,7 +353,7 @@ export default function AppointmentDetailScreen() {
             {/* Star picker */}
             <View style={{ flexDirection: "row", justifyContent: "center", gap: 12, marginBottom: 8 }}>
               {([1, 2, 3, 4, 5] as const).map((star) => (
-                <TouchableOpacity key={star} onPress={() => setRating(star)}>
+                <TouchableOpacity accessibilityRole="radio" accessibilityLabel={t("a11y.star", { count: star })} accessibilityState={{ selected: star === rating }} key={star} onPress={() => setRating(star)}>
                   <Text style={{ fontSize: 36, opacity: star <= rating ? 1 : 0.25 }}>⭐</Text>
                 </TouchableOpacity>
               ))}
@@ -361,7 +364,7 @@ export default function AppointmentDetailScreen() {
 
             {/* Comment */}
             <View style={{ backgroundColor: "#1C1A18", borderRadius: 12, borderWidth: 1, borderColor: "#34302B", padding: 12, marginBottom: 16 }}>
-              <TextInput
+              <TextInput accessibilityLabel={t("clientAppointments.reviewPlaceholder")}
                 value={comment}
                 onChangeText={setComment}
                 placeholder={t("clientAppointments.reviewPlaceholder")}

@@ -115,7 +115,9 @@ export function PortfolioPostModal({ post, artistId, visible, onClose }: Props) 
     >
       <View style={styles.backdrop}>
         {/* Close button */}
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
+          accessibilityLabel={t("common.close")}
+          hitSlop={12}
           testID="portfolio-modal-close"
           onPress={handleClose}
           style={styles.closeBtn}
@@ -140,6 +142,9 @@ export function PortfolioPostModal({ post, artistId, visible, onClose }: Props) 
             // Image post — or video post before a native rebuild (falls back to thumbnail)
             <View style={{ flex: 1 }}>
               <Image
+                accessible
+                accessibilityRole="image"
+                accessibilityLabel={post.caption || t("a11y.portfolioImage")}
                 testID="portfolio-post-image"
                 source={{ uri: post.mediaUrl }}
                 style={styles.media}
@@ -163,7 +168,7 @@ export function PortfolioPostModal({ post, artistId, visible, onClose }: Props) 
           >
             {/* Like button + count */}
             <View style={styles.likeRow}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 testID="portfolio-like-button"
                 onPress={() => toggleLike()}
                 disabled={isPending || !user}

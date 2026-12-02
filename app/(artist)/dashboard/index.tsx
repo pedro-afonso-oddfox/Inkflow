@@ -92,7 +92,7 @@ export default function ArtistDashboard() {
         {/* Header */}
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16, paddingBottom: 8 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12, flex: 1 }}>
-            <TouchableOpacity onPress={() => router.push("/(artist)/settings")}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.openSettings")} onPress={() => router.push("/(artist)/settings")}>
               <Avatar uri={artist?.avatarUrl} name={artist?.displayName ?? "A"} size="md" />
             </TouchableOpacity>
             <View style={{ flex: 1 }}>
@@ -182,9 +182,9 @@ export default function ArtistDashboard() {
         {/* Further ahead */}
         {later.length > 0 && (
           <View style={{ marginHorizontal: 16, marginTop: 22 }}>
-            <Text style={{ fontFamily: fonts.display, fontSize: 22, color: "#EDE6DA", textTransform: "uppercase", marginBottom: 6 }}>{t("agenda.later")}</Text>
+            <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 22, color: "#EDE6DA", textTransform: "uppercase", marginBottom: 6 }}>{t("agenda.later")}</Text>
             {later.map((sess) => (
-              <TouchableOpacity key={sess.id} onPress={() => router.push(`/(artist)/appointments/${sess.id}` as any)} style={{ flexDirection: "row", gap: 12, alignItems: "center", paddingVertical: 10, borderBottomWidth: 1, borderColor: "#26231F" }}>
+              <TouchableOpacity accessibilityRole="button" key={sess.id} onPress={() => router.push(`/(artist)/appointments/${sess.id}` as any)} style={{ flexDirection: "row", gap: 12, alignItems: "center", paddingVertical: 10, borderBottomWidth: 1, borderColor: "#26231F" }}>
                 <Text style={{ fontFamily: fonts.display, fontSize: 20, color: "#F07A66", width: 70, textTransform: "uppercase" }}>{format(sess.start, "d MMM", { locale: loc }).replace(/\./g, "")}</Text>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: "#EDE6DA", fontSize: 14, fontWeight: "700" }} numberOfLines={1}>{sess.client}</Text>

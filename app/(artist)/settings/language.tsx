@@ -65,7 +65,7 @@ export default function LanguageScreen() {
         paddingHorizontal: spacing.lg, paddingVertical: spacing.md,
         borderBottomWidth: 1, borderBottomColor: colors.bgBorder,
       }}>
-        <TouchableOpacity onPress={() => router.back()} style={{ marginRight: spacing.md }}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.back()} style={{ marginRight: spacing.md }}>
           <Text style={{ color: colors.textSecondary, fontSize: typography.md }}>← {t("common.back")}</Text>
         </TouchableOpacity>
         <Text style={{ color: colors.textPrimary, fontSize: typography.xl, fontWeight: typography.bold }}>

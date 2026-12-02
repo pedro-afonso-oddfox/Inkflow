@@ -79,6 +79,9 @@ export function ImageMessage({ uri, size = 200 }: ImageMessageProps) {
             </TouchableOpacity>
 
             <Image
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel={t("a11y.chatImage")}
               source={{ uri }}
               style={{
                 width: SCREEN.width,

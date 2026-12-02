@@ -119,11 +119,11 @@ export default function LeaderboardScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-        <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 20 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.back()} style={{ marginBottom: 20 }}>
           <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
         </TouchableOpacity>
 
-        <Text
+        <Text accessibilityRole="header"
           style={{
             color: "#EDE6DA",
             fontSize: 26,

@@ -137,7 +137,7 @@ export default function ArtistPricingScreen() {
         >
           {/* Header */}
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
-            <TouchableOpacity onPress={() => router.back()}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => router.back()}>
               <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
             </TouchableOpacity>
             <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "800" }}>{t("artistSettings.pricing.title")}</Text>
@@ -191,7 +191,7 @@ export default function ArtistPricingScreen() {
             <Text style={{ color: "#A39C90", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
               {t("artistSettings.pricing.currency")}
             </Text>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => setShowCurrencyPicker(true)}
               style={{
                 backgroundColor: "#1C1A18",
@@ -255,7 +255,7 @@ export default function ArtistPricingScreen() {
         <View style={{ flex: 1, backgroundColor: "#121110" }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, borderBottomWidth: 1, borderBottomColor: "#1C1A18" }}>
             <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700" }}>{t("artistSettings.pricing.selectCurrency")}</Text>
-            <TouchableOpacity onPress={() => setShowCurrencyPicker(false)}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => setShowCurrencyPicker(false)}>
               <Text style={{ color: "#F07A66", fontSize: 16 }}>{t("common.done")}</Text>
             </TouchableOpacity>
           </View>
@@ -263,7 +263,7 @@ export default function ArtistPricingScreen() {
             data={CURRENCIES}
             keyExtractor={(item) => item.code}
             renderItem={({ item }) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={() => {
                   setCurrency(item.code);
                   setShowCurrencyPicker(false);

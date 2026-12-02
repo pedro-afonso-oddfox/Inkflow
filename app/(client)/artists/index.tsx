@@ -37,7 +37,7 @@ function ConnectedArtistChip({ artistId }: { artistId: string }) {
   const { data: artist } = useArtistProfile(artistId);
   if (!artist) return null;
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       onPress={() => router.push(`/(client)/artists/${artistId}` as any)}
       style={{
         alignItems: "center",
@@ -106,7 +106,7 @@ export default function ClientBrowseArtistsScreen() {
           <View>
             {/* Header */}
             <View style={{ padding: 16, paddingBottom: 12 }}>
-              <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 2 }}>
+              <Text accessibilityRole="header" style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 2 }}>
                 {t("clientArtists.title")}
               </Text>
               <Text style={{ color: "#A39C90", fontSize: 13 }}>
@@ -179,7 +179,7 @@ export default function ClientBrowseArtistsScreen() {
             <View style={{ paddingHorizontal: 16, marginBottom: 12 }}>
               <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: "#1C1A18", borderRadius: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: "#34302B" }}>
                 <Text style={{ marginRight: 8 }}>🔍</Text>
-                <TextInput
+                <TextInput accessibilityLabel={t("clientArtists.searchPlaceholder")}
                   placeholder={t("clientArtists.searchPlaceholder")}
                   placeholderTextColor="#8A8378"
                   value={searchQuery}
@@ -187,7 +187,7 @@ export default function ClientBrowseArtistsScreen() {
                   style={{ flex: 1, color: "#EDE6DA", fontSize: 15, paddingVertical: 12 }}
                 />
                 {searchQuery.length > 0 && (
-                  <TouchableOpacity onPress={() => setSearchQuery("")}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.clearSearch")} hitSlop={12} onPress={() => setSearchQuery("")}>
                     <Text style={{ color: "#8A8378", fontSize: 18, paddingLeft: 8 }}>×</Text>
                   </TouchableOpacity>
                 )}
@@ -204,7 +204,7 @@ export default function ClientBrowseArtistsScreen() {
               {STYLE_OPTIONS.map((opt) => {
                 const isSelected = selectedStyle === opt.value;
                 return (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     key={opt.label}
                     onPress={() => setSelectedStyle(opt.value as TattooStyle | undefined)}
                     style={{

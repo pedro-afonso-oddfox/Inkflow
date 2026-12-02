@@ -197,11 +197,11 @@ export default function AppointmentRequestScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
         <ScrollView testID="booking-scroll" contentContainerStyle={{ padding: 24 }} keyboardShouldPersistTaps="handled">
-          <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 24 }}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => router.back()} style={{ marginBottom: 24 }}>
             <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
           </TouchableOpacity>
 
-          <Text style={{ color: "#EDE6DA", fontSize: 26, fontWeight: "800", marginBottom: 4 }}>
+          <Text accessibilityRole="header" style={{ color: "#EDE6DA", fontSize: 26, fontWeight: "800", marginBottom: 4 }}>
             {t("bookingRequest.title")}
           </Text>
           {artist && (
@@ -321,8 +321,9 @@ export default function AppointmentRequestScreen() {
             {t("bookingRequest.referencesLabel")}
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 20 }}>
-            {referenceUris.map((uri) => (
-              <TouchableOpacity
+            {referenceUris.map((uri, i) => (
+              <TouchableOpacity accessibilityRole="button"
+                accessibilityLabel={t("a11y.removeReference", { n: i + 1 })}
                 key={uri}
                 onPress={() => removeReference(uri)}
                 style={{ position: "relative" }}
@@ -343,7 +344,8 @@ export default function AppointmentRequestScreen() {
               </TouchableOpacity>
             ))}
             {referenceUris.length < 5 && (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
+                accessibilityLabel={t("a11y.addReference")}
                 onPress={handleAddReference}
                 style={{
                   width: 72, height: 72, borderRadius: 10,
@@ -380,7 +382,7 @@ export default function AppointmentRequestScreen() {
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 32 }}>
             {CHANNELS.map((channel) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={channel}
                 onPress={() => setPreferredChannel(channel)}
                 style={{

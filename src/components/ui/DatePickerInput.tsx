@@ -160,12 +160,12 @@ export function DatePickerInput({
                   borderBottomColor: colors.bgBorder,
                 }}
               >
-                <TouchableOpacity onPress={() => setShow(false)}>
+                <TouchableOpacity accessibilityRole="button" onPress={() => setShow(false)}>
                   <Text style={{ color: colors.textSecondary, fontSize: typography.xl }}>
                     {t("common.cancel")}
                   </Text>
                 </TouchableOpacity>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   onPress={handleIOSConfirm}
                   testID={testID ? `${testID}-confirm` : undefined}
                 >

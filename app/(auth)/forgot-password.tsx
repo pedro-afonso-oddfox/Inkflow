@@ -44,11 +44,11 @@ export default function ForgotPasswordScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 24 }} keyboardShouldPersistTaps="handled">
-          <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 32 }}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => router.back()} style={{ marginBottom: 32 }}>
             <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
           </TouchableOpacity>
 
-          <Text style={{ color: "#EDE6DA", fontSize: 28, fontWeight: "800", marginBottom: 8 }}>
+          <Text accessibilityRole="header" style={{ color: "#EDE6DA", fontSize: 28, fontWeight: "800", marginBottom: 8 }}>
             {t("login.forgot.title")}
           </Text>
 

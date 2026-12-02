@@ -1428,5 +1428,28 @@
     "emptyWeek": "Semana sem sessões. Abre vagas para os clientes marcarem.",
     "paid": "sinal pago",
     "today": "Hoje"
+  },
+
+  "a11y": {
+    "back": "Voltar",
+    "openSettings": "Abrir definições",
+    "visibleToPublic": "Visível ao público",
+    "star_one": "{{count}} estrela",
+    "star_other": "{{count}} estrelas",
+    "clearSearch": "Limpar pesquisa",
+    "clearCity": "Limpar filtro de cidade",
+    "removeLocation": "Remover localização",
+    "addReference": "Adicionar imagem de referência",
+    "removeReference": "Remover imagem de referência {{n}}",
+    "referenceImage": "Imagem de referência {{n}}",
+    "portfolioPost": "Publicação do portefólio {{n}}",
+    "portfolioImage": "Imagem do portefólio",
+    "clientPhoto": "Foto do cliente",
+    "chatImage": "Imagem na conversa",
+    "chatImageOpen": "Abre a imagem em ecrã inteiro",
+    "healingPhoto": "Foto da cicatrização, dia {{day}}",
+    "selectedPhoto": "Foto selecionada",
+    "tripBanner": "Imagem da viagem",
+    "flashDesign": "Desenho flash: {{title}}"
   }
 }

@@ -151,7 +151,7 @@ export default function WelcomeScreen() {
             accessible
             accessibilityLabel={`${t(slide.titleKey)}. ${t(slide.subtitleKey)}`}
           >
-            <Text
+            <Text accessibilityRole="header"
               accessible={false}
               style={{
                 color: colors.textPrimary,

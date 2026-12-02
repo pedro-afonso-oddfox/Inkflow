@@ -21,7 +21,7 @@ const ConversationRow = memo(function ConversationRow({ convo }: { convo: Conver
     : "";
 
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       onPress={() => router.push(`/(client)/messages/${convo.id}`)}
       style={{
         flexDirection: "row",
@@ -68,7 +68,7 @@ export default function ClientMessagesScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       <View style={{ padding: 16 }}>
-        <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>{t("navigation.messages")}</Text>
+        <Text accessibilityRole="header" style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>{t("navigation.messages")}</Text>
       </View>
 
       <FlatList

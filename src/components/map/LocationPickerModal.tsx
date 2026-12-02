@@ -254,7 +254,7 @@ export default function LocationPickerModal({
           flexDirection: "row", justifyContent: "space-between", alignItems: "center",
           padding: 16, borderBottomWidth: 1, borderBottomColor: "#1C1A18",
         }}>
-          <TouchableOpacity onPress={onClose}>
+          <TouchableOpacity accessibilityRole="button" onPress={onClose}>
             <Text style={{ color: "#F07A66", fontSize: 16 }}>{t("common.cancel")}</Text>
           </TouchableOpacity>
           <View style={{ alignItems: "center" }}>
@@ -390,7 +390,7 @@ export default function LocationPickerModal({
 
               <View style={{ flexDirection: "row", gap: 8, marginBottom: 10 }}>
                 {selectedShop.phone && (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     onPress={() => handleContact("phone")}
                     style={{ flex: 1, borderRadius: 10, paddingVertical: 11, alignItems: "center", borderWidth: 1.5, borderColor: "#0d9488" }}
                   >
@@ -398,7 +398,7 @@ export default function LocationPickerModal({
                   </TouchableOpacity>
                 )}
                 {selectedShop.website && (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     onPress={() => handleContact("website")}
                     style={{ flex: 1, borderRadius: 10, paddingVertical: 11, alignItems: "center", borderWidth: 1.5, borderColor: "#0d9488" }}
                   >
@@ -412,7 +412,7 @@ export default function LocationPickerModal({
                 )}
               </View>
 
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={handleConfirm}
                 style={{ backgroundColor: "#C8402B", borderRadius: 12, paddingVertical: 14, alignItems: "center" }}
               >

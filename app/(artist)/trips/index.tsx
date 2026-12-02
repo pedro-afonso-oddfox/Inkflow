@@ -184,7 +184,7 @@ export default function TripsScreen() {
       {/* Header */}
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16 }}>
         <View>
-          <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>{t("artistTrips.title")}</Text>
+          <Text accessibilityRole="header" style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>{t("artistTrips.title")}</Text>
           <Text style={{ color: "#A39C90", fontSize: 13 }}>{t("artistTrips.subtitle")}</Text>
         </View>
         <Button variant="primary" size="sm" onPress={() => setShowModal(true)}>
@@ -230,7 +230,7 @@ export default function TripsScreen() {
         <View style={{ flex: 1, backgroundColor: "#121110" }}>
           {/* Modal header */}
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, borderBottomWidth: 1, borderBottomColor: "#1C1A18" }}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => {
                 if (!isSubmitting) {
                   setShowModal(false);
@@ -248,7 +248,7 @@ export default function TripsScreen() {
             <ScrollView testID="trip-scroll-view" contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
 
               {/* Banner image picker */}
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={handlePickBanner}
                 style={{
                   height: 160,
@@ -382,12 +382,12 @@ export default function TripsScreen() {
                       <Text style={{ color: "#EDE6DA", fontSize: 14, fontWeight: "600" }}>{pickedLocation.name}</Text>
                       <Text style={{ color: "#A39C90", fontSize: 12, marginTop: 2 }}>{pickedLocation.address}</Text>
                     </View>
-                    <TouchableOpacity onPress={() => { setPickedLocation(null); setValue("studioName", ""); setValue("studioAddress", ""); }}>
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.removeLocation")} hitSlop={12} onPress={() => { setPickedLocation(null); setValue("studioName", ""); setValue("studioAddress", ""); }}>
                       <Text style={{ color: "#ef4444", fontSize: 13, marginLeft: 12 }}>✕</Text>
                     </TouchableOpacity>
                   </View>
                 ) : (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     onPress={() => setShowLocationPicker(true)}
                     style={{
                       flexDirection: "row", alignItems: "center", justifyContent: "center",
@@ -454,7 +454,9 @@ export default function TripsScreen() {
                   <Text style={{ color: "#EDE6DA", fontSize: 15 }}>{t("artistTrips.publicTrip")}</Text>
                   <Text style={{ color: "#8A8378", fontSize: 12 }}>{t("artistTrips.publicTripSubtitle")}</Text>
                 </View>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="switch"
+                  accessibilityLabel={t("a11y.visibleToPublic")}
+                  accessibilityState={{ checked: isPublic }}
                   onPress={() => setIsPublic((v) => !v)}
                   style={{
                     width: 48, height: 26, borderRadius: 13,

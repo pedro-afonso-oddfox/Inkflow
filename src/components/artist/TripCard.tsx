@@ -100,7 +100,7 @@ export function TripCard({ trip, onPress, availableSlotsCount = 0 }: TripCardPro
 
   if (onPress) {
     return (
-      <TouchableOpacity activeOpacity={0.85} onPress={onPress} style={{ marginBottom: 12 }}>
+      <TouchableOpacity accessibilityRole="button" activeOpacity={0.85} onPress={onPress} style={{ marginBottom: 12 }}>
         {content}
       </TouchableOpacity>
     );

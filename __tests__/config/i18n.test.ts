@@ -112,4 +112,16 @@ describe("i18n — translation completeness", () => {
     const ptKeys = Object.keys(pt.auth);
     expect(ptKeys).toEqual(expect.arrayContaining(enKeys));
   });
+
+  it("Portuguese a11y namespace has all screen-reader labels that English does", () => {
+    const enKeys = Object.keys(en.a11y);
+    const ptKeys = Object.keys(pt.a11y);
+    expect(ptKeys).toEqual(expect.arrayContaining(enKeys));
+  });
+
+  it("pluralises the star rating label in both languages", () => {
+    expect(i18n.t("a11y.star", { count: 1, lng: "en" })).toBe("1 star");
+    expect(i18n.t("a11y.star", { count: 4, lng: "en" })).toBe("4 stars");
+    expect(i18n.t("a11y.star", { count: 4, lng: "pt" })).toBe("4 estrelas");
+  });
 });

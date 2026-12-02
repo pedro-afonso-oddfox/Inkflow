@@ -95,13 +95,13 @@ export default function RegisterClientScreen() {
           keyboardShouldPersistTaps="handled"
         >
           {/* Back */}
-          <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 32 }}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => router.back()} style={{ marginBottom: 32 }}>
             <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
           </TouchableOpacity>
 
           {/* Header */}
           <Text style={{ fontSize: 60, marginBottom: 16 }}>🎨</Text>
-          <Text style={{ color: "#EDE6DA", fontSize: 28, fontWeight: "800", marginBottom: 8 }}>
+          <Text accessibilityRole="header" style={{ color: "#EDE6DA", fontSize: 28, fontWeight: "800", marginBottom: 8 }}>
             {t("signup.client.title")}
           </Text>
           <Text style={{ color: "#A39C90", fontSize: 15, lineHeight: 22, marginBottom: 32 }}>
@@ -220,7 +220,7 @@ export default function RegisterClientScreen() {
           {/* Login link */}
           <View style={{ flexDirection: "row", justifyContent: "center", marginTop: 24, gap: 4 }}>
             <Text style={{ color: "#A39C90", fontSize: 14 }}>{t("auth.alreadyHaveAccount")}</Text>
-            <TouchableOpacity onPress={() => router.push("/(auth)/login")}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(auth)/login")}>
               <Text style={{ color: "#F07A66", fontSize: 14, fontWeight: "700" }}>{t("auth.login")}</Text>
             </TouchableOpacity>
           </View>

@@ -144,7 +144,7 @@ function PaymentForm({ appointmentId }: { appointmentId: string }) {
           padding: spacing.md, marginBottom: spacing.lg,
         }}>
           <Text style={{ color: colors.error, fontSize: typography.sm }}>{error}</Text>
-          <TouchableOpacity onPress={initSheet} style={{ marginTop: spacing.sm }}>
+          <TouchableOpacity accessibilityRole="button" onPress={initSheet} style={{ marginTop: spacing.sm }}>
             <Text style={{ color: colors.accent, fontSize: typography.sm, fontWeight: typography.semibold }}>
               {t("common.retry")}
             </Text>
@@ -219,7 +219,7 @@ export default function PaymentScreen() {
           paddingHorizontal: spacing.lg, paddingVertical: spacing.md,
           borderBottomWidth: 1, borderBottomColor: colors.bgBorder,
         }}>
-          <TouchableOpacity onPress={() => router.back()} style={{ marginRight: spacing.md }}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => router.back()} style={{ marginRight: spacing.md }}>
             <Text style={{ color: colors.textSecondary, fontSize: typography.md }}>{t("clientPayment.back")}</Text>
           </TouchableOpacity>
           <Text style={{ color: colors.textPrimary, fontSize: typography.xl, fontWeight: typography.bold }}>

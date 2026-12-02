@@ -43,7 +43,7 @@ function ArtistCardComponent({ artist, fullWidth = false }: ArtistCardProps) {
   };
 
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       activeOpacity={0.85}
       onPress={handlePress}
       style={{
