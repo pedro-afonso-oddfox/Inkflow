@@ -48,7 +48,7 @@ export default function ClientAppointmentsScreen() {
   function renderAppointment({ item: appt }: { item: AppointmentRequest }) {
     const statusInfo = STATUS_INFO[appt.status] ?? { labelKey: appt.status, variant: "neutral" as const };
     return (
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         onPress={() => router.push(`/(client)/appointments/${appt.id}` as any)}
         style={{ backgroundColor: "#1C1A18", borderRadius: 14, padding: 16, borderWidth: 1, borderColor: "#34302B", marginBottom: 10 }}
       >
@@ -69,7 +69,7 @@ export default function ClientAppointmentsScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["top"]}>
       <View style={{ padding: 16 }}>
-        <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 4 }}>{t("clientAppointments.title")}</Text>
+        <Text accessibilityRole="header" style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 4 }}>{t("clientAppointments.title")}</Text>
         <Text style={{ color: "#A39C90", fontSize: 13 }}>{t("clientAppointments.subtitle")}</Text>
       </View>
 

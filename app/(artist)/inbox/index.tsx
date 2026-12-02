@@ -29,7 +29,7 @@ const ConversationRow = memo(function ConversationRow({ convo }: { convo: Conver
     : "";
 
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       testID="conversation-row"
       onPress={() => router.push(`/(artist)/inbox/${convo.id}`)}
       style={{
@@ -95,7 +95,7 @@ export default function ArtistInboxScreen() {
       {/* Header */}
       <View style={{ padding: 16 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-          <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>
+          <Text accessibilityRole="header" style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>
             {t("artistInbox.title")} {totalUnread > 0 && (
               <Text style={{ color: "#F07A66" }}> · {totalUnread}</Text>
             )}
@@ -105,7 +105,7 @@ export default function ArtistInboxScreen() {
         {/* Search */}
         <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: "#1C1A18", borderRadius: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: "#34302B", marginBottom: 12 }}>
           <Text style={{ marginRight: 8 }}>🔍</Text>
-          <TextInput
+          <TextInput accessibilityLabel={t("artistInbox.searchPlaceholder")}
             placeholder={t("artistInbox.searchPlaceholder")}
             placeholderTextColor="#8A8378"
             value={search}

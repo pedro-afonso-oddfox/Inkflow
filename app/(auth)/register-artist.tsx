@@ -147,7 +147,7 @@ export default function RegisterArtistScreen() {
           keyboardShouldPersistTaps="handled"
         >
           {/* Header */}
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={() => (step === 1 ? router.back() : setStep(1))}
             style={{ marginBottom: 32 }}
           >
@@ -246,7 +246,7 @@ export default function RegisterArtistScreen() {
 
           {step === 1 ? (
             <>
-              <Text
+              <Text accessibilityRole="header"
                 style={{
                   color: "#EDE6DA",
                   fontSize: 28,
@@ -343,7 +343,7 @@ export default function RegisterArtistScreen() {
             </>
           ) : (
             <>
-              <Text
+              <Text accessibilityRole="header"
                 style={{
                   color: "#EDE6DA",
                   fontSize: 28,
@@ -415,7 +415,7 @@ export default function RegisterArtistScreen() {
                 {ALL_STYLES.map((style) => {
                   const isSelected = selectedStyles.includes(style);
                   return (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       key={style}
                       onPress={() => toggleStyle(style)}
                       style={{
@@ -457,7 +457,7 @@ export default function RegisterArtistScreen() {
                 />
               </View>
 
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 testID="reg-submit"
                 onPress={() => handleSubmit(onSubmit)()}
                 style={{
@@ -500,7 +500,7 @@ export default function RegisterArtistScreen() {
             <Text style={{ color: "#A39C90", fontSize: 14 }}>
               {t("auth.alreadyHaveAccount")}{" "}
             </Text>
-            <TouchableOpacity onPress={() => router.replace("/(auth)/login")}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => router.replace("/(auth)/login")}>
               <Text
                 style={{ color: "#F07A66", fontSize: 14, fontWeight: "600" }}
               >

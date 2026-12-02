@@ -51,7 +51,7 @@ function SettingRow({
   rightElement?: React.ReactNode;
 }) {
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       onPress={onPress}
       disabled={!onPress}
       style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#26231F" }}
@@ -175,13 +175,13 @@ export default function ArtistSettingsScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       <ScrollView testID="settings-scroll-view" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-        <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 24 }}>
+        <Text accessibilityRole="header" style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 24 }}>
           {t("artistSettings.index.title")}
         </Text>
 
         {/* Profile header — tap avatar to change it */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 24 }}>
-          <TouchableOpacity onPress={handleAvatarUpload} disabled={avatarUploading}>
+          <TouchableOpacity accessibilityRole="button" onPress={handleAvatarUpload} disabled={avatarUploading}>
             <View>
               <Avatar uri={artist.avatarUrl} name={artist.displayName} size="lg" />
               {avatarUploading && (
@@ -330,7 +330,7 @@ export default function ArtistSettingsScreen() {
         </Card>
 
         {/* Sign out */}
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           testID="sign-out-button"
           onPress={handleSignOut}
           style={{ backgroundColor: "#450a0a", borderRadius: 14, padding: 16, alignItems: "center", marginBottom: 12 }}
@@ -341,7 +341,7 @@ export default function ArtistSettingsScreen() {
         </TouchableOpacity>
 
         {/* Delete account */}
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           onPress={handleDeleteAccount}
           style={{ padding: 16, alignItems: "center" }}
         >

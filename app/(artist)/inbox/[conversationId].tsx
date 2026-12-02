@@ -251,7 +251,7 @@ export default function ConversationScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
       {/* Header */}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderBottomWidth: 1, borderBottomColor: "#1C1A18" }}>
-        <TouchableOpacity onPress={() => router.back()}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.back")} hitSlop={12} onPress={() => router.back()}>
           <Text style={{ color: "#F07A66", fontSize: 22 }}>←</Text>
         </TouchableOpacity>
         <Text style={{ color: "#EDE6DA", fontSize: 16, fontWeight: "700", flex: 1 }}>
@@ -308,7 +308,7 @@ export default function ConversationScreen() {
         {/* Message input */}
         <View style={{ flexDirection: "row", alignItems: "flex-end", padding: 12, gap: 10, borderTopWidth: 1, borderTopColor: "#1C1A18" }}>
           {/* Image picker button */}
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             testID="artist-image-picker-button"
             onPress={handlePickImage}
             disabled={isUploading}
@@ -343,7 +343,7 @@ export default function ConversationScreen() {
           </TouchableOpacity>
 
           <View style={{ flex: 1, backgroundColor: "#1C1A18", borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderColor: "#34302B", minHeight: 44 }}>
-            <TextInput
+            <TextInput accessibilityLabel={t("artistInbox.inputPlaceholder")}
               testID="artist-message-input"
               placeholder={t("artistInbox.inputPlaceholder")}
               placeholderTextColor="#8A8378"

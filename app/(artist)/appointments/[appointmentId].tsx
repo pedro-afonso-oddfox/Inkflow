@@ -153,7 +153,7 @@ export default function AppointmentDetailScreen() {
   if (isLoading || !req) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
-        <TouchableOpacity onPress={() => router.back()} style={{ padding: 16 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.back()} style={{ padding: 16 }}>
           <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
         </TouchableOpacity>
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
@@ -173,7 +173,7 @@ export default function AppointmentDetailScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       {/* Header */}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16 }}>
-        <TouchableOpacity onPress={() => router.back()}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.back()}>
           <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
         </TouchableOpacity>
         <Badge label={t(meta.labelKey)} variant={meta.variant} size="sm" />

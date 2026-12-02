@@ -133,7 +133,7 @@ function FilterChip({
   label, active, onPress, accentColor = "#E8553F",
 }: { label: string; active: boolean; onPress: () => void; accentColor?: string }) {
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       onPress={onPress}
       style={{
         paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20,
@@ -461,7 +461,7 @@ export default function MapScreen({ onBack }: { onBack?: () => void } = {}) {
           }}>
             <ScrollView showsVerticalScrollIndicator={false}>
               {availableCities.map((city) => (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={city}
                   onPress={() => toggleCity(city)}
                   style={{
@@ -528,7 +528,7 @@ export default function MapScreen({ onBack }: { onBack?: () => void } = {}) {
 
       {/* ── My location button ── */}
       {locationGranted && (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           accessibilityLabel={t("publicMap.myLocation")}
           onPress={async () => {
             const loc = await Location.getCurrentPositionAsync({});
@@ -580,7 +580,7 @@ export default function MapScreen({ onBack }: { onBack?: () => void } = {}) {
                 <View style={{ flexDirection: "row", gap: 8, marginTop: 16 }}>
                   {/* Message — authenticated clients only */}
                   {client && (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       onPress={handleMessage}
                       disabled={messagingArtistId === selected.artist.id}
                       style={{
@@ -597,7 +597,7 @@ export default function MapScreen({ onBack }: { onBack?: () => void } = {}) {
 
                   {/* Book — shown when artist is accepting requests */}
                   {selected.artist.isAcceptingRequests && (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       onPress={handleBook}
                       style={{ flex: 1, backgroundColor: "#C8402B", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
                     >
@@ -607,7 +607,7 @@ export default function MapScreen({ onBack }: { onBack?: () => void } = {}) {
 
                   {/* View Profile — always available */}
                   {!selected.artist.isAcceptingRequests && (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       onPress={handleViewProfile}
                       style={{ flex: 1, backgroundColor: "#C8402B", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
                     >
@@ -618,7 +618,7 @@ export default function MapScreen({ onBack }: { onBack?: () => void } = {}) {
 
                 {/* View Profile link when Book Now is the primary CTA */}
                 {selected.artist.isAcceptingRequests && (
-                  <TouchableOpacity onPress={handleViewProfile} style={{ alignItems: "center", marginTop: 10 }}>
+                  <TouchableOpacity accessibilityRole="button" onPress={handleViewProfile} style={{ alignItems: "center", marginTop: 10 }}>
                     <Text style={{ color: "#8A8378", fontSize: 13 }}>{t("publicMap.viewFullProfile")} →</Text>
                   </TouchableOpacity>
                 )}
@@ -639,7 +639,7 @@ export default function MapScreen({ onBack }: { onBack?: () => void } = {}) {
                   {format(selected.trip.startDate, "d MMM", { locale: dateLocale() })} – {format(selected.trip.endDate, "d MMM yyyy", { locale: dateLocale() })}
                   {selected.trip.slotIds.length > 0 ? `  ·  ${t("publicMap.slotsAvailable", { count: selected.trip.slotIds.length })}` : ""}
                 </Text>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   onPress={handleViewProfile}
                   style={{ backgroundColor: "#C8402B", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
                 >
@@ -670,7 +670,7 @@ export default function MapScreen({ onBack }: { onBack?: () => void } = {}) {
                 </View>
                 <View style={{ flexDirection: "row", gap: 10 }}>
                   {selected.place.phone && (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       onPress={() => requireAuth(() => Linking.openURL(`tel:${selected.place.phone!.replace(/\s/g, "")}`))}
                       style={{ flex: 1, borderRadius: 12, paddingVertical: 13, alignItems: "center", borderWidth: 1.5, borderColor: "#0d9488" }}
                     >
@@ -678,7 +678,7 @@ export default function MapScreen({ onBack }: { onBack?: () => void } = {}) {
                     </TouchableOpacity>
                   )}
                   {selected.place.website && (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       onPress={() => requireAuth(() => Linking.openURL(selected.place.website!))}
                       style={{ flex: 1, backgroundColor: "#0d9488", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
                     >

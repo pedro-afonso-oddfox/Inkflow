@@ -74,7 +74,7 @@ export default function AppointmentsScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       {/* Header */}
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, paddingBottom: 8 }}>
-        <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>
+        <Text accessibilityRole="header" style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>
           {t("artistAppointments.title")}
         </Text>
         <Button variant="secondary" size="sm" onPress={() => router.push("/(artist)/slots/index" as any)}>
@@ -90,7 +90,7 @@ export default function AppointmentsScreen() {
         contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingVertical: 12, alignItems: "center" }}
       >
         {FILTERS.map((f) => (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             key={f.key}
             onPress={() => setFilter(f.key)}
             style={{
@@ -132,7 +132,7 @@ export default function AppointmentsScreen() {
           filtered.map((req) => {
             const meta = STATUS_META[req.status];
             return (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={req.id}
                 testID="appointment-row"
                 onPress={() =>

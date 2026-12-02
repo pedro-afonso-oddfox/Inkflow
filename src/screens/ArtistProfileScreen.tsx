@@ -172,7 +172,7 @@ export default function ArtistProfileScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["top"]}>
       <ScrollView>
         {/* Back button */}
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           onPress={() => router.back()}
           accessibilityLabel={t("common.back")}
           style={{
@@ -267,7 +267,7 @@ export default function ArtistProfileScreen() {
           {/* CTA */}
           <View style={{ flexDirection: "row", gap: 10 }}>
             {client && (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 disabled={messaging}
                 onPress={async () => {
                   if (!artist) return;
@@ -358,7 +358,7 @@ export default function ArtistProfileScreen() {
           contentContainerStyle={{ flexDirection: "row", alignItems: "center" }}
         >
           {TABS.map((tab) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={tab.key}
               testID={`tab-${tab.key}`}
               onPress={() => setActiveTab(tab.key)}
@@ -396,7 +396,8 @@ export default function ArtistProfileScreen() {
               <View style={{ backgroundColor: PAPER, padding: 16 }}>
                <View style={{ flexDirection: "row", flexWrap: "wrap", borderWidth: 2, borderColor: INK }}>
                 {portfolio?.map((post, i) => (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="imagebutton"
+                    accessibilityLabel={post.caption || t("a11y.portfolioPost", { n: i + 1 })}
                     key={post.id}
                     activeOpacity={0.8}
                     onPress={() => openPost(post)}
@@ -418,7 +419,7 @@ export default function ArtistProfileScreen() {
           {activeTab === "proofs" && (
             <View style={{ padding: 16, gap: 14 }}>
               <View>
-                <Text style={{ fontFamily: fonts.display, fontSize: 28, color: PAPER, textTransform: "uppercase" }}>{t("artistSheet.proofsTitle")}</Text>
+                <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 28, color: PAPER, textTransform: "uppercase" }}>{t("artistSheet.proofsTitle")}</Text>
                 <Text style={{ color: "#A39C90", fontSize: 13, lineHeight: 19 }}>{t("artistSheet.proofsSub")}</Text>
               </View>
               {!proofs?.length ? (
@@ -430,7 +431,7 @@ export default function ArtistProfileScreen() {
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
                   {proofs.map((p) => (
                     <View key={p.id} style={{ width: (CONTENT_WIDTH - 42) / 2 }}>
-                      <Image source={{ uri: p.photoUrl }} style={{ width: "100%", aspectRatio: 4 / 5, borderRadius: 6, backgroundColor: "#26231F" }} resizeMode="cover" />
+                      <Image accessible accessibilityRole="image" accessibilityLabel={t("a11y.healingPhoto", { day: p.day })} source={{ uri: p.photoUrl }} style={{ width: "100%", aspectRatio: 4 / 5, borderRadius: 6, backgroundColor: "#26231F" }} resizeMode="cover" />
                       <View style={{ position: "absolute", top: 8, left: 8, backgroundColor: PAPER, borderRadius: 3, paddingHorizontal: 6, paddingVertical: 1 }}>
                         <Text style={{ fontFamily: fonts.display, fontSize: 16, color: INK, textTransform: "uppercase" }}>{t("artistSheet.day", { day: p.day })}</Text>
                       </View>

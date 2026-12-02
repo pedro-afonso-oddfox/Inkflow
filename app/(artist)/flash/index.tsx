@@ -95,12 +95,12 @@ export default function ArtistFlashScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bgBase }} edges={["bottom"]}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}>
-        <TouchableOpacity onPress={() => router.back()}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.back()}>
           <Text style={{ color: colors.accent, fontSize: typography.xl }}>← {t("common.back")}</Text>
         </TouchableOpacity>
 
         <View>
-          <Text style={{ fontFamily: fonts.display, fontSize: typography.display, lineHeight: typography.display, color: colors.textPrimary, textTransform: "uppercase" }}>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: typography.display, lineHeight: typography.display, color: colors.textPrimary, textTransform: "uppercase" }}>
             {t("flash.artist.title")}
           </Text>
           <Text style={{ color: colors.textSecondary, fontSize: typography.md, marginTop: spacing.xs }}>
@@ -158,7 +158,7 @@ export default function ArtistFlashScreen() {
       <Modal visible={formOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setFormOpen(false)}>
         <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bgBase }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
           <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
-            <Text style={{ fontFamily: fonts.display, fontSize: 32, color: colors.textPrimary, textTransform: "uppercase" }}>
+            <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 32, color: colors.textPrimary, textTransform: "uppercase" }}>
               {t("flash.artist.addTitle")}
             </Text>
             <TouchableOpacity

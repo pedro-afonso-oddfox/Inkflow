@@ -1428,5 +1428,28 @@
     "emptyWeek": "No sessions this week. Open slots so clients can book.",
     "paid": "deposit paid",
     "today": "Today"
+  },
+
+  "a11y": {
+    "back": "Go back",
+    "openSettings": "Open settings",
+    "visibleToPublic": "Visible to the public",
+    "star_one": "{{count}} star",
+    "star_other": "{{count}} stars",
+    "clearSearch": "Clear search",
+    "clearCity": "Clear city filter",
+    "removeLocation": "Remove location",
+    "addReference": "Add reference image",
+    "removeReference": "Remove reference image {{n}}",
+    "referenceImage": "Reference image {{n}}",
+    "portfolioPost": "Portfolio post {{n}}",
+    "portfolioImage": "Portfolio image",
+    "clientPhoto": "Client photo",
+    "chatImage": "Image in chat",
+    "chatImageOpen": "Opens the image full screen",
+    "healingPhoto": "Healing photo, day {{day}}",
+    "selectedPhoto": "Selected photo",
+    "tripBanner": "Trip banner",
+    "flashDesign": "Flash design: {{title}}"
   }
 }

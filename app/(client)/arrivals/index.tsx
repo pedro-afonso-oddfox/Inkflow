@@ -195,7 +195,7 @@ export default function ArrivalsScreen() {
           <View style={{ marginHorizontal: 16, marginTop: 16, padding: 14, borderRadius: 12, backgroundColor: "#1C1A18", gap: 12 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <Feather name="bell" size={20} color={BONE} />
-              <TouchableOpacity style={{ flex: 1 }} onPress={() => setStylePicker((v) => !v)} accessibilityHint={t("arrivals.pickStyle")}>
+              <TouchableOpacity accessibilityRole="button" style={{ flex: 1 }} onPress={() => setStylePicker((v) => !v)} accessibilityHint={t("arrivals.pickStyle")}>
                 <Text style={{ fontSize: 13, lineHeight: 19, color: BONE }}>
                   <Trans
                     i18nKey="arrivals.alertText"
@@ -218,7 +218,7 @@ export default function ArrivalsScreen() {
             {stylePicker && (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                 {Object.values(TattooStyle).map((s) => (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     key={s}
                     onPress={() => { setAlertStyle(s); setStylePicker(false); }}
                     style={{ paddingHorizontal: 10, height: 28, justifyContent: "center", borderRadius: 14, borderWidth: 1, borderColor: s === alertStyle ? TAPE : "#34302B" }}

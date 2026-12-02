@@ -262,7 +262,7 @@ export default function ClientProfileScreen() {
 
         {/* Loyalty points */}
         {client.gamification.loyaltyPoints > 0 && (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={() => router.push("/(client)/loyalty")}
             style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 20 }}
           >
@@ -279,7 +279,7 @@ export default function ClientProfileScreen() {
             {t("clientProfile.preferredStyles")}
           </Text>
           {stylesChanged && (
-            <TouchableOpacity onPress={saveStyles} disabled={savingStyles}>
+            <TouchableOpacity accessibilityRole="button" onPress={saveStyles} disabled={savingStyles}>
               {savingStyles
                 ? <ActivityIndicator size="small" color="#E8553F" />
                 : <Text style={{ color: "#F07A66", fontSize: 13, fontWeight: "700" }}>{t("common.save")}</Text>
@@ -291,7 +291,7 @@ export default function ClientProfileScreen() {
           {ALL_STYLES.map((style) => {
             const selected = selectedStyles.includes(style);
             return (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={style}
                 onPress={() => toggleStyle(style)}
                 style={{
@@ -311,7 +311,7 @@ export default function ClientProfileScreen() {
 
         {/* Settings rows */}
         <Card style={{ marginBottom: 20 }}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             testID="edit-profile-row"
             style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#26231F", flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => router.push("/(client)/profile/edit" as any)}
@@ -319,7 +319,7 @@ export default function ClientProfileScreen() {
             <Text style={{ color: "#EDE6DA", fontSize: 15 }}><Feather name="edit-2" size={15} color="#A39C90" />{"   "}{t("clientProfile.editNamePhone")}</Text>
             <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             testID="notifications-row"
             style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#26231F", flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => router.push("/(client)/profile/notifications" as any)}
@@ -327,7 +327,7 @@ export default function ClientProfileScreen() {
             <Text style={{ color: "#EDE6DA", fontSize: 15 }}><Feather name="bell" size={15} color="#A39C90" />{"   "}{t("clientProfile.notifications")}</Text>
             <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             testID="loyalty-row"
             style={{ paddingVertical: 14, flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => router.push("/(client)/loyalty")}
@@ -339,7 +339,7 @@ export default function ClientProfileScreen() {
 
         {/* Legal */}
         <Card style={{ marginBottom: 20 }}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             testID="privacy-row"
             style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#26231F", flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => openLegal("privacy")}
@@ -347,7 +347,7 @@ export default function ClientProfileScreen() {
             <Text style={{ color: "#EDE6DA", fontSize: 15 }}><Feather name="lock" size={15} color="#A39C90" />{"   "}{t("clientProfile.privacyPolicy")}</Text>
             <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             testID="terms-row"
             style={{ paddingVertical: 14, flexDirection: "row", justifyContent: "space-between" }}
             onPress={() => openLegal("terms")}
@@ -358,7 +358,7 @@ export default function ClientProfileScreen() {
         </Card>
 
         {/* Sign out */}
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           onPress={handleSignOut}
           style={{ backgroundColor: "#450a0a", borderRadius: 14, padding: 16, alignItems: "center", marginBottom: 12 }}
         >
@@ -366,7 +366,7 @@ export default function ClientProfileScreen() {
         </TouchableOpacity>
 
         {/* Delete account */}
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           onPress={handleDeleteAccount}
           style={{ padding: 16, alignItems: "center" }}
         >

@@ -116,7 +116,7 @@ export default function ExploreScreen() {
       <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
           <View>
-            <Text style={{ color: "#EDE6DA", fontSize: 34, fontFamily: fonts.display, textTransform: "uppercase", lineHeight: 36 }}>
+            <Text accessibilityRole="header" style={{ color: "#EDE6DA", fontSize: 34, fontFamily: fonts.display, textTransform: "uppercase", lineHeight: 36 }}>
               Inkflow
             </Text>
             <Text style={{ color: "#A39C90", fontSize: 13 }}>
@@ -124,7 +124,7 @@ export default function ExploreScreen() {
             </Text>
           </View>
           {!isAuthenticated && (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => router.push("/(auth)/welcome")}
               style={{
                 backgroundColor: "#C8402B",
@@ -154,7 +154,7 @@ export default function ExploreScreen() {
           }}
         >
           <Text style={{ marginRight: 8 }}>🔍</Text>
-          <TextInput
+          <TextInput accessibilityLabel={t("explore.searchPlaceholder")}
             placeholder={t("explore.searchPlaceholder")}
             placeholderTextColor="#8A8378"
             value={searchQuery}
@@ -162,7 +162,7 @@ export default function ExploreScreen() {
             style={{ flex: 1, color: "#EDE6DA", fontSize: 15, paddingVertical: 12 }}
           />
           {searchQuery.length > 0 && (
-            <TouchableOpacity onPress={() => setSearchQuery("")}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.clearSearch")} hitSlop={12} onPress={() => setSearchQuery("")}>
               <Text style={{ color: "#8A8378", fontSize: 18, paddingLeft: 8 }}>×</Text>
             </TouchableOpacity>
           )}
@@ -183,7 +183,7 @@ export default function ExploreScreen() {
             }}
           >
             <Text style={{ marginRight: 8 }}>📍</Text>
-            <TextInput
+            <TextInput accessibilityLabel={t("explore.cityPlaceholder")}
               placeholder={t("explore.cityPlaceholder")}
               placeholderTextColor="#8A8378"
               value={cityInput}
@@ -193,7 +193,7 @@ export default function ExploreScreen() {
               style={{ flex: 1, color: "#EDE6DA", fontSize: 15, paddingVertical: 12 }}
             />
             {cityInput.length > 0 && (
-              <TouchableOpacity onPress={() => { setCityInput(""); setCityFilter(undefined); }}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.clearCity")} hitSlop={12} onPress={() => { setCityInput(""); setCityFilter(undefined); }}>
                 <Text style={{ color: "#8A8378", fontSize: 18, paddingLeft: 8 }}>×</Text>
               </TouchableOpacity>
             )}
@@ -204,7 +204,7 @@ export default function ExploreScreen() {
             {POPULAR_CITIES.map((city) => {
               const isSelected = cityFilter === city;
               return (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={city}
                   onPress={() => {
                     if (isSelected) {
@@ -242,7 +242,7 @@ export default function ExploreScreen() {
           {STYLE_FILTERS.map((f) => {
             const isSelected = selectedStyle === f.value;
             return (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={f.labelKey}
                 onPress={() => setSelectedStyle(f.value as TattooStyle | undefined)}
                 style={{
@@ -270,7 +270,7 @@ export default function ExploreScreen() {
 
         {/* Active filter summary + clear */}
         {hasActiveFilters && (
-          <TouchableOpacity onPress={clearAllFilters} style={{ marginTop: 10, alignSelf: "flex-start" }}>
+          <TouchableOpacity accessibilityRole="button" onPress={clearAllFilters} style={{ marginTop: 10, alignSelf: "flex-start" }}>
             <Text style={{ color: "#F07A66", fontSize: 13, fontWeight: "600" }}>
               {t("explore.clearAllFilters")} ×
             </Text>

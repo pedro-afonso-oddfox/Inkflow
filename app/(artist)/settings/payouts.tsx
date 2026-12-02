@@ -63,14 +63,14 @@ export default function PayoutsScreen() {
         paddingHorizontal: spacing.lg, paddingVertical: spacing.md,
         borderBottomWidth: 1, borderBottomColor: colors.bgBorder,
       }}>
-        <TouchableOpacity onPress={() => router.back()} style={{ marginRight: spacing.md }}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.back()} style={{ marginRight: spacing.md }}>
           <Text style={{ color: colors.textSecondary, fontSize: typography.md }}>← {t("common.back")}</Text>
         </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}>
         <View>
-          <Text style={{ fontFamily: fonts.display, fontSize: typography.display, lineHeight: typography.display, color: colors.textPrimary, textTransform: "uppercase" }}>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: typography.display, lineHeight: typography.display, color: colors.textPrimary, textTransform: "uppercase" }}>
             {t("payouts.title")}
           </Text>
           <Text style={{ color: colors.textSecondary, fontSize: typography.md, marginTop: spacing.sm, lineHeight: 20 }}>

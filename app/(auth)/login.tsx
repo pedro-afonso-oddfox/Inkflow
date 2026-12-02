@@ -210,14 +210,14 @@ export default function LoginScreen() {
           keyboardShouldPersistTaps="handled"
         >
           {/* Header */}
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={() => router.back()}
             style={{ marginBottom: 32 }}
           >
             <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
           </TouchableOpacity>
 
-          <Text
+          <Text accessibilityRole="header"
             style={{
               color: "#EDE6DA",
               fontSize: 32,
@@ -269,7 +269,7 @@ export default function LoginScreen() {
             )}
           />
 
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={() => router.push("/(auth)/forgot-password")}
             style={{ alignSelf: "flex-end", marginTop: -8, marginBottom: 32 }}
           >
@@ -298,7 +298,7 @@ export default function LoginScreen() {
             <Text style={{ color: "#A39C90", fontSize: 14 }}>
               {t("login.noAccount")}{" "}
             </Text>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => router.push(registerHref as any)}
             >
               <Text

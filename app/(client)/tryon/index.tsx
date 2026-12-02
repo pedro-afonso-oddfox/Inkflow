@@ -84,7 +84,7 @@ export default function TryOnScreen() {
   if (!permission.granted) {
     return (
       <View style={{ flex: 1, backgroundColor: INK, padding: 24, paddingTop: top + 24, gap: 16, justifyContent: "center" }}>
-        <Text style={{ fontFamily: fonts.display, fontSize: 40, lineHeight: 40, color: BONE, textTransform: "uppercase" }}>{t("tryOn.title")}</Text>
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 40, lineHeight: 40, color: BONE, textTransform: "uppercase" }}>{t("tryOn.title")}</Text>
         <Text style={{ color: "#A39C90", fontSize: 15, lineHeight: 22 }}>{t("tryOn.permission")}</Text>
         <TouchableOpacity onPress={requestPermission} accessibilityRole="button" style={{ height: 52, borderRadius: 4, backgroundColor: RED, alignItems: "center", justifyContent: "center" }}>
           <Text style={{ color: INK, fontWeight: "800", fontSize: 16, textTransform: "uppercase" }}>{t("tryOn.allow")}</Text>
@@ -122,7 +122,7 @@ export default function TryOnScreen() {
         <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t("common.back")} style={styles.round}>
           <Text style={{ color: BONE, fontSize: 18 }}>←</Text>
         </TouchableOpacity>
-        <Text style={{ fontFamily: fonts.display, fontSize: 24, color: BONE, textTransform: "uppercase" }}>{t("tryOn.title")}</Text>
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 24, color: BONE, textTransform: "uppercase" }}>{t("tryOn.title")}</Text>
         {!photoUri ? (
           <TouchableOpacity onPress={() => setFacing((f) => (f === "back" ? "front" : "back"))} accessibilityRole="button" accessibilityLabel={t("tryOn.flip")} style={styles.round}>
             <Text style={{ color: BONE, fontSize: 16 }}>⟲</Text>

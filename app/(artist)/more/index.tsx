@@ -38,7 +38,7 @@ export default function MoreScreen() {
 
         {/* Menu items */}
         {ITEMS.map((item) => (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             key={item.route}
             onPress={() => router.push(item.route as any)}
             style={{

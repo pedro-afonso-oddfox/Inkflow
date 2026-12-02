@@ -142,7 +142,7 @@ export default function EditProfileScreen() {
         >
           {/* Header */}
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
-            <TouchableOpacity onPress={() => router.back()}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => router.back()}>
               <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
             </TouchableOpacity>
             <Text style={{ color: "#EDE6DA", fontSize: 18, fontWeight: "800" }}>{t("artistSettings.editProfile.title")}</Text>
@@ -200,7 +200,7 @@ export default function EditProfileScreen() {
             {ALL_STYLES.map((style) => {
               const isSelected = selectedStyles.includes(style);
               return (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={style}
                   onPress={() => toggleStyle(style)}
                   style={{

@@ -138,7 +138,7 @@ export default function ClientDetailScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-        <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 20 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.back()} style={{ marginBottom: 20 }}>
           <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
         </TouchableOpacity>
 
@@ -146,7 +146,7 @@ export default function ClientDetailScreen() {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 24 }}>
           <Avatar uri={record.clientAvatarUrl} name={record.clientName} size="xl" />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 4 }}>
+            <Text accessibilityRole="header" style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 4 }}>
               {record.clientName}
             </Text>
             <Text style={{ color: "#A39C90", fontSize: 14 }}>{record.clientEmail}</Text>
@@ -215,15 +215,15 @@ export default function ClientDetailScreen() {
             {t("artistClients.privateNotes")}
           </Text>
           {!isEditingNotes ? (
-            <TouchableOpacity onPress={() => { setNotesValue(record.notes ?? ""); setIsEditingNotes(true); }}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => { setNotesValue(record.notes ?? ""); setIsEditingNotes(true); }}>
               <Text style={{ color: "#F07A66", fontSize: 13 }}>{t("common.edit")}</Text>
             </TouchableOpacity>
           ) : (
             <View style={{ flexDirection: "row", gap: 12 }}>
-              <TouchableOpacity onPress={() => setIsEditingNotes(false)}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => setIsEditingNotes(false)}>
                 <Text style={{ color: "#8A8378", fontSize: 13 }}>{t("common.cancel")}</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => saveNotesMutation.mutate()} disabled={saveNotesMutation.isPending}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => saveNotesMutation.mutate()} disabled={saveNotesMutation.isPending}>
                 {saveNotesMutation.isPending
                   ? <ActivityIndicator size="small" color="#E8553F" />
                   : <Text style={{ color: "#F07A66", fontSize: 13, fontWeight: "700" }}>{t("common.save")}</Text>
@@ -235,7 +235,7 @@ export default function ClientDetailScreen() {
 
         <Card style={{ marginBottom: 24 }}>
           {isEditingNotes ? (
-            <TextInput
+            <TextInput accessibilityLabel={t("artistClients.notesPlaceholder")}
               value={notesValue}
               onChangeText={setNotesValue}
               placeholder={t("artistClients.notesPlaceholder")}
@@ -278,7 +278,7 @@ export default function ClientDetailScreen() {
         {/* Media type selector */}
         <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
           {MEDIA_TYPES.map((type) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={type}
               onPress={() => setSelectedMediaType(type)}
               style={{
@@ -307,6 +307,9 @@ export default function ClientDetailScreen() {
             .map((media) => (
               <View key={media.id} style={{ position: "relative" }}>
                 <Image
+                  accessible
+                  accessibilityRole="image"
+                  accessibilityLabel={media.notes || t("a11y.clientPhoto")}
                   source={{ uri: media.url }}
                   style={{ width: 90, height: 90, borderRadius: 10, backgroundColor: "#26231F" }}
                   resizeMode="cover"
@@ -324,7 +327,7 @@ export default function ClientDetailScreen() {
             ))}
 
           {/* Add photo button */}
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={handleAddMedia}
             disabled={isAddingMedia}
             style={{

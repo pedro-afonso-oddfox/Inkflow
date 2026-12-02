@@ -125,12 +125,12 @@ export default function NewSlotScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
         <ScrollView testID="slot-scroll-view" contentContainerStyle={{ padding: 24 }} keyboardShouldPersistTaps="handled">
-          <TouchableOpacity onPress={() => router.replace("/(artist)/slots")} style={{ marginBottom: 24 }}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => router.replace("/(artist)/slots")} style={{ marginBottom: 24 }}>
             <Text style={{ color: "#F07A66", fontSize: 16 }}>← {t("common.back")}</Text>
           </TouchableOpacity>
 
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 32 }}>
-            <Text style={{ color: "#EDE6DA", fontSize: 26, fontWeight: "800" }}>
+            <Text accessibilityRole="header" style={{ color: "#EDE6DA", fontSize: 26, fontWeight: "800" }}>
               {t("artistSlots.new.title")}
             </Text>
             {calendarConnected && (
@@ -144,7 +144,7 @@ export default function NewSlotScreen() {
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 24 }}>
             {SESSION_TYPE_OPTIONS.map(([key, info]) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={key}
                 onPress={() => setSelectedSessionType(key as keyof typeof SESSION_TYPES)}
                 style={{

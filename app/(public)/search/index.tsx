@@ -36,13 +36,13 @@ export default function SearchScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }}>
       <View style={{ padding: 16 }}>
-        <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 16 }}>
+        <Text accessibilityRole="header" style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 16 }}>
           {t("search.title")}
         </Text>
 
         <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: "#1C1A18", borderRadius: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: "#34302B", marginBottom: 20 }}>
           <Text style={{ marginRight: 8 }}>🔍</Text>
-          <TextInput
+          <TextInput accessibilityLabel={t("search.placeholder")}
             testID="search-input"
             placeholder={t("search.placeholder")}
             placeholderTextColor="#8A8378"
@@ -60,7 +60,7 @@ export default function SearchScreen() {
             </Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
               {POPULAR_STYLES.map((style) => (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={style}
                   onPress={() => setSelectedStyle(style)}
                   style={{ backgroundColor: "#1C1A18", borderRadius: 10, padding: 12, borderWidth: 1, borderColor: "#34302B", alignItems: "center", minWidth: 90 }}
@@ -90,7 +90,7 @@ export default function SearchScreen() {
         <View style={{ alignItems: "center", padding: 40 }}>
           <Text style={{ fontSize: 40, marginBottom: 12 }}>😔</Text>
           <Text style={{ color: "#A39C90", textAlign: "center" }}>{t("search.empty")}</Text>
-          <TouchableOpacity onPress={() => { setQuery(""); setSelectedStyle(undefined); }} style={{ marginTop: 12 }}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => { setQuery(""); setSelectedStyle(undefined); }} style={{ marginTop: 12 }}>
             <Text style={{ color: "#F07A66" }}>{t("search.clear")}</Text>
           </TouchableOpacity>
         </View>

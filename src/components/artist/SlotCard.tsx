@@ -107,7 +107,7 @@ export function SlotCard({ slot, onPress, showLocation = false, testID }: SlotCa
 
   if (onPress) {
     return (
-      <TouchableOpacity testID={testID} activeOpacity={0.8} onPress={onPress} style={{ marginBottom: 10 }}>
+      <TouchableOpacity accessibilityRole="button" testID={testID} activeOpacity={0.8} onPress={onPress} style={{ marginBottom: 10 }}>
         {content}
       </TouchableOpacity>
     );

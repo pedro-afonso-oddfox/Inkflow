@@ -169,7 +169,7 @@ export default function PortfolioScreen() {
       {/* Header */}
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16 }}>
         <View>
-          <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>{t("artistPortfolio.title")}</Text>
+          <Text accessibilityRole="header" style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800" }}>{t("artistPortfolio.title")}</Text>
           <Text style={{ color: "#A39C90", fontSize: 13 }}>{t("artistPortfolio.postCount", { count: posts?.length ?? 0 })}</Text>
         </View>
         <Button variant="primary" size="sm" onPress={handlePickMedia}>
@@ -196,7 +196,7 @@ export default function PortfolioScreen() {
           onEndReachedThreshold={0.4}
           ListFooterComponent={isFetchingNextPage ? <ActivityIndicator color="#E8553F" style={{ marginVertical: 12 }} /> : null}
           renderItem={({ item: post }) => (
-            <TouchableOpacity testID="portfolio-grid-item" style={{ width: THUMB, height: THUMB, padding: 1 }} onPress={() => openPost(post)}>
+            <TouchableOpacity accessibilityRole="imagebutton" accessibilityLabel={post.caption || t("a11y.portfolioImage")} testID="portfolio-grid-item" style={{ width: THUMB, height: THUMB, padding: 1 }} onPress={() => openPost(post)}>
               <Image
                 source={{ uri: post.thumbnailUrl }}
                 style={{ width: "100%", height: "100%", backgroundColor: "#26231F" }}
@@ -237,7 +237,7 @@ export default function PortfolioScreen() {
         <View style={{ flex: 1, backgroundColor: "#121110" }}>
           {/* Modal header */}
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, borderBottomWidth: 1, borderBottomColor: "#1C1A18" }}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => {
                 if (uploadState.phase !== "uploading") {
                   setShowUploadModal(false);
@@ -291,7 +291,7 @@ export default function PortfolioScreen() {
                 <Text style={{ color: "#ef4444", fontSize: 14 }}>
                   {uploadState.errorMessage}
                 </Text>
-                <TouchableOpacity onPress={() => setUploadState((s) => ({ ...s, phase: "picked" }))} style={{ marginTop: 8 }}>
+                <TouchableOpacity accessibilityRole="button" onPress={() => setUploadState((s) => ({ ...s, phase: "picked" }))} style={{ marginTop: 8 }}>
                   <Text style={{ color: "#f87171", fontSize: 13 }}>{t("artistPortfolio.tapToRetry")}</Text>
                 </TouchableOpacity>
               </View>
@@ -307,7 +307,7 @@ export default function PortfolioScreen() {
                     {t("artistPortfolio.caption")}
                   </Text>
                   <View style={{ backgroundColor: "#1C1A18", borderRadius: 12, borderWidth: 1, borderColor: errors.caption ? "#ef4444" : "#34302B", padding: 12 }}>
-                    <TextInput
+                    <TextInput accessibilityLabel={t("artistPortfolio.captionPlaceholder")}
                       value={value}
                       onChangeText={onChange}
                       onBlur={onBlur}
@@ -333,7 +333,7 @@ export default function PortfolioScreen() {
                     {t("artistPortfolio.bodyPlacement")}
                   </Text>
                   <View style={{ backgroundColor: "#1C1A18", borderRadius: 12, borderWidth: 1, borderColor: "#34302B", padding: 12 }}>
-                    <TextInput
+                    <TextInput accessibilityLabel={t("artistPortfolio.bodyPlacementPlaceholder")}
                       value={value}
                       onChangeText={onChange}
                       onBlur={onBlur}
@@ -354,7 +354,7 @@ export default function PortfolioScreen() {
               {ALL_STYLES.map((style) => {
                 const selected = selectedStyles.includes(style);
                 return (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     key={style}
                     onPress={() => toggleStyle(style)}
                     style={{
@@ -380,7 +380,9 @@ export default function PortfolioScreen() {
                 <Text style={{ color: "#EDE6DA", fontSize: 15 }}>{t("artistPortfolio.publicPost")}</Text>
                 <Text style={{ color: "#8A8378", fontSize: 12 }}>{t("artistPortfolio.publicPostSubtitle")}</Text>
               </View>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="switch"
+                accessibilityLabel={t("a11y.visibleToPublic")}
+                accessibilityState={{ checked: isPublic }}
                 onPress={() => setIsPublic((v) => !v)}
                 style={{
                   width: 48,

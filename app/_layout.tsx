@@ -81,7 +81,7 @@ class ErrorBoundary extends Component<
           <Text style={{ color: "#A39C90", fontSize: 14, textAlign: "center", marginBottom: 32 }}>
             {i18n.t("rootLayout.errorBody")}
           </Text>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={() => this.setState({ error: null })}
             style={{ backgroundColor: "#C8402B", borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 }}
           >

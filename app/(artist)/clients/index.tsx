@@ -75,7 +75,7 @@ export default function ClientsScreen() {
 
   function renderClient({ item: client }: { item: ClientRecord }) {
     return (
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         testID="client-row"
         onPress={() => router.push(`/(artist)/clients/${client.clientId}/index`)}
         style={{
@@ -117,12 +117,12 @@ export default function ClientsScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#121110" }} edges={["bottom"]}>
       <View style={{ padding: 16 }}>
-        <Text style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 16 }}>
+        <Text accessibilityRole="header" style={{ color: "#EDE6DA", fontSize: 22, fontWeight: "800", marginBottom: 16 }}>
           {t("artistClients.title")}
         </Text>
         <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: "#1C1A18", borderRadius: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: "#34302B", marginBottom: 16 }}>
           <Text style={{ marginRight: 8 }}>🔍</Text>
-          <TextInput
+          <TextInput accessibilityLabel={t("artistClients.searchPlaceholder")}
             placeholder={t("artistClients.searchPlaceholder")}
             placeholderTextColor="#8A8378"
             value={search}
