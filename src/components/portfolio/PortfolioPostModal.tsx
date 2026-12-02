@@ -14,12 +14,12 @@ import {
   Modal,
   View,
   Text,
-  Image,
   TouchableOpacity,
   ScrollView,
   Dimensions,
   StyleSheet,
 } from "react-native";
+import { Image } from "expo-image";
 
 // expo-av requires a native rebuild when first added.
 // Load it lazily so the modal still works (image-only) in an older build.
@@ -148,7 +148,7 @@ export function PortfolioPostModal({ post, artistId, visible, onClose }: Props) 
                 testID="portfolio-post-image"
                 source={{ uri: post.mediaUrl }}
                 style={styles.media}
-                resizeMode="contain"
+                contentFit="contain"
               />
               {post.mediaType === "video" && (
                 <View style={styles.videoFallbackOverlay}>

@@ -25,6 +25,7 @@ import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
 import Feather from "@expo/vector-icons/Feather";
 import { sketchState, sketchStatus } from "@utils/sketches";
+import { LoadEarlierButton } from "@components/messaging/LoadEarlierButton";
 import { SketchCard, SketchApprovalLine } from "@components/messaging/SketchCard";
 import { dateLocale } from "@utils/dateLocale";
 
@@ -93,7 +94,7 @@ export default function ConversationScreen() {
   const artist = useAuthStore(selectArtistProfile);
   const { t } = useTranslation();
   const { data: conversation } = useConversation(conversationId);
-  const { messages, isLoading } = useMessages(conversationId);
+  const { messages, isLoading, sketchMessages, hasMore, loadEarlier } = useMessages(conversationId);
   const sendMutation = useSendMessage();
   const resetUnread = useResetUnreadCount();
   const { otherIsTyping, startTyping, stopTyping } = useTypingIndicator(conversationId, artist?.id, "artist");
@@ -115,14 +116,16 @@ export default function ConversationScreen() {
     (m) => !confirmedContents.has(m.senderId + m.content)
   );
   const displayMessages = [...messages, ...pendingOptimistic];
-  const sketches = useMemo(() => sketchState(messages), [messages]);
-  const versionById = useMemo(() => new Map(messages.filter((m) => m.kind === "sketch").map((m) => [m.id, m.sketchVersion ?? 0])), [messages]);
+  const sketches = useMemo(() => sketchState(sketchMessages), [sketchMessages]);
+  const versionById = useMemo(() => new Map(sketchMessages.filter((m) => m.kind === "sketch").map((m) => [m.id, m.sketchVersion ?? 0])), [sketchMessages]);
 
+  // Follow the newest message, but not when older ones are loaded on top.
+  const newestId = displayMessages[displayMessages.length - 1]?.id;
   useEffect(() => {
-    if (displayMessages.length > 0) {
+    if (newestId) {
       listRef.current?.scrollToEnd({ animated: true });
     }
-  }, [displayMessages.length]);
+  }, [newestId]);
 
   // Determine which message (if any) shows "Seen" for the artist's outgoing messages.
   // We look for the last message sent by the artist that the client has already read.
@@ -292,6 +295,7 @@ export default function ConversationScreen() {
               />
             )
           }
+          ListHeaderComponent={hasMore ? <LoadEarlierButton onPress={loadEarlier} /> : null}
           ListEmptyComponent={
             <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 80 }}>
               <Feather name="message-circle" size={36} color="#5E574E" style={{ marginBottom: 12 }} />

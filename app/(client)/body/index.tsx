@@ -11,8 +11,15 @@
 
 import React, { useMemo, useState } from "react";
 import {
-  View, Text, TouchableOpacity, Image, ImageBackground, FlatList, ActivityIndicator, useWindowDimensions,
+  View,
+  Text,
+  TouchableOpacity,
+  ImageBackground,
+  FlatList,
+  ActivityIndicator,
+  useWindowDimensions,
 } from "react-native";
+import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";

@@ -4,7 +4,8 @@
  */
 
 import React from "react";
-import { View, Text, Image, TouchableOpacity } from "react-native";
+import { View, Text, TouchableOpacity } from "react-native";
+import { Image } from "expo-image";
 import { Trip } from "@/types/models";
 import { Badge } from "@components/ui";
 import { format, isAfter, isBefore } from "date-fns";
@@ -44,7 +45,7 @@ export function TripCard({ trip, onPress, availableSlotsCount = 0 }: TripCardPro
           <Image
             source={{ uri: trip.bannerImageUrl }}
             style={{ width: "100%", height: "100%" }}
-            resizeMode="cover"
+            contentFit="cover"
           />
         ) : (
           <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>

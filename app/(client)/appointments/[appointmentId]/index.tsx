@@ -15,9 +15,17 @@
 
 import React, { useEffect, useState } from "react";
 import {
-  View, Text, ScrollView, TouchableOpacity, Alert, Image, FlatList,
-  Dimensions, TextInput, ActivityIndicator,
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+  FlatList,
+  Dimensions,
+  TextInput,
+  ActivityIndicator,
 } from "react-native";
+import { Image } from "expo-image";
 import { useLocalSearchParams, router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -250,7 +258,7 @@ export default function AppointmentDetailScreen() {
                   accessibilityLabel={t("a11y.referenceImage", { n: index + 1 })}
                   source={{ uri }}
                   style={{ width: 100, height: 100, borderRadius: 10, backgroundColor: "#26231F" }}
-                  resizeMode="cover"
+                  contentFit="cover"
                 />
               )}
             />

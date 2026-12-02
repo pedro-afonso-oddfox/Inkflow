@@ -33,8 +33,10 @@ export function initSentry() {
     dsn,
     // Send events only in production — avoid polluting the dashboard with dev noise
     enabled: !__DEV__,
-    // Sample 100% of errors, 10% of performance traces (adjust after launch)
-    tracesSampleRate: 0.1,
+    // Sample 100% of errors but only 5% of performance traces: each trace is
+    // an extra upload from the user's phone, and 5% is plenty to spot slow
+    // screens. Raise it temporarily when investigating something.
+    tracesSampleRate: 0.05,
     // Tag every event with the app environment
     environment: __DEV__ ? "development" : "production",
     // Attach breadcrumbs (navigation, console, HTTP) for better context

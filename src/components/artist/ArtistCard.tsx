@@ -9,7 +9,8 @@
  */
 
 import React, { memo } from "react";
-import { View, Text, Image, TouchableOpacity, Dimensions } from "react-native";
+import { View, Text, TouchableOpacity, Dimensions } from "react-native";
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Avatar, Badge } from "@components/ui";
 import { ArtistProfile, TattooStyle } from "@/types/models";
@@ -62,13 +63,13 @@ function ArtistCardComponent({ artist, fullWidth = false }: ArtistCardProps) {
           <Image
             source={{ uri: artist.coverImageUrl }}
             style={{ width: "100%", height: "100%" }}
-            resizeMode="cover"
+            contentFit="cover"
           />
         ) : artist.portfolioImageUrls[0] ? (
           <Image
             source={{ uri: artist.portfolioImageUrls[0] }}
             style={{ width: "100%", height: "100%" }}
-            resizeMode="cover"
+            contentFit="cover"
           />
         ) : (
           <View

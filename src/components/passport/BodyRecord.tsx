@@ -4,7 +4,8 @@
  */
 
 import React from "react";
-import { View, Text, Image, TouchableOpacity } from "react-native";
+import { View, Text, TouchableOpacity } from "react-native";
+import { Image } from "expo-image";
 import { useTranslation } from "react-i18next";
 import { ZONE_MARKERS, BODY_MAP_WIDTH, BODY_MAP_HEIGHT, BodyZone } from "@utils/bodyZones";
 
@@ -28,7 +29,7 @@ export function BodyRecord({
   const scale = width / BODY_MAP_WIDTH;
   return (
     <View style={{ width, height: CROP_HEIGHT * scale, borderRadius: 14, overflow: "hidden", backgroundColor: "#1E1C1A" }}>
-      <Image source={FLOOR} style={{ position: "absolute", left: 0, top: -CROP_TOP * scale, width, height: BODY_MAP_HEIGHT * scale }} resizeMode="cover" />
+      <Image source={FLOOR} style={{ position: "absolute", left: 0, top: -CROP_TOP * scale, width, height: BODY_MAP_HEIGHT * scale }} contentFit="cover" />
       {ZONE_MARKERS.map((m) => {
         const count = done.get(m.zone) ?? 0;
         const isPlanned = !count && planned.has(m.zone);

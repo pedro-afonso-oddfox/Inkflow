@@ -33,14 +33,46 @@ const placesProxy = httpsCallable<Record<string, unknown>, any>(
   "placesProxy"
 );
 
+// ─── Small in-memory cache ────────────────────────────────────────────────────
+// Panning the map back and forth used to call the proxy every time. Shops do
+// not move, so results are kept for 15 minutes per ~1 km map cell.
+const CACHE_TTL_MS = 15 * 60 * 1000;
+const CACHE_MAX = 40;
+const cache = new Map<string, { at: number; value: unknown }>();
+
+function cached<T>(key: string): T | undefined {
+  const hit = cache.get(key);
+  if (!hit) return undefined;
+  if (Date.now() - hit.at > CACHE_TTL_MS) {
+    cache.delete(key);
+    return undefined;
+  }
+  return hit.value as T;
+}
+
+function remember<T>(key: string, value: T): T {
+  if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value as string);
+  cache.set(key, { at: Date.now(), value });
+  return value;
+}
+
+/** Test helper. */
+export function clearPlacesCache() {
+  cache.clear();
+}
+
 export async function searchNearbyTattooShops(
   lat: number,
   lng: number,
   radiusMeters = 5000
 ): Promise<PlaceResult[]> {
+  // ~1.1 km cells; radius bucketed to the nearest km
+  const key = `nearby:${lat.toFixed(2)}:${lng.toFixed(2)}:${Math.ceil(radiusMeters / 1000)}`;
+  const hit = cached<PlaceResult[]>(key);
+  if (hit) return hit;
   try {
     const { data } = await placesProxy({ action: "nearbySearch", lat, lng, radiusMeters });
-    return data.results ?? [];
+    return remember(key, (data.results ?? []) as PlaceResult[]);
   } catch {
     return [];
   }
@@ -85,9 +117,12 @@ export async function geocodeCity(
 }
 
 export async function getPlaceDetails(placeId: string): Promise<PlaceDetails | null> {
+  const key = `details:${placeId}`;
+  const hit = cached<PlaceDetails>(key);
+  if (hit) return hit;
   try {
     const { data } = await placesProxy({ action: "placeDetails", placeId });
-    return {
+    return remember<PlaceDetails>(key, {
       placeId: data.placeId,
       name: data.name,
       address: data.address,
@@ -97,7 +132,7 @@ export async function getPlaceDetails(placeId: string): Promise<PlaceDetails | n
       userRatingsTotal: data.userRatingsTotal ?? undefined,
       phone: data.phone ?? undefined,
       website: data.website ?? undefined,
-    };
+    });
   } catch {
     return null;
   }

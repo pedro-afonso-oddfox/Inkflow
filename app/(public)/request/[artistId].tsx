@@ -26,9 +26,9 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  Image,
   ActivityIndicator,
 } from "react-native";
+import { Image } from "expo-image";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -331,7 +331,7 @@ export default function AppointmentRequestScreen() {
                 <Image
                   source={{ uri }}
                   style={{ width: 72, height: 72, borderRadius: 10, backgroundColor: "#1C1A18" }}
-                  resizeMode="cover"
+                  contentFit="cover"
                 />
                 {/* Remove badge */}
                 <View style={{

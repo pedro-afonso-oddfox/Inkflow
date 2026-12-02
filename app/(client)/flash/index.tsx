@@ -8,9 +8,17 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  View, Text, TouchableOpacity, ScrollView, Image, TextInput, Alert, ActivityIndicator,
-  KeyboardAvoidingView, Platform,
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  TextInput,
+  Alert,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
+import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -21,6 +29,7 @@ import { subscribeFlashSheet, getFlashCities, claimFlash } from "@services/fireb
 import { isoWeek, sheetClosesAt, isClaimable } from "@utils/flash";
 import { formatMoney } from "@utils/money";
 import { fonts } from "@theme";
+import { useScreenFocused } from "@hooks/useScreenFocused";
 
 // Paper palette: this screen is deliberately the one light "printed" surface.
 const PAPER = "#EDE6DA";
@@ -29,12 +38,15 @@ const RED = "#E8553F";
 const RED_TEXT_ON_PAPER = "#B83A27";
 const MUTED = "#4A453E";
 
-function useNow(intervalMs = 60_000) {
+/** Ticks once a minute, only while the screen is on show. */
+function useNow(active: boolean, intervalMs = 60_000) {
   const [now, setNow] = useState(new Date());
   useEffect(() => {
+    if (!active) return;
+    setNow(new Date());
     const id = setInterval(() => setNow(new Date()), intervalMs);
     return () => clearInterval(id);
-  }, [intervalMs]);
+  }, [active, intervalMs]);
   return now;
 }
 
@@ -42,7 +54,9 @@ export default function FlashSheetScreen() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language?.split("-")[0] ?? "en";
   const client = useAuthStore(selectClientProfile);
-  const now = useNow();
+  // This tab stays mounted: pause the clock and the live sheet when hidden.
+  const focused = useScreenFocused();
+  const now = useNow(focused);
   const week = isoWeek(now);
 
   const { data: cities, isLoading: citiesLoading } = useQuery({
@@ -53,11 +67,11 @@ export default function FlashSheetScreen() {
   const city = cities?.find((c) => c.key === cityKey) ?? cities?.[0];
 
   const [designs, setDesigns] = useState<FlashDesign[] | null>(null);
+  useEffect(() => setDesigns(null), [city?.key, week.id]);
   useEffect(() => {
-    if (!city) return;
-    setDesigns(null);
+    if (!city || !focused) return;
     return subscribeFlashSheet(city.key, week.id, setDesigns);
-  }, [city?.key, week.id]);
+  }, [city?.key, week.id, focused]);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = designs?.find((d) => d.id === selectedId) ?? null;
@@ -176,7 +190,7 @@ export default function FlashSheetScreen() {
                       </>
                     ) : (
                       <>
-                        <Image source={{ uri: d.imageUrl }} style={{ width: 72, height: 72, opacity: held ? 0.35 : 1 }} resizeMode="contain" />
+                        <Image source={{ uri: d.imageUrl }} style={{ width: 72, height: 72, opacity: held ? 0.35 : 1 }} contentFit="contain" />
                         <Text style={{ fontSize: 11, fontWeight: isSelected ? "700" : "600", color: isSelected ? RED_TEXT_ON_PAPER : INK }}>
                           {held ? t("flash.held") : isSelected ? `${t("flash.onlyOne")} · ${formatMoney(d.price, d.currency, lang)}` : formatMoney(d.price, d.currency, lang)}
                         </Text>

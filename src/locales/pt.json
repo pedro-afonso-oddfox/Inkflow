@@ -1429,7 +1429,6 @@
     "paid": "sinal pago",
     "today": "Hoje"
   },
-
   "a11y": {
     "back": "Voltar",
     "openSettings": "Abrir definições",
@@ -1451,5 +1450,8 @@
     "selectedPhoto": "Foto selecionada",
     "tripBanner": "Imagem da viagem",
     "flashDesign": "Desenho flash: {{title}}"
+  },
+  "chat": {
+    "loadEarlier": "Carregar mensagens anteriores"
   }
 }

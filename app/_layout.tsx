@@ -43,6 +43,7 @@ import { useAuthStore } from "@stores/authStore";
 import { useUIStore } from "@stores/uiStore";
 import { subscribeToAuthChanges, fetchUserProfile, getUserRoles } from "@services/firebase/auth";
 import { auth } from "@services/firebase/config";
+import { startAppLifecycle, setQueryOnline } from "@services/appLifecycle";
 import { useNotifications } from "@hooks/useNotifications";
 import { UserRole } from "@/types/models";
 
@@ -133,7 +134,10 @@ function useNetworkMonitor() {
     async function check() {
       try {
         const state = await getNetworkStateAsync();
-        if (mounted) setOffline(state.isInternetReachable === false);
+        if (mounted) {
+          setOffline(state.isInternetReachable === false);
+          setQueryOnline(state.isInternetReachable !== false);
+        }
       } catch {
         // Non-fatal — leave current state unchanged
       }
@@ -145,7 +149,10 @@ function useNetworkMonitor() {
     // Real-time listener — fires whenever connectivity changes without needing
     // to poll or wait for AppState transitions
     const netSub = addNetworkStateListener((event) => {
-      if (mounted) setOffline(event.isInternetReachable === false);
+      if (mounted) {
+        setOffline(event.isInternetReachable === false);
+        setQueryOnline(event.isInternetReachable !== false);
+      }
     });
 
     // Foreground check as a safety net (handles race between app resume and listener)
@@ -163,19 +170,30 @@ function useNetworkMonitor() {
 
 // ─── Token Refresh on Foreground ───────────────────────────────────────────────
 
+const TOKEN_MAX_AGE_MS = 30 * 60 * 1000;
+
 /**
- * Force-refreshes the Firebase ID token whenever the app comes to foreground.
- * This ensures custom claims (isArtist / isClient) never go stale — they're
- * used by Firestore security rules and expire after 1h without this.
+ * Refreshes the Firebase ID token when the app comes to foreground with a
+ * token older than 30 min. This keeps custom claims (isArtist / isClient)
+ * fresh for Firestore security rules without a network call on every switch.
  */
 function useTokenRefresh() {
   useEffect(() => {
     const sub = AppState.addEventListener("change", (nextState) => {
-      if (nextState === "active") {
-        auth.currentUser?.getIdToken(true).catch(() => {
+      if (nextState !== "active") return;
+      const user = auth.currentUser;
+      if (!user) return;
+      // Only force a refresh when the token is getting old. Forcing it on
+      // every app switch cost a network round trip each time for no gain.
+      user
+        .getIdTokenResult()
+        .then((res) => {
+          const ageMs = Date.now() - new Date(res.issuedAtTime).getTime();
+          if (ageMs > TOKEN_MAX_AGE_MS) return user.getIdToken(true);
+        })
+        .catch(() => {
           // Ignore — user may have been signed out
         });
-      }
     });
     return () => sub.remove();
   }, []);
@@ -313,6 +331,7 @@ export default function RootLayout() {
   useNotifications();
   useNetworkMonitor();
   useTokenRefresh();
+  useEffect(() => startAppLifecycle(), []);
 
   return (
     <ErrorBoundary>

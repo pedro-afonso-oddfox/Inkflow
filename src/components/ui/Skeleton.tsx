@@ -30,8 +30,9 @@ export function Skeleton({
   const shimmerAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    // Animated.loop repeats the animation indefinitely
-    Animated.loop(
+    // Animated.loop repeats the animation indefinitely, so it must be
+    // stopped on unmount or it keeps the UI thread busy for nothing.
+    const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(shimmerAnim, {
           toValue: 1,
@@ -44,7 +45,9 @@ export function Skeleton({
           useNativeDriver: true,
         }),
       ])
-    ).start();
+    );
+    loop.start();
+    return () => loop.stop();
   }, [shimmerAnim]);
 
   // Interpolate opacity from 0.3 → 0.7 → 0.3 (the shimmer pulse)

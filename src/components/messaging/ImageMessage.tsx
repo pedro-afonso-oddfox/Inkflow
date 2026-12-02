@@ -7,7 +7,6 @@
 
 import React, { useState } from "react";
 import {
-  Image,
   TouchableOpacity,
   Modal,
   View,
@@ -17,6 +16,7 @@ import {
   ActivityIndicator,
   StyleSheet,
 } from "react-native";
+import { Image } from "expo-image";
 import { useTranslation } from "react-i18next";
 
 const SCREEN = Dimensions.get("window");
@@ -45,7 +45,7 @@ export function ImageMessage({ uri, size = 200 }: ImageMessageProps) {
         <Image
           source={{ uri }}
           style={StyleSheet.absoluteFillObject}
-          resizeMode="cover"
+          contentFit="cover"
           onLoadEnd={() => setLoading(false)}
           testID="image-message-img"
         />
@@ -87,7 +87,7 @@ export function ImageMessage({ uri, size = 200 }: ImageMessageProps) {
                 width: SCREEN.width,
                 height: SCREEN.height * 0.8,
               }}
-              resizeMode="contain"
+              contentFit="contain"
               testID="image-message-fullscreen"
             />
           </View>

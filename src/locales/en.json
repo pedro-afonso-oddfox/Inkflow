@@ -1429,7 +1429,6 @@
     "paid": "deposit paid",
     "today": "Today"
   },
-
   "a11y": {
     "back": "Go back",
     "openSettings": "Open settings",
@@ -1451,5 +1450,8 @@
     "selectedPhoto": "Selected photo",
     "tripBanner": "Trip banner",
     "flashDesign": "Flash design: {{title}}"
+  },
+  "chat": {
+    "loadEarlier": "Load earlier messages"
   }
 }

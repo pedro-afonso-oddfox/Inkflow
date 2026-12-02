@@ -25,9 +25,9 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
-  Image,
   ActivityIndicator,
 } from "react-native";
+import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -264,7 +264,7 @@ export default function TripsScreen() {
                 }}
               >
                 {bannerUri ? (
-                  <Image source={{ uri: bannerUri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
+                  <Image source={{ uri: bannerUri }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
                 ) : (
                   <View style={{ alignItems: "center", gap: 6 }}>
                     <Text style={{ fontSize: 32 }}>🖼️</Text>
