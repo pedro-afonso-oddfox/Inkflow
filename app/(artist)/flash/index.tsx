@@ -7,7 +7,8 @@
  */
 
 import React, { useEffect, useState } from "react";
-import { View, Text, TouchableOpacity, ScrollView, Image, Alert, Modal, KeyboardAvoidingView, Platform } from "react-native";
+import { View, Text, TouchableOpacity, ScrollView, Alert, Modal, KeyboardAvoidingView, Platform } from "react-native";
+import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -20,6 +21,7 @@ import { isoWeek, MAX_FLASH_PER_WEEK } from "@utils/flash";
 import { formatMoney, FALLBACK_CURRENCY } from "@utils/money";
 import { STORAGE_PATHS } from "@utils/constants";
 import { colors, spacing, radii, typography, fonts } from "@theme";
+import { useScreenFocused } from "@hooks/useScreenFocused";
 
 const STATUS_COLOR = { available: colors.success, held: colors.warning, claimed: colors.accent } as const;
 
@@ -36,10 +38,11 @@ export default function ArtistFlashScreen() {
   const { pickMedia, uploadToStorage, isUploading } = useMediaUpload();
 
   const [designs, setDesigns] = useState<FlashDesign[]>([]);
+  const focused = useScreenFocused();
   useEffect(() => {
-    if (!artist?.id) return;
+    if (!artist?.id || !focused) return;
     return subscribeArtistFlash(artist.id, week.id, setDesigns);
-  }, [artist?.id, week.id]);
+  }, [artist?.id, week.id, focused]);
 
   const [formOpen, setFormOpen] = useState(false);
   const [imageUri, setImageUri] = useState<string | null>(null);
@@ -167,7 +170,7 @@ export default function ArtistFlashScreen() {
               style={{ height: 200, borderRadius: radii.lg, backgroundColor: colors.textPrimary, alignItems: "center", justifyContent: "center", overflow: "hidden" }}
             >
               {imageUri ? (
-                <Image source={{ uri: imageUri }} style={{ width: "100%", height: "100%" }} resizeMode="contain" />
+                <Image source={{ uri: imageUri }} style={{ width: "100%", height: "100%" }} contentFit="contain" />
               ) : (
                 <Text style={{ color: colors.bgBase, fontWeight: typography.bold }}>{t("flash.artist.pick")}</Text>
               )}

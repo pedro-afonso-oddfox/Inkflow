@@ -44,6 +44,7 @@ import { useTranslation } from "react-i18next";
 import { dateLocale } from "@utils/dateLocale";
 import { useAuthStore, selectClientProfile } from "@stores/authStore";
 import { useUIStore } from "@stores/uiStore";
+import { useScreenFocused } from "@hooks/useScreenFocused";
 import {
   searchNearbyTattooShops,
   getPlaceDetails,
@@ -166,7 +167,17 @@ type SelectedPin =
 
 // ─── Component ─────────────────────────────────────────────────────────────────
 
+/**
+ * Position for centring the map. A recent fix the phone already has costs
+ * nothing; only when there is none do we wake GPS, at city-block accuracy.
+ */
+async function quickPosition(maxAgeMs = 10 * 60 * 1000) {
+  const last = await Location.getLastKnownPositionAsync({ maxAge: maxAgeMs }).catch(() => null);
+  return last ?? Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+}
+
 export default function MapScreen({ onBack }: { onBack?: () => void } = {}) {
+  const focused = useScreenFocused();
   const { t } = useTranslation();
   const mapRef       = useRef<MapView>(null);
   const cardAnim     = useRef(new Animated.Value(0)).current;
@@ -291,7 +302,7 @@ export default function MapScreen({ onBack }: { onBack?: () => void } = {}) {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== "granted") return;
       setLocationGranted(true);
-      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const loc = await quickPosition();
       const { latitude, longitude } = loc.coords;
       const r: Region = { latitude, longitude, latitudeDelta: 0.08, longitudeDelta: 0.08 };
       mapRef.current?.animateToRegion(r, 800);
@@ -372,7 +383,9 @@ export default function MapScreen({ onBack }: { onBack?: () => void } = {}) {
         style={{ flex: 1 }}
         provider={PROVIDER_DEFAULT}
         initialRegion={DEFAULT_REGION}
-        showsUserLocation={locationGranted}
+        // The blue dot keeps GPS on; this screen stays mounted as a hidden
+        // tab, so switch it off whenever the map is not on screen.
+        showsUserLocation={locationGranted && focused}
         showsMyLocationButton={false}
         customMapStyle={isDarkMode ? DARK_MAP_STYLE : []}
         onPress={() => { setSelected(null); setShowCityFilters(false); }}
@@ -532,7 +545,7 @@ export default function MapScreen({ onBack }: { onBack?: () => void } = {}) {
         <TouchableOpacity accessibilityRole="button"
           accessibilityLabel={t("publicMap.myLocation")}
           onPress={async () => {
-            const loc = await Location.getCurrentPositionAsync({});
+            const loc = await quickPosition(60_000);
             const { latitude, longitude } = loc.coords;
             mapRef.current?.animateToRegion({ latitude, longitude, latitudeDelta: 0.08, longitudeDelta: 0.08 }, 600);
           }}

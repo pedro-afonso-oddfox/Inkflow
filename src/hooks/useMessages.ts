@@ -16,22 +16,26 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   subscribeToConversations,
   subscribeToMessages,
+  subscribeToSketchMessages,
+  MESSAGE_PAGE_SIZE,
   sendMessage,
   resetUnreadCount,
   getConversation,
   setTyping,
   subscribeToTyping,
 } from "@services/firebase/firestore";
+import { useScreenFocused } from "@hooks/useScreenFocused";
 import { Conversation, Message, UserRole, MessagingChannel } from "@/types/models";
 
 export function useConversations(userId: string | undefined, role: "artist" | "client") {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const focused = useScreenFocused();
 
   useEffect(() => {
-    if (!userId) return;
+    // Live only while the inbox is on screen; the last list stays shown.
+    if (!userId || !focused) return;
 
-    setIsLoading(true);
     const unsubscribe = subscribeToConversations(userId, role, (data) => {
       setConversations(data);
       setIsLoading(false);
@@ -39,28 +43,55 @@ export function useConversations(userId: string | undefined, role: "artist" | "c
 
     // Cleanup — stop listening when the component unmounts
     return () => unsubscribe();
-  }, [userId, role]);
+  }, [userId, role, focused]);
 
   return { conversations, isLoading };
 }
 
 export function useMessages(conversationId: string | undefined) {
   const [messages, setMessages] = useState<Message[]>([]);
+  const [sketchMessages, setSketchMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasMore, setHasMore] = useState(false);
+  // Only the newest page is live; "load earlier" grows the window.
+  const [windowSize, setWindowSize] = useState(MESSAGE_PAGE_SIZE);
+  // Chats are hidden tab screens that stay mounted: stop listening when the
+  // chat is not on screen, and resume (from the in-memory cache) on return.
+  const focused = useScreenFocused();
 
   useEffect(() => {
-    if (!conversationId) return;
-
+    setWindowSize(MESSAGE_PAGE_SIZE);
     setIsLoading(true);
-    const unsubscribe = subscribeToMessages(conversationId, (data) => {
-      setMessages(data);
-      setIsLoading(false);
-    });
-
-    return () => unsubscribe();
   }, [conversationId]);
 
-  return { messages, isLoading };
+  useEffect(() => {
+    if (!conversationId || !focused) return;
+
+    const unsubscribe = subscribeToMessages(
+      conversationId,
+      (data, more) => {
+        setMessages(data);
+        setHasMore(more);
+        setIsLoading(false);
+      },
+      windowSize
+    );
+
+    return () => unsubscribe();
+  }, [conversationId, windowSize, focused]);
+
+  // Sketches are few, so they are always fully loaded: version numbers and
+  // approval state must not depend on how far back the chat is scrolled.
+  useEffect(() => {
+    if (!conversationId || !focused) return;
+    return subscribeToSketchMessages(conversationId, setSketchMessages);
+  }, [conversationId, focused]);
+
+  const loadEarlier = useCallback(() => {
+    if (hasMore) setWindowSize((n) => n + MESSAGE_PAGE_SIZE);
+  }, [hasMore]);
+
+  return { messages, sketchMessages, isLoading, hasMore, loadEarlier };
 }
 
 export function useConversation(conversationId: string | undefined) {
@@ -111,13 +142,25 @@ export function useTypingIndicator(
   const [otherIsTyping, setOtherIsTyping] = useState(false);
   const stopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isTypingRef = useRef(false);
+  const focused = useScreenFocused();
 
-  // Subscribe to the other party's typing state
+  // Subscribe to the other party's typing state while the chat is on screen
   useEffect(() => {
-    if (!conversationId || !userId) return;
+    if (!conversationId || !userId || !focused) {
+      setOtherIsTyping(false);
+      return;
+    }
     const unsub = subscribeToTyping(conversationId, userId, setOtherIsTyping);
     return unsub;
-  }, [conversationId, userId]);
+  }, [conversationId, userId, focused]);
+
+  // Clear own typing presence when the chat leaves the screen
+  useEffect(() => {
+    if (focused || !conversationId || !userId || !isTypingRef.current) return;
+    if (stopTimerRef.current) clearTimeout(stopTimerRef.current);
+    isTypingRef.current = false;
+    setTyping(conversationId, userId, role, false).catch(() => {});
+  }, [focused, conversationId, userId, role]);
 
   // Clear own typing presence on unmount (handles navigate-away without sending)
   useEffect(() => {

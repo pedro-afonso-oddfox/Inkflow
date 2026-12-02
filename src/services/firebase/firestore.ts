@@ -29,6 +29,7 @@ import {
   where,
   orderBy,
   limit,
+  limitToLast,
   startAfter,
   onSnapshot,
   serverTimestamp,
@@ -525,21 +526,57 @@ export function subscribeToConversations(
   });
 }
 
+/** How many recent messages a chat loads at first, and per "load earlier". */
+export const MESSAGE_PAGE_SIZE = 50;
+
+/**
+ * Live listener on the newest `max` messages of a conversation. Long chats
+ * used to download every message ever sent each time the screen opened;
+ * now only the latest page comes down, and older pages on request.
+ */
 export function subscribeToMessages(
   conversationId: string,
-  onUpdate: (messages: Message[]) => void
+  onUpdate: (messages: Message[], hasMore: boolean) => void,
+  max: number = MESSAGE_PAGE_SIZE
 ): () => void {
   const q = query(
     collection(db, "conversations", conversationId, "messages"),
-    orderBy("sentAt", "asc")
+    orderBy("sentAt", "asc"),
+    limitToLast(max)
   );
 
   return onSnapshot(q, (snap) => {
     const messages = snap.docs.map((d) =>
       normalizeDoc<Message>(d.id, d.data())
     );
+    onUpdate(messages, snap.size >= max);
+  });
+}
+
+/**
+ * Live listener on the sketch messages only (sketches + approvals), so the
+ * sketch version numbers stay right even when older messages are not loaded.
+ * Sorted on the client to avoid needing a composite index.
+ */
+export function subscribeToSketchMessages(
+  conversationId: string,
+  onUpdate: (messages: Message[]) => void
+): () => void {
+  const q = query(
+    collection(db, "conversations", conversationId, "messages"),
+    where("kind", "in", ["sketch", "sketch_approval"])
+  );
+  return onSnapshot(q, (snap) => {
+    const messages = snap.docs
+      .map((d) => normalizeDoc<Message>(d.id, d.data()))
+      .sort((a, b) => sentAtMs(a) - sentAtMs(b));
     onUpdate(messages);
   });
+}
+
+function sentAtMs(m: Message): number {
+  // A just-sent message has no server time yet; it is the newest.
+  return m.sentAt ? new Date(m.sentAt).getTime() : Number.MAX_SAFE_INTEGER;
 }
 
 export async function resetUnreadCount(

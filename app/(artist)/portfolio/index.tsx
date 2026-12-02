@@ -17,7 +17,6 @@ import {
   Text,
   FlatList,
   TouchableOpacity,
-  Image,
   Dimensions,
   Alert,
   Modal,
@@ -25,6 +24,7 @@ import {
   TextInput,
   ActivityIndicator,
 } from "react-native";
+import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -68,7 +68,7 @@ export default function PortfolioScreen() {
   const { t } = useTranslation();
   const artist = useAuthStore(selectArtistProfile);
   const queryClient = useQueryClient();
-  const { pickMedia, uploadToStorage } = useMediaUpload({
+  const { pickMedia, uploadToStorage, uploadThumbnail } = useMediaUpload({
     onProgress: (p) => setUploadState((s) => ({ ...s, progress: p })),
   });
   const { recordPortfolioPost } = useGamification();
@@ -118,12 +118,21 @@ export default function PortfolioScreen() {
 
     try {
       const downloadUrl = await uploadToStorage(uploadState.localUri, storagePath, mimeType);
+      // Small thumbnail for grids (images only). If it fails, the grid simply
+      // falls back to the full image.
+      const thumbnailUrl =
+        uploadState.localType === "video"
+          ? downloadUrl
+          : await uploadThumbnail(
+              uploadState.localUri,
+              STORAGE_PATHS.portfolio(artist.id, `${postId}_thumb.jpg`)
+            ).catch(() => downloadUrl);
 
       // Save the post to Firestore
       await createPortfolioPost({
         artistId: artist.id,
         mediaUrl: downloadUrl,
-        thumbnailUrl: downloadUrl,
+        thumbnailUrl,
         mediaType: uploadState.localType ?? "image",
         caption: formData.caption,
         styles: selectedStyles,
@@ -200,7 +209,7 @@ export default function PortfolioScreen() {
               <Image
                 source={{ uri: post.thumbnailUrl }}
                 style={{ width: "100%", height: "100%", backgroundColor: "#26231F" }}
-                resizeMode="cover"
+                contentFit="cover"
               />
               {post.mediaType === "video" && (
                 <View style={{ position: "absolute", top: 6, right: 6, backgroundColor: "rgba(0,0,0,0.6)", borderRadius: 4, padding: 3 }}>
@@ -258,7 +267,7 @@ export default function PortfolioScreen() {
                 <Image
                   source={{ uri: uploadState.localUri }}
                   style={{ width: "100%", height: "100%" }}
-                  resizeMode="cover"
+                  contentFit="cover"
                 />
                 {uploadState.localType === "video" && (
                   <View style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center" }}>

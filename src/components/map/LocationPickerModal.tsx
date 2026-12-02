@@ -194,7 +194,9 @@ export default function LocationPickerModal({
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== "granted") return;
       setLocationGranted(true);
-      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const loc =
+        (await Location.getLastKnownPositionAsync({ maxAge: 10 * 60 * 1000 }).catch(() => null)) ??
+        (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
       const { latitude, longitude } = loc.coords;
       const r: Region = { latitude, longitude, latitudeDelta: 3, longitudeDelta: 3 };
       currentRegionRef.current = r;

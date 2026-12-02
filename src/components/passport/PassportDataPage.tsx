@@ -4,7 +4,8 @@
  */
 
 import React from "react";
-import { View, Text, Image, TouchableOpacity, ActivityIndicator, Platform } from "react-native";
+import { View, Text, TouchableOpacity, ActivityIndicator, Platform } from "react-native";
+import { Image } from "expo-image";
 import Feather from "@expo/vector-icons/Feather";
 import { useTranslation } from "react-i18next";
 import { fonts } from "@theme";
@@ -48,7 +49,7 @@ export function PassportDataPage({
         <TouchableOpacity onPress={onPhoto} disabled={uploading} accessibilityRole="imagebutton" accessibilityLabel={t("clientProfile.tapPhoto")}>
           <View style={{ width: 88, height: 108, borderRadius: 4, backgroundColor: "#D6CCBC", overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
             {avatarUrl ? (
-              <Image source={{ uri: avatarUrl }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
+              <Image source={{ uri: avatarUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
             ) : (
               <Text style={{ fontFamily: fonts.display, fontSize: 34, color: MUTED }}>{initials}</Text>
             )}

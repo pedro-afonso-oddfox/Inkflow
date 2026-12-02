@@ -370,6 +370,8 @@ jest.mock('expo-image-picker', () => ({
 
 // Mock expo-location
 jest.mock("expo-location", () => ({
+  Accuracy: { Balanced: 3 },
+  getLastKnownPositionAsync: jest.fn(() => Promise.resolve(null)),
   requestForegroundPermissionsAsync: jest.fn(() => Promise.resolve({ status: "granted" })),
   getCurrentPositionAsync: jest.fn(() =>
     Promise.resolve({ coords: { latitude: -23.55, longitude: -46.63 } })
@@ -378,6 +380,8 @@ jest.mock("expo-location", () => ({
 
 // Mock expo-image-picker
 jest.mock("expo-image-picker", () => ({
+  MediaTypeOptions: { Images: "Images", Videos: "Videos", All: "All" },
+  UIImagePickerControllerQualityType: { Medium: 1 },
   requestMediaLibraryPermissionsAsync: jest.fn(() => Promise.resolve({ status: "granted" })),
   launchImageLibraryAsync: jest.fn(() =>
     Promise.resolve({ canceled: false, assets: [{ uri: "file://test.jpg", width: 400, height: 400 }] })
@@ -485,3 +489,31 @@ jest.mock("expo-font", () => ({ useFonts: () => [true, null], loadAsync: jest.fn
 
 // Initialise i18n (English) so screens render real strings instead of keys.
 require("./src/config/i18n");
+
+// Mock expo-image: render as a plain React Native Image in tests
+jest.mock("expo-image", () => {
+  const React = require("react");
+  const { Image: RNImage } = require("react-native");
+  const Image = React.forwardRef(({ contentFit, cachePolicy, transition, recyclingKey, ...props }, ref) =>
+    React.createElement(RNImage, { ...props, ref, resizeMode: contentFit })
+  );
+  Image.displayName = "ExpoImage";
+  return { Image };
+});
+
+// Mock expo-image-manipulator: return the input unchanged
+jest.mock("expo-image-manipulator", () => {
+  const ref = (uri) => ({
+    width: 4000,
+    height: 3000,
+    saveAsync: jest.fn(() => Promise.resolve({ uri: `${uri}#compressed`, width: 1600, height: 1200 })),
+  });
+  const context = (uri) => ({
+    resize: jest.fn(() => context(uri)),
+    renderAsync: jest.fn(() => Promise.resolve(ref(uri))),
+  });
+  return {
+    ImageManipulator: { manipulate: jest.fn((src) => context(typeof src === "string" ? src : "file://ref")) },
+    SaveFormat: { JPEG: "jpeg", PNG: "png" },
+  };
+});

@@ -16,11 +16,11 @@ import {
   View,
   Text,
   ScrollView,
-  Image,
   FlatList,
   Dimensions,
   TouchableOpacity,
 } from "react-native";
+import { Image } from "expo-image";
 import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Avatar, Badge, Button, Skeleton } from "@components/ui";
@@ -81,7 +81,7 @@ const PortfolioThumb = memo(function PortfolioThumb({
       <Image
         source={{ uri }}
         style={{ width: "100%", height: "100%", backgroundColor: "#D6CCBC" }}
-        resizeMode="cover"
+        contentFit="cover"
         onLoad={() => setLoaded(true)}
       />
       {isVideo && (
@@ -194,7 +194,7 @@ export default function ArtistProfileScreen() {
             <Image
               source={{ uri: artist.coverImageUrl ?? artist.portfolioImageUrls[0] }}
               style={{ width: "100%", height: "100%" }}
-              resizeMode="cover"
+              contentFit="cover"
             />
           ) : null}
         </View>
@@ -431,7 +431,7 @@ export default function ArtistProfileScreen() {
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
                   {proofs.map((p) => (
                     <View key={p.id} style={{ width: (CONTENT_WIDTH - 42) / 2 }}>
-                      <Image accessible accessibilityRole="image" accessibilityLabel={t("a11y.healingPhoto", { day: p.day })} source={{ uri: p.photoUrl }} style={{ width: "100%", aspectRatio: 4 / 5, borderRadius: 6, backgroundColor: "#26231F" }} resizeMode="cover" />
+                      <Image accessible accessibilityRole="image" accessibilityLabel={t("a11y.healingPhoto", { day: p.day })} source={{ uri: p.photoUrl }} style={{ width: "100%", aspectRatio: 4 / 5, borderRadius: 6, backgroundColor: "#26231F" }} contentFit="cover" />
                       <View style={{ position: "absolute", top: 8, left: 8, backgroundColor: PAPER, borderRadius: 3, paddingHorizontal: 6, paddingVertical: 1 }}>
                         <Text style={{ fontFamily: fonts.display, fontSize: 16, color: INK, textTransform: "uppercase" }}>{t("artistSheet.day", { day: p.day })}</Text>
                       </View>

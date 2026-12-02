@@ -19,10 +19,10 @@ import {
   TouchableOpacity,
   Linking,
   TextInput,
-  Image,
   Alert,
   ActivityIndicator,
 } from "react-native";
+import { Image } from "expo-image";
 import { useLocalSearchParams, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Avatar, Badge, Card, Button } from "@components/ui";
@@ -312,7 +312,7 @@ export default function ClientDetailScreen() {
                   accessibilityLabel={media.notes || t("a11y.clientPhoto")}
                   source={{ uri: media.url }}
                   style={{ width: 90, height: 90, borderRadius: 10, backgroundColor: "#26231F" }}
-                  resizeMode="cover"
+                  contentFit="cover"
                 />
                 <View style={{
                   position: "absolute", top: 4, left: 4,

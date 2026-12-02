@@ -21,7 +21,13 @@
  */
 
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { getFirestore, initializeFirestore, memoryLocalCache, connectFirestoreEmulator } from "firebase/firestore";
+import {
+  getFirestore,
+  initializeFirestore,
+  memoryLocalCache,
+  memoryLruGarbageCollector,
+  connectFirestoreEmulator,
+} from "firebase/firestore";
 import { getStorage, connectStorageEmulator } from "firebase/storage";
 import { getFunctions, connectFunctionsEmulator } from "firebase/functions";
 import { initializeAuth, getAuth, connectAuthEmulator } from "@firebase/auth";
@@ -77,7 +83,13 @@ export const auth =
 export const db =
   existingApps.length === 0
     ? initializeFirestore(app, {
-        localCache: memoryLocalCache(),
+        // LRU instead of the default eager GC: documents stay in memory after
+        // a screen closes, so re-opening a chat or the flash sheet resumes
+        // the listener and downloads only what changed, not every document
+        // again. 40 MB is a ceiling, not an allocation.
+        localCache: memoryLocalCache({
+          garbageCollector: memoryLruGarbageCollector({ cacheSizeBytes: 40 * 1024 * 1024 }),
+        }),
       })
     : getFirestore(app);
 export const storage = getStorage(app);

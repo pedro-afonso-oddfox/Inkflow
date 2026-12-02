@@ -12,7 +12,8 @@
  */
 
 import React, { useEffect, useMemo, useState } from "react";
-import { View, Text, ScrollView, TouchableOpacity, Image, Alert, TextInput, ActivityIndicator } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, Alert, TextInput, ActivityIndicator } from "react-native";
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -29,6 +30,7 @@ import {
   subscribeHealingEntries, subscribeHealingJournal,
 } from "@services/firebase/healing";
 import { useMediaUpload } from "@hooks/useMediaUpload";
+import { useScreenFocused } from "@hooks/useScreenFocused";
 
 interface Props {
   appointmentId: string;
@@ -46,8 +48,17 @@ export function HealingDiary({ appointmentId, role, initialJournal = null }: Pro
   const [savingNote, setSavingNote] = useState(false);
   const { takePhoto, pickMedia, uploadToStorage, isUploading } = useMediaUpload();
 
-  useEffect(() => subscribeHealingJournal(appointmentId, setJournal), [appointmentId]);
-  useEffect(() => subscribeHealingEntries(appointmentId, setEntries), [appointmentId]);
+  // The diary lives on hidden tab screens that stay mounted: listen only
+  // while it is on show.
+  const focused = useScreenFocused();
+  useEffect(() => {
+    if (!focused) return;
+    return subscribeHealingJournal(appointmentId, setJournal);
+  }, [appointmentId, focused]);
+  useEffect(() => {
+    if (!focused) return;
+    return subscribeHealingEntries(appointmentId, setEntries);
+  }, [appointmentId, focused]);
 
   const day = journal ? healingDay(journal.startedAt) : 1;
   const stage = healingStage(day);

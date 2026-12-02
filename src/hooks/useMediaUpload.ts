@@ -25,6 +25,7 @@ import {
 } from "firebase/storage";
 import { storage } from "@services/firebase/config";
 import { STORAGE_PATHS } from "@utils/constants";
+import { compressImage, THUMB_MAX_SIDE } from "@utils/imageCompression";
 
 export type MediaType = "image" | "video";
 
@@ -78,8 +79,13 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
             : ImagePicker.MediaTypeOptions.All,
       allowsEditing,
       aspect: allowsEditing ? [1, 1] : undefined,
-      quality: 0.85, // 0–1, balances quality vs file size
+      // Picker quality is only a first pass: uploadToStorage resizes and
+      // re-encodes every image anyway, so skip the extra work here.
+      quality: 1,
       videoMaxDuration: 60, // seconds
+      // iOS: export 720p instead of the original (often 4K). Android has no
+      // equivalent picker option; the 60 s cap still bounds the size there.
+      videoQuality: ImagePicker.UIImagePickerControllerQualityType.Medium,
     });
 
     if (result.canceled) return null;
@@ -100,7 +106,7 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.85,
+      quality: 1,
     });
 
     if (result.canceled) return null;
@@ -119,16 +125,25 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
   const uploadToStorage = async (
     localUri: string,
     storagePath: string,
-    mimeType: string = "image/jpeg"
+    mimeType: string = "image/jpeg",
+    /** Long side in px for images. Defaults to full size (1600). */
+    maxSide?: number
   ): Promise<string> => {
     setIsUploading(true);
     setProgress(0);
     setError(null);
 
     try {
+      // Images are resized + re-encoded first: a 5 MB phone photo becomes
+      // ~300 KB, which saves data and battery for the uploader and for
+      // everyone who views it later.
+      const uploadUri = mimeType.startsWith("image/")
+        ? await compressImage(localUri, maxSide ? { maxSide } : undefined)
+        : localUri;
+
       // Convert local URI to Blob
       // React Native's `fetch` can read local file:// URIs
-      const response = await fetch(localUri);
+      const response = await fetch(uploadUri);
       const blob = await response.blob();
 
       // Create the Firebase Storage reference
@@ -138,6 +153,9 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
       return await new Promise((resolve, reject) => {
         const uploadTask = uploadBytesResumable(storageRef, blob, {
           contentType: mimeType,
+          // Uploaded files never change (new upload = new path), so let
+          // phones and the CDN keep them for a year instead of re-downloading.
+          cacheControl: "public, max-age=31536000, immutable",
         });
 
         uploadTask.on(
@@ -168,6 +186,13 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
       throw err;
     }
   };
+
+  /**
+   * Uploads a small grid thumbnail (480 px long side) next to an image.
+   * Grids and lists load this instead of the full image.
+   */
+  const uploadThumbnail = (localUri: string, storagePath: string): Promise<string> =>
+    uploadToStorage(localUri, storagePath, "image/jpeg", THUMB_MAX_SIDE);
 
   /**
    * Deletes a file from Firebase Storage by its full path.
@@ -211,6 +236,7 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
     pickMedia,
     takePhoto,
     uploadToStorage,
+    uploadThumbnail,
     deleteFromStorage,
     pickAndUpload,
     isUploading,
