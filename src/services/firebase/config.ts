@@ -150,6 +150,28 @@ if (existingApps.length === 0 && process.env.EXPO_PUBLIC_USE_EMULATOR !== "true"
     console.warn("[AppCheck] @react-native-firebase/app-check unavailable (Expo Go). App Check disabled.");
   }
 
+  // The native module must be told which attestation provider to use before
+  // it can hand out tokens; without this it falls back to its defaults
+  // (DeviceCheck only on iOS).
+  let nativeReady: Promise<void> | null = null;
+  const ensureNativeAppCheck = () => {
+    if (!nativeReady) {
+      nativeReady = (async () => {
+        const instance = rnfbAppCheck!();
+        const provider = instance.newReactNativeFirebaseAppCheckProvider();
+        provider.configure({
+          android: { provider: "playIntegrity" },
+          apple: { provider: "appAttestWithDeviceCheckFallback" },
+        });
+        await instance.initializeAppCheck({ provider, isTokenAutoRefreshEnabled: true });
+      })().catch((err) => {
+        nativeReady = null; // try again on the next token request
+        throw err;
+      });
+    }
+    return nativeReady;
+  };
+
   initializeAppCheck(app, {
     provider: new CustomProvider({
       getToken: async () => {
@@ -158,8 +180,9 @@ if (existingApps.length === 0 && process.env.EXPO_PUBLIC_USE_EMULATOR !== "true"
           return { token: "", expireTimeMillis: Date.now() + 3_600_000 };
         }
         // Production: obtain a native attestation token via @react-native-firebase/app-check.
-        // This uses DeviceCheck/AppAttest (iOS) or Play Integrity (Android) natively,
+        // This uses App Attest (iOS, DeviceCheck fallback) or Play Integrity (Android),
         // which cannot be spoofed from outside the real app binary.
+        await ensureNativeAppCheck();
         const result = await rnfbAppCheck!().getToken(false) as { token: string; expireTimeMillis: number };
         return { token: result.token, expireTimeMillis: result.expireTimeMillis };
       },

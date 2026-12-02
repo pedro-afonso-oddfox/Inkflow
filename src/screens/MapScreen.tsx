@@ -50,6 +50,7 @@ import {
   PlaceResult,
   PlaceDetails,
 } from "@services/googlePlaces";
+import { isSafeWebUrl } from "@utils/safeUrl";
 
 // ─── Dark map style ────────────────────────────────────────────────────────────
 // Standard Google Maps dark theme tuned for the app's #121110 palette.
@@ -679,7 +680,7 @@ export default function MapScreen({ onBack }: { onBack?: () => void } = {}) {
                   )}
                   {selected.place.website && (
                     <TouchableOpacity accessibilityRole="button"
-                      onPress={() => requireAuth(() => Linking.openURL(selected.place.website!))}
+                      onPress={() => requireAuth(() => { if (isSafeWebUrl(selected.place.website)) Linking.openURL(selected.place.website); })}
                       style={{ flex: 1, backgroundColor: "#0d9488", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
                     >
                       <Text style={{ color: "#EDE6DA", fontSize: 15, fontWeight: "700" }}>🌐 {t("publicMap.website")}</Text>

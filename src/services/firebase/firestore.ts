@@ -355,7 +355,9 @@ export async function createAppointmentRequest(
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
-    tx.update(slotRef, { status: SlotStatus.PENDING });
+    // pendingRequestId lets the security rules check that this slot is only
+    // held by a real request created in this same transaction.
+    tx.update(slotRef, { status: SlotStatus.PENDING, pendingRequestId: appointmentRef.id });
   });
 
   return appointmentRef.id;
@@ -647,29 +649,10 @@ export async function createReview(
   // server-side duplicate prevention without an extra read.
   const reviewId = `${review.clientId}_${review.appointmentId}`;
   const reviewRef = doc(db, "reviews", reviewId);
-  const artistRef = doc(db, "users", review.artistId);
 
-  await runTransaction(db, async (tx) => {
-    const artistSnap = await tx.get(artistRef);
-
-    // Write the review atomically with the rating update so neither can succeed
-    // independently (prevents stale-read race conditions on averageRating).
-    tx.set(reviewRef, { ...review, createdAt: serverTimestamp() });
-
-    if (artistSnap.exists()) {
-      const data = artistSnap.data();
-      const currentCount = data.stats?.reviewCount ?? 0;
-      const currentAvg = data.stats?.averageRating ?? 0;
-      const newCount = currentCount + 1;
-      const newAvg = ((currentAvg * currentCount) + review.rating) / newCount;
-
-      tx.update(artistRef, {
-        "stats.averageRating": Math.round(newAvg * 10) / 10,
-        "stats.reviewCount": newCount,
-        updatedAt: serverTimestamp(),
-      });
-    }
-  });
+  // The artist's average rating is updated server-side (onReviewCreated), so a
+  // client can never write to an artist's profile.
+  await setDoc(reviewRef, { ...review, createdAt: serverTimestamp() });
 
   return reviewId;
 }

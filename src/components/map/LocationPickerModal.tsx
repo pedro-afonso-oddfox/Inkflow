@@ -31,6 +31,7 @@ import {
   PlaceResult,
   PlaceDetails,
 } from "@services/googlePlaces";
+import { isSafeWebUrl } from "@utils/safeUrl";
 
 export interface PickedLocation {
   name: string;
@@ -226,7 +227,7 @@ export default function LocationPickerModal({
   const handleContact = (type: "phone" | "website") => {
     if (!selectedShop) return;
     if (type === "phone" && selectedShop.phone) Linking.openURL(`tel:${selectedShop.phone.replace(/\s/g, "")}`);
-    else if (type === "website" && selectedShop.website) Linking.openURL(selectedShop.website);
+    else if (type === "website" && isSafeWebUrl(selectedShop.website)) Linking.openURL(selectedShop.website);
     setContactedIds((prev) => new Set([...prev, selectedShop.placeId]));
   };
 

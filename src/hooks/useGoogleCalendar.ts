@@ -31,7 +31,6 @@ import * as WebBrowser from "expo-web-browser";
 import { Alert } from "react-native";
 import { getFunctions, httpsCallable } from "firebase/functions";
 import { useAuthStore, selectArtistProfile } from "@stores/authStore";
-import { updateArtistProfile } from "@services/firebase/firestore";
 import firebaseApp from "@services/firebase/config";
 
 // Required for expo-auth-session on web and Android
@@ -139,18 +138,9 @@ export function useGoogleCalendar() {
   const disconnectGoogleCalendar = async () => {
     if (!artist) return;
 
-    await updateArtistProfile(artist.id, {
-      integrations: {
-        ...artist.integrations,
-        googleCalendar: {
-          connected: false,
-          calendarId: null,
-          refreshToken: null,
-          accessToken: null,
-          connectedAt: null,
-        },
-      },
-    });
+    // Server-side: revokes the Google token and deletes it from private storage
+    const disconnectFn = httpsCallable(getFunctions(firebaseApp), "disconnectGoogleCalendar");
+    await disconnectFn({});
 
     if (user && user.role === "artist") {
       setUser({

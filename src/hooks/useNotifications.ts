@@ -27,7 +27,7 @@ import { useAuthStore } from "@stores/authStore";
 import {
   registerForPushNotifications,
 } from "@services/notifications";
-import { updateArtistProfile, updateClientProfile } from "@services/firebase/firestore";
+import { savePushToken } from "@services/pushTokens";
 import { UserRole } from "@/types/models";
 
 // Conditionally load expo-notifications (only in development builds, not Expo Go)
@@ -85,15 +85,12 @@ export function useNotifications() {
       const token = await registerForPushNotifications();
       if (!token) return;
 
-      const alreadySaved = user.fcmTokens?.includes(token);
-      if (!alreadySaved) {
-        const tokens = [...(user.fcmTokens ?? []), token];
-        if (user.role === UserRole.ARTIST) {
-          await updateArtistProfile(user.id, { fcmTokens: tokens });
-        } else {
-          await updateClientProfile(user.id, { fcmTokens: tokens });
-        }
-      }
+      // Private pushTokens/{uid} doc (see services/pushTokens.ts)
+      await savePushToken(
+        user.id,
+        token,
+        user.role === UserRole.ARTIST ? "users" : "clientProfiles"
+      ).catch(() => {});
     })();
   }, [isAuthenticated, user?.id]);
 

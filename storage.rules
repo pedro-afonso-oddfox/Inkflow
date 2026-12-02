@@ -13,15 +13,17 @@ service firebase.storage {
       return request.auth.uid == uid;
     }
 
-    // Max file size: 10 MB for images, 100 MB for videos
+    // Max file size: 10 MB for images, 100 MB for videos.
+    // Only plain photo/video formats: 'image/.*' would also let through SVG,
+    // which can carry scripts when the download URL is opened in a browser.
     function isValidImage() {
       return request.resource.size <= 10 * 1024 * 1024 &&
-             request.resource.contentType.matches('image/.*');
+             request.resource.contentType.matches('image/(jpeg|jpg|png|webp|heic|heif|gif)');
     }
 
     function isValidVideo() {
       return request.resource.size <= 100 * 1024 * 1024 &&
-             request.resource.contentType.matches('video/.*');
+             request.resource.contentType.matches('video/(mp4|quicktime|webm|3gpp)');
     }
 
     function isValidMedia() {
@@ -70,6 +72,34 @@ service firebase.storage {
     match /healing/{clientId}/{appointmentId}/{fileName} {
       allow read: if isSignedIn() && (isOwner(clientId) ||
         firestore.get(/databases/(default)/documents/healingJournals/$(appointmentId)).data.artistId == request.auth.uid);
+      allow write: if isSignedIn() && isOwner(clientId) && isValidImage();
+      allow delete: if isSignedIn() && isOwner(clientId);
+    }
+
+    // ─── Chat media (photos, sketches) ────────────────────────────────────────
+    // Path: messages/{conversationId}/{fileName}
+    // Only the two people in the conversation. (Before, this path had no
+    // rule, so chat uploads were refused.)
+
+    function isConversationMember(conversationId) {
+      return isSignedIn() && (
+        firestore.get(/databases/(default)/documents/conversations/$(conversationId)).data.artistId == request.auth.uid ||
+        firestore.get(/databases/(default)/documents/conversations/$(conversationId)).data.clientId == request.auth.uid);
+    }
+
+    match /messages/{conversationId}/{fileName} {
+      allow read: if isConversationMember(conversationId);
+      allow write: if isConversationMember(conversationId) && isValidMedia();
+      allow delete: if false;
+    }
+
+    // ─── Booking request reference images ─────────────────────────────────────
+    // Path: appointmentRefs/{clientId}/{fileName}
+    // The client uploads references with a booking request; artists need to
+    // see them. (Before, this path had no rule, so uploads were refused.)
+
+    match /appointmentRefs/{clientId}/{fileName} {
+      allow read: if isSignedIn();
       allow write: if isSignedIn() && isOwner(clientId) && isValidImage();
       allow delete: if isSignedIn() && isOwner(clientId);
     }
