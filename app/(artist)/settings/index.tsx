@@ -34,6 +34,7 @@ import { useMediaUpload } from "@hooks/useMediaUpload";
 import { useGoogleCalendar } from "@hooks/useGoogleCalendar";
 import { STORAGE_PATHS } from "@utils/constants";
 import { openLegal } from "@utils/legal";
+import { MadeByOddfox } from "@components/MadeByOddfox";
 import { formatMoney } from "@utils/money";
 import { useTranslation } from "react-i18next";
 
@@ -328,6 +329,8 @@ export default function ArtistSettingsScreen() {
             onPress={() => openLegal("terms")}
           />
         </Card>
+
+        <MadeByOddfox />
 
         {/* Sign out */}
         <TouchableOpacity accessibilityRole="button"
