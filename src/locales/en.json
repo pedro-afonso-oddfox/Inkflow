@@ -1453,5 +1453,9 @@
   },
   "chat": {
     "loadEarlier": "Load earlier messages"
+  },
+  "madeByOddfox": {
+    "title": "Made with care by Oddfox.",
+    "cta": "Got an app idea? Let's talk."
   }
 }

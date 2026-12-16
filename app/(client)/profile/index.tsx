@@ -32,6 +32,7 @@ import { TattooStyle } from "@/types/models";
 import { STORAGE_PATHS } from "@utils/constants";
 import { useTranslation } from "react-i18next";
 import { openLegal } from "@utils/legal";
+import { MadeByOddfox } from "@components/MadeByOddfox";
 import Feather from "@expo/vector-icons/Feather";
 import { format } from "date-fns";
 import { useQuery, useQueries } from "@tanstack/react-query";
@@ -356,6 +357,8 @@ export default function ClientProfileScreen() {
             <Text style={{ color: "#8A8378", fontSize: 18 }}>›</Text>
           </TouchableOpacity>
         </Card>
+
+        <MadeByOddfox />
 
         {/* Sign out */}
         <TouchableOpacity accessibilityRole="button"
